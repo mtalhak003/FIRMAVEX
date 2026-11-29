@@ -582,7 +582,7 @@ class UniversalWindow(QMainWindow):
         if command == 'backend_compare':
             self.comparison_view.setRowCount(0)
             self.comparison_scope.setText('Comparison in progress. Previous values cleared; cancellation does not produce a comparison.')
-        if command in {'backend_execute', 'backend_configuration_execute', 'backend_reproduce', 'backend_inspect'}:
+        if command in {'backend_execute', 'backend_configuration_execute', 'backend_reproduce'}:
             self.summary_view.clear()
             self.result_view.clear()
             self.result_context_label.setText('Waiting for a validated result; no saved outcome is displayed.')
@@ -688,9 +688,7 @@ class UniversalWindow(QMainWindow):
             self.inspect(Path(directory))
 
     def inspect(self, directory):
-        if self._start("backend_inspect", {"run_dir": str(directory)}):
-            self.active_run = Path(directory)
-            self.record = None
+        if self._start("backend_inspect", {"run_dir": str(directory)}, output=Path(directory)):
             self._example_source = None
             self.trust_box.setChecked(False)
 
@@ -1029,6 +1027,10 @@ class UniversalWindow(QMainWindow):
                 self.status_label.setText("Preparation returned no usable source path; inspect details before proceeding.")
                 self._terminal_job_state = ('Preparation returned no usable input path. No target execution was requested.', False)
         elif command in {"backend_execute", "backend_configuration_execute", "backend_inspect", "backend_reproduce"}:
+            if command == 'backend_inspect':
+                if self.active_run != self._output or self.record != record:
+                    self.export_feedback_label.setText('No report export completed for this saved run selection.')
+                self.active_run = self._output
             self.record = record.get("result", record) if command == "backend_reproduce" else record
             self.result_context_label.setText(result_context(self.record, self.active_run))
             status = self.record.get("status", "unknown")
@@ -1083,7 +1085,7 @@ class UniversalWindow(QMainWindow):
             self.tabs.setCurrentWidget(self.regression_panel)
             self._refresh()
             return
-        if command in {'backend_check', 'backend_prepare', 'backend_export', 'backend_history', 'backend_compare', 'backend_verify', 'backend_verification_review', 'backend_preflight', 'backend_configurations'}:
+        if command in {'backend_check', 'backend_prepare', 'backend_export', 'backend_history', 'backend_compare', 'backend_verify', 'backend_verification_review', 'backend_preflight', 'backend_configurations', 'backend_inspect'}:
             if command == 'backend_verify':
                 for index in range(self.verification_table.rowCount()):
                     state = self.verification_table.item(index, 1)

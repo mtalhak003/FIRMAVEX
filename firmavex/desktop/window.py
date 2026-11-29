@@ -236,7 +236,7 @@ class MainWindow(QMainWindow):
         intro = QLabel(
             "1. Import compatible Cortex-M3 ELF firmware into a new project.\n"
             "2. Declare input symbols, input-ready and completion functions, and the failure condition.\n"
-            "3. Validate tools and configuration, run a bounded search, then reproduce or export the result.\n\n"
+            "3. Validate tools and configuration, run a bounded search or observe one exact input, then inspect or export the result.\n\n"
             "The independent example includes the required symbols and startup code. "
             "Opening this application does not execute firmware."
         )
@@ -390,7 +390,8 @@ class MainWindow(QMainWindow):
         self.save_button = self._button("Save configuration", self.save_configuration)
         self.revision_button = self._button('Import new firmware build as a new project…', self.import_firmware_revision)
         self.validate_button = self._button("Validate firmware & tools", self.validate_configuration)
-        self.run_button = self._button("Run bounded test", self.start_run)
+        self.run_button = self._button("Run bounded search", self.start_run)
+        self.run_button.setToolTip('Search the configured input domain. To request a single vector, use Testing & progress → Observe this input once.')
         for button in (self.save_button, self.revision_button, self.validate_button, self.run_button):
             row.addWidget(button)
         outer.addLayout(row)
@@ -404,6 +405,25 @@ class MainWindow(QMainWindow):
     def _testing_page(self):
         page = QWidget()
         layout = QVBoxLayout(page)
+        observation = QGroupBox("Observe one exact input vector")
+        observation_layout = QVBoxLayout(observation)
+        explanation = QLabel(
+            "Enter comma-separated integers in the configured input-symbol order "
+            "(decimal or 0x hexadecimal). This requests one evaluator attempt, "
+            "without searching other inputs. A negative observation is not a safety guarantee."
+        )
+        explanation.setWordWrap(True)
+        observation_layout.addWidget(explanation)
+        observation_row = QHBoxLayout()
+        self.observation_values_edit = QLineEdit()
+        self.observation_values_edit.setMaxLength(8192)
+        self.observation_values_edit.setPlaceholderText("For the built-in example: 2, 1")
+        self.observation_values_edit.setAccessibleName("Exact ARM input vector in configured symbol order")
+        self.observe_button = self._button("Observe this input once", self.observe_input)
+        observation_row.addWidget(self.observation_values_edit, 1)
+        observation_row.addWidget(self.observe_button)
+        observation_layout.addLayout(observation_row)
+        layout.addWidget(observation)
         self.progress_label = QLabel("No test running.")
         self.progress_label.setWordWrap(True)
         layout.addWidget(self.progress_label)
@@ -518,7 +538,7 @@ class MainWindow(QMainWindow):
             button.setEnabled(idle)
         self.check_firmware_button.setEnabled(idle and bool(self.firmware_edit.text().strip()))
         self.open_export_button.setEnabled(idle and self._last_export is not None)
-        for button in (self.save_button, self.revision_button, self.validate_button, self.run_button):
+        for button in (self.save_button, self.revision_button, self.validate_button, self.run_button, self.observe_button):
             button.setEnabled(idle and project)
         self.cancel_button.setEnabled(self.controller.busy and not self._closing)
         self.inspect_button.setEnabled(idle and self.active_run is not None)
@@ -534,7 +554,8 @@ class MainWindow(QMainWindow):
                        self.failure_value_edit, self.minimum_edit, self.maximum_edit,
                        self.strategy_combo, self.budget_spin, self.timeout_spin,
                        self.startup_spin, self.signature_check, self.qemu_edit,
-                       self.gdb_edit, self.compiler_edit, self.replay_spin):
+                       self.gdb_edit, self.compiler_edit, self.replay_spin,
+                       self.observation_values_edit):
             widget.setEnabled(idle)
         self._strategy_changed()
 
@@ -594,6 +615,7 @@ class MainWindow(QMainWindow):
         self.qemu_edit.setText(config.qemu or "")
         self.gdb_edit.setText(config.gdb or "")
         self.compiler_edit.setText(config.compiler or "")
+        self.observation_values_edit.clear()
         self._editor_snapshot = self._editor_values()
 
     def _editor_values(self):
@@ -951,6 +973,47 @@ class MainWindow(QMainWindow):
             self._local_operation(lambda: self.project.new_run_directory("run"), ready)
         self.save_configuration(saved)
 
+    def observe_input(self):
+        """Request one vector through the existing supervised ARM service."""
+        if self.busy or self._closing or self.project is None:
+            return False
+        try:
+            config = self.configuration()
+            fields = self.observation_values_edit.text().split(',')
+            values = tuple(int(field.strip(), 16 if field.strip().lower().startswith(
+                ('0x', '+0x', '-0x')) else 10) for field in fields)
+            if not config.input_space.accepts(values):
+                raise ValueError('wrong shape or range')
+        except (ValueError, ProductError) as exc:
+            if isinstance(exc, ProductError):
+                self._error(exc.to_dict())
+            else:
+                self._error({'category': 'invalid_input', 'message':
+                    f'Enter exactly {len(config.input_symbols)} comma-separated integer values '
+                    f'from {config.input_min} to {config.input_max}, in input-symbol order.'})
+            return False
+
+        def saved(_config, command_path):
+            def ready(output):
+                self._prepare_progress(1)
+                if self._start('observe', {'config': str(command_path), 'values': list(values),
+                                          'output_dir': str(output)}, output=output):
+                    self.active_run = output
+                    self.result_record = None
+                    self.inspection = None
+                    self.run_path_label.setText(str(output))
+                    self.outcome_label.setText('Observation in progress — no terminal result')
+                    self.trigger_label.setText('Requested input (one attempt): ' + json.dumps(values) +
+                                               '\nTriggering input: unavailable')
+                    self.evidence_label.setText('Execution evidence: pending worker completion and cleanup')
+                    self.result_text.clear()
+                    self.report_view.setPlainText('Observation requested. No completed execution or failure outcome is assumed.')
+                    self._last_export = None
+                    self.export_status.setText('No report export completed for this observation.')
+                    self.navigation.setCurrentRow(2)
+            self._local_operation(lambda: self.project.new_run_directory('observation'), ready)
+        return self.save_configuration(saved)
+
     def _prepare_progress(self, budget):
         self.progress_bar.setRange(0, budget)
         self.progress_bar.setValue(0)
@@ -1017,11 +1080,18 @@ class MainWindow(QMainWindow):
             # Controller is still completing cleanup. Import starts after idle.
             self._pending_example = (root, config)
             self.tool_details.setPlainText(("Verified example image prepared without compilation" if command == "prepare_example" else "Independent example compiled") + "; importing project after worker cleanup.\n\n" + _json(result))
-        elif command in {"run", "restart", "reproduce"}:
+        elif command in {"run", "observe", "restart", "reproduce"}:
             self.active_run = self._job_output
             self.inspection = None
+            self._last_export = None
+            self.export_status.setText('No report export completed for this result selection.')
             self._show_result(result)
         elif command in {"inspect", "recover"}:
+            if command == 'inspect' and self._job_output is not None:
+                if self.active_run != self._job_output or self.result_record != result.get('result'):
+                    self._last_export = None
+                    self.export_status.setText('No report export completed for this saved run selection.')
+                self.active_run = self._job_output
             self.inspection = result
             self._show_result(result.get("result"), inspection=result)
         elif command == "export":
@@ -1049,6 +1119,10 @@ class MainWindow(QMainWindow):
         else:
             self.outcome_label.setText(str(result.get("outcome", result.get("state", "unknown"))).replace("_", " "))
             self.trigger_label.setText("Triggering input: " + json.dumps(result.get("triggering_input")))
+            if result.get('operation') == 'observation':
+                self.trigger_label.setText('Requested input (one attempt): ' +
+                    json.dumps(result.get('observation_input')) + '\nTriggering input: ' +
+                    json.dumps(result.get('triggering_input')))
             self.evidence_label.setText(
                 "Measurement mode: " + str(result.get("measurement_mode", "unknown"))
                 + " • execution evidence: " + str(result.get("execution_evidence", "unknown"))
@@ -1081,17 +1155,21 @@ class MainWindow(QMainWindow):
         self.log.appendPlainText("ERROR " + _json(error))
         details = error.get("details") or {}
         partial = details.get("partial_result")
-        if self._job in {"run", "restart", "reproduce"} and self._job_output is not None:
+        if self._job in {"run", "observe", "restart", "reproduce"} and self._job_output is not None:
             self.active_run = self._job_output
             self.result_record = None
             self.inspection = None
-        if type(partial) is dict:
+            self._last_export = None
+            self.export_status.setText('No report export completed for this failed operation. Inspect any retained records before exporting.')
+        if type(partial) is dict and self._job != 'inspect':
             self.inspection = partial
             self._show_result(partial.get("result"), inspection=partial)
-        elif self._job in {"run", "restart", "reproduce"} and self._job_output is not None:
+        elif self._job in {"run", "observe", "restart", "reproduce"} and self._job_output is not None:
             self.active_run = self._job_output
             self.run_path_label.setText(str(self.active_run))
             self.outcome_label.setText("Operation failed — inspect persisted records")
+            self.trigger_label.setText('Triggering input: unavailable')
+            self.evidence_label.setText('Execution evidence: unavailable until retained records are inspected')
             self.result_text.setPlainText(_json(error))
             self.report_view.setPlainText("Operation failed. Inspect retained records; no successful execution result is assumed.\n\n" + message)
             self.navigation.setCurrentRow(3)
@@ -1118,10 +1196,8 @@ class MainWindow(QMainWindow):
     def open_run(self, directory):
         if self.busy:
             return
-        self.active_run = Path(directory)
-        self.result_record = None
-        self.inspection = None
-        self._start("inspect", {"run_dir": str(self.active_run)})
+        selected = Path(directory)
+        return self._start("inspect", {"run_dir": str(selected)}, output=selected)
 
     def _pick_run(self):
         directory = QFileDialog.getExistingDirectory(self, "Open saved product run")
@@ -1130,7 +1206,7 @@ class MainWindow(QMainWindow):
 
     def inspect_current_run(self):
         if self.active_run is not None:
-            self._start("inspect", {"run_dir": str(self.active_run)})
+            self._start("inspect", {"run_dir": str(self.active_run)}, output=self.active_run)
 
     def _new_result_directory(self, kind):
         if self.project is not None:
@@ -1189,7 +1265,8 @@ class MainWindow(QMainWindow):
             return
         choice = QMessageBox.question(
             self, "Restart in a separate new run",
-            "This restarts the strategy from the beginning in a new run folder. "
+            "This restarts in a new run folder. Single-input observations repeat their requested vector; "
+            "other runs restart the configured strategy from the beginning. "
             "Previously attempted firmware work can repeat. The old run is retained. Continue?",
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
         )

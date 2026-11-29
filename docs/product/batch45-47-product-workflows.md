@@ -140,3 +140,98 @@ FIRMAVEX_REQUIRE_BACKENDS=1 python -B -m pytest -q -ra -p no:cacheprovider \
 including the real processor regressions. Python syntax and whitespace checks
 passed; existing export schemas, production profiles and shared security
 validation are unchanged.
+
+## Batch 47: choose, observe, inspect and export in the desktop
+
+1. Open an ARM project or create the built-in compiler-free example. Select
+   **Testing & progress**. **Run bounded search** remains a separate action using
+   the saved strategy/budget; its settings are not replaced by observation mode.
+2. Under **Observe one exact input vector**, enter comma-separated values in the
+   configured symbol order. Decimal and `0x` hexadecimal are supported; for the
+   built-in example use `2, 1` or `2, 0`. The bounded field rejects wrong widths,
+   gaps, invalid integers and out-of-range values before saving or dispatch.
+3. Choose **Observe this input once**. The existing worker creates a fresh run,
+   shows a one-attempt progress range and disables conflicting controls. The
+   requested vector remains visible on positive, negative and retained cancelled
+   results. Pending/failed observations clear earlier trigger/evidence labels;
+   absence of a completed receipt is not success. Cancellation uses the existing
+   worker/resource cleanup and preserves charged evaluator accounting.
+4. In **Results & reproduction**, inspect the exact requested vector, triggering
+   vector if present, measurement mode, completion/evidence and accounting.
+   Reproduction requires a retained real-firmware trigger; a negative or synthetic
+   record cannot invent one. Explicit restart warns that an observation repeats
+   its requested vector and that prior attempted work can repeat. Declining the
+   default-No confirmation dispatches nothing.
+5. Export to a fresh report folder using the existing confirmation and checksum
+   workflow. The confirmed folder can be opened explicitly; this does not rerun
+   firmware. Read the evidence limitations before sharing an administrative report.
+
+Opening saved results is now transactional in both ARM and processor/HDL
+workspaces: the current validated result, path, view and export association remain
+selected until the worker successfully inspects the requested folder. Rejected,
+failed or cancelled inspection cannot bind old displayed evidence to the new
+folder. A successfully changed result selection invalidates old export feedback;
+unchanged reinspection of the same ARM result retains it. Inspection is read-only
+and does not establish independently verified guest execution.
+
+Portable coverage includes synthetic success/error/cancellation/invalid-vector
+transitions, inspection refusal, missing tools, changed/same saved results and
+correct export source selection. A separate real Linux offscreen-Qt test prepares
+the trusted compiler-free example, observes both vectors, checks receipts and
+reaped children, exports the negative result without changing it, opens the saved
+positive result, reproduces it once, then cancels an admitted observation with an
+unreachable declared completion. No original firmware bytes are changed. This is
+actual emulated ARM execution through the GUI/worker path, not human usability,
+native Windows, frozen installer or hardware qualification.
+
+An early real-GUI test failed because its assertion used the wrong existing
+receipt nesting; the test was corrected to `evidence.observation.inputs_read_back`
+without changing production evidence. Independent review then caught stale prior
+trigger/evidence labels after a new observation failed; the labels were reset and
+a regression added. A second review found no blocking implementation defects;
+restart wording was clarified to distinguish observation from search.
+
+Published earlier-batch product CI was independently inspected through public
+GitHub job pages: Batch 45
+[`46301581667`](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46301581667)
+at `16dd7d7db9b33dc7765ec5b5aec4cf6f5ab6c4ca` and Batch 46
+[`46301702713`](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46301702713)
+at `4e7cf484ad1aaaa3fbcd84383d7ec71809656904` each completed **7/7 jobs successfully**.
+These include six host-matrix jobs and the Ubuntu real-firmware/research job;
+Windows/macOS host regressions do not qualify native firmware execution. Separate
+Batch 46 [aggregate isolation](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46301702655/job/141467842395)
+and [Windows lifecycle](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46301702710/job/141467843220)
+gates failed: namespace `RTM_NEWADDR: Operation not permitted` with cleanup, and
+QEMU version/hash plus GDB hash mismatch before installer transitions. Fixed
+CPU/process/OOM checks passed. No kernel-policy cause, compatible vendor closure
+or qualification is inferred. Distribution/native-release workflows displayed
+cancelled, not validated releases. Batch 47 automatic outcomes require its own
+published revision and are not inferred from these earlier passes.
+
+### Final Batch 47 local validation
+
+Debian Linux x86-64/Python 3.12.14, PySide6 6.11.1, the authenticated developer
+tools described above and `PYTHONDONTWRITEBYTECODE=1`. All commands use
+`python -B -m pytest -q -ra -p no:cacheprovider`:
+
+| Selection | Environment flags in addition to those above | Actual result |
+|---|---|---|
+| `tests/product tests/backends tests/desktop` | `QT_QPA_PLATFORM=offscreen FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1` | **3,431 passed, 22 skipped**, zero failures/errors/deselections, **174.31 seconds** |
+| `tests --ignore=tests/product --ignore=tests/desktop --ignore=tests/backends` | `QT_QPA_PLATFORM=offscreen` | **1,365 passed**, zero failures/errors/skips/deselections, **169.15 seconds** |
+| `tests/desktop/test_batch47_workflow.py`, after the final restart-warning clarification | `QT_QPA_PLATFORM=offscreen` | **30 passed**, zero failures/errors/skips/deselections, **2.27 seconds** |
+
+The first two selections partition the repository's `tests` tree: **4,796 passed,
+22 skipped**, zero failures/errors/deselections, across two commands rather than
+one invocation. The additional focused result overlaps and must not be added.
+The 31 new Batch 47 cases comprise 30 synthetic state tests and one actual Linux
+ARM GUI/worker end-to-end test. The broader selection also exercised existing
+packaging, process/security, ARM/RV32/HDL and desktop tests; no installed/frozen
+native Windows test is inferred. Skips require Windows/NTFS process/path/locking
+behavior, a macOS path alias, explicit Windows candidate workflows or locally
+unavailable UID-map namespace admission. No checks were disabled.
+
+Python syntax, build-input versions, new/modified-file whitespace, documentation
+links/anchors and commit references passed. PowerShell, actionlint and native
+Windows/macOS validation were unavailable and not run. No workflow was changed.
+Retained local test logs are outside the repository; original research/campaign
+archives and protected evidence were neither inspected nor modified.

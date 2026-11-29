@@ -1813,3 +1813,64 @@ The final unfiltered HDL/backend/process/artifact security selection passed
 real processor tests. Python syntax, scoped links/references and whitespace
 passed. Automatic CI observations remain separate from this local validation;
 no workflow was changed or manually dispatched.
+
+## 2026-11-30 — Batch 47: complete desktop chosen-input and saved-result workflow
+
+**Objective and implementation:** build on published Batch 45
+[`16dd7d7db9b33dc7765ec5b5aec4cf6f5ab6c4ca`](https://github.com/mtalhak003/FIRMAVEX/commit/16dd7d7db9b33dc7765ec5b5aec4cf6f5ab6c4ca)
+and Batch 46
+[`4e7cf484ad1aaaa3fbcd84383d7ec71809656904`](https://github.com/mtalhak003/FIRMAVEX/commit/4e7cf484ad1aaaa3fbcd84383d7ec71809656904).
+The ARM desktop now exposes the supervised single-vector operation with bounded
+parsing, explicit one-attempt progress, requested-input display, cancellation and
+existing inspection/reproduction/export. Search settings remain saved separately.
+Both workspaces retain the current validated result and its export source when
+opening another saved run fails, cancels or is refused. Only a successful
+inspection changes the displayed result/path association. See the
+[operator workflow](batch45-47-product-workflows.md#batch-47-choose-observe-inspect-and-export-in-the-desktop).
+
+**Repairs and unsuccessful attempts:** an initial new real-GUI test asserted
+readback at the wrong existing receipt nesting and failed; its assertion was
+corrected without changing runtime evidence. Independent review found stale
+trigger/evidence labels on a subsequent failed observation; production reset and
+a regression fixed this. A second review found no blocking defects and identified
+imprecise restart wording, corrected to distinguish repeating one vector from
+restarting search. The review selection passed **76 tests**, **5.71 seconds**,
+zero failures/errors/skips/deselections. Two broader validation processes lost
+their final output during an environment disconnect; no completion result is
+claimed for them. Drafts survived and were preserved, and fresh logged runs were
+started after recovery. Dates are current Asia/Karachi reporting dates, not
+backdated commit metadata.
+
+**Evidence boundaries:** Linux offscreen Qt and actual trusted ARM guest execution
+are distinct from synthetic GUI state tests, native Windows, consumer usability,
+frozen/installed acceptance and production runtime qualification. Existing
+Windows pins/admission, namespace restrictions, signing, research, main and the
+inherited MEDIUM concurrent-path-replacement limitation remain unchanged. No
+manual CI dispatch or research campaign was performed.
+
+**Published earlier-batch CI observation:** Batch 45 product
+[run 46301581667](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46301581667)
+and Batch 46 product
+[run 46301702713](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46301702713)
+each completed **7/7 jobs successfully**, confirmed from the exact-revision public
+run and job pages. They include host Windows/Ubuntu/macOS regressions and Ubuntu
+real-firmware/research tests, not Windows/macOS runtime qualification. Separate
+Batch 46 aggregate and Windows lifecycle gates retained namespace denial and
+runtime identity rejection; release workflows displayed cancelled. Batch 47
+results must be inspected separately after its publication.
+
+**Final actual local validation:** `QT_QPA_PLATFORM=offscreen`, Python 3.12.14,
+the checked offline developer tools and disabled bytecode/pytest caches. The
+product/backend/desktop selection with required real-runtime flags passed
+**3,431 tests, 22 skipped**, zero failures/errors/deselections, **174.31 seconds**.
+The complementary research selection passed **1,365 tests**, zero failures/errors/
+skips/deselections, **169.15 seconds**. Together they cover all `tests` directories
+in two commands: **4,796 passed, 22 skipped**. A final post-warning-change synthetic
+GUI rerun passed **30 tests**, **2.27 seconds**; overlapping counts are not added.
+The new GUI cases include actual ARM positive/negative execution, single-attempt
+receipts, reproduction, cancelled admitted accounting, cleanup and report
+checksums. Skips require actual Windows/NTFS/macOS behavior, explicit candidate
+dispatch or unavailable UID-map namespace admission. Existing packaging and
+security checks remained enabled. Syntax/build-input/links/anchors/references/
+whitespace passed; actionlint, PowerShell and native Windows/macOS were not run.
+No generated image, simulator output or test evidence is intended for Git.
