@@ -30,6 +30,7 @@ def classification(status):
             'invalid_input': 'input rejected', 'invalid_output': 'invalid output',
             'reproduction_inconsistent': 'inconsistent reproduction',
             'passed': 'no failure recorded', 'not_discovered': 'no failure within recorded search',
+            'configured_failure_not_observed': 'no configured failure for the single observed input',
             'no_failure_within_budget': 'no failure within recorded search',
             'domain_exhausted': 'no failure within recorded search'}.get(status, 'unavailable')
 

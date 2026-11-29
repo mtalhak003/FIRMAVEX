@@ -1734,3 +1734,54 @@ Fresh [Windows lifecycle job 140945345880](https://github.com/mtalhak003/FIRMAVE
 then confirmed the unchanged QEMU version/hash and GDB hash mismatch before
 installer transitions; the Linux lifecycle job passed. Passing product host
 regressions and failing qualification gates are both retained.
+
+## 2026-11-30 — Batch 45: chosen-input ARM execution and RV32 load-map validation
+
+**Date/evidence basis:** current implementation and Linux developer validation,
+reported in Asia/Karachi. Starting revision
+[`68e7810337a96ed092858f6a53779ea61245c80b`](https://github.com/mtalhak003/FIRMAVEX/commit/68e7810337a96ed092858f6a53779ea61245c80b).
+On resumption the approved worktree was clean; interrupted planning had not
+created implementation drafts. Existing work was preserved. See the
+[operator and validation guide](batch45-47-product-workflows.md).
+
+**Implemented and reasoning:** an additive supervised `observe` command requests
+one exact ARM vector without pretending it is a search or a saved-trigger replay.
+It reuses the firmware lifecycle and evaluator-owned budget/accounting, records
+the requested vector, supports cancellation and retains restart/reproduction and
+read-only inspection/export semantics. A negative result explicitly applies only
+to this vector. RV32 validation now checks actual physical loading, segment
+overlap/file bounds and an executable file-backed entry, preventing unsupported
+maps from reaching QEMU. Original board/firmware, research and runtime admission
+remain unchanged.
+
+**Actual validation and failed attempts:** Debian Linux x86-64/Python 3.12.14.
+The focused real/synthetic selection passed **161 tests**, zero failures/errors/
+skips/deselections, **14.17 seconds**. It includes real positive/negative ARM
+sessions, supervised CLI, reproduction/export/cleanup and existing real RV32/HDL
+regressions. An initial command referenced a nonexistent node and exited 4 with
+no tests run; the corrected module selection passed. The broader
+`tests/product tests/backends` selection passed **2,950 tests, 13 skipped**,
+zero failures/errors/deselections, **100.54 seconds**. Selections overlap and
+are not a complete repository suite. Skips require native Windows/NTFS, explicit
+candidate dispatch or unavailable UID-map namespace admission. Tool-cache checks
+used authenticated Debian metadata and fresh authenticated GDB data, excluding
+unbound old bytecode; they do not establish full host-library closure or runtime
+qualification. Independent review also identified an interrupted-observation
+metadata consistency gap; its repair and regression coverage are recorded in the
+guide before publication.
+
+The final repaired focused selection passed **178 tests**, zero failures/errors/
+skips/deselections, **14.47 seconds**; the owned services/worker/protocol/CLI/store
+selection passed **281 tests**, **1.54 seconds**, with no failures/errors/skips/
+deselections. Observation declarations are checked before recovery/inspection
+even when accounting is unknown, so inconsistent metadata cannot silently
+broaden restart to search. The 2,950-test run predates this final repair and is
+retained with that scope. Syntax/build-input/whitespace and local documentation
+checks passed; PowerShell and actionlint were unavailable.
+
+**Remaining boundaries:** native Windows/macOS/WSL testing is not established by
+this Linux evidence. Windows QEMU/GDB pins, strict admission, signatures, resource
+controls, fail-closed isolation and the inherited MEDIUM concurrent-path-
+replacement limitation remain. No research campaign, protected archive or main
+was touched; no workflow was manually dispatched. Subsequent CI observations
+must retain their exact commit and test scopes.

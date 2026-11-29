@@ -26,11 +26,16 @@ def parser() -> argparse.ArgumentParser:
     run = commands.add_parser("run", help="Run the configured search in a supervised worker.")
     run.add_argument("config")
     run.add_argument("--output-dir", required=True)
+    observe = commands.add_parser("observe", help="Observe one explicit input vector once, without search.")
+    observe.add_argument("config")
+    observe.add_argument("--values", nargs="+", type=int, required=True,
+                         help="Unsigned 32-bit integers in configured input-symbol order.")
+    observe.add_argument("--output-dir", required=True)
     inspect = commands.add_parser("inspect", help="Inspect existing results without firmware execution.")
     inspect.add_argument("run_dir")
     recover = commands.add_parser("recover", help="Explicitly mark an abandoned job interrupted; do not dispatch firmware.")
     recover.add_argument("run_dir")
-    restart = commands.add_parser("restart", help="Start a new full search linked to an interrupted run; completed jobs are not rerun automatically.")
+    restart = commands.add_parser("restart", help="Start a fresh operation linked to an interrupted run; completed jobs are not rerun automatically.")
     restart.add_argument("run_dir")
     restart.add_argument("--output-dir", required=True)
     reproduce = commands.add_parser("reproduce", help="Replay a saved trigger in a fresh result directory.")
@@ -96,8 +101,12 @@ def main(argv: list[str] | None = None) -> int:
         else:
             from .supervisor import Supervisor
             payload: dict[str, Any] = {}
-            if args.command in {"validate", "run"}:
+            if args.command in {"validate", "run", "observe"}:
                 payload["config"] = args.config
+            if args.command == "observe":
+                if any(not 0 <= value <= 0xffffffff for value in args.values):
+                    raise ProductError("invalid_input", "Observation values must be unsigned 32-bit integers.")
+                payload["values"] = args.values
             if args.command in {"inspect", "reproduce", "export", "recover", "restart"}:
                 payload["run_dir"] = args.run_dir
             if hasattr(args, "output_dir"):

@@ -125,7 +125,8 @@ def outcome_category(entry):
         return 'unknown'
     if status in {'triggered', 'configured_failure_observed', 'reproduced_in_emulator'}:
         return 'observed_failure'
-    if status in {'passed', 'not_discovered', 'no_failure_within_budget', 'domain_exhausted'}:
+    if status in {'passed', 'not_discovered', 'no_failure_within_budget', 'domain_exhausted',
+                  'configured_failure_not_observed'}:
         return 'no_failure'
     if status == 'cancelled':
         return 'cancelled'

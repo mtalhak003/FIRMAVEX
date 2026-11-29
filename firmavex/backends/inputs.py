@@ -21,10 +21,23 @@ def rv32(data):
     if any(
         s["p_vaddr"] < 0x80000000
         or s["p_vaddr"] + s["p_memsz"] > 0x88000000
+        or s["p_paddr"] != s["p_vaddr"]
         or s["p_filesz"] > s["p_memsz"]
         for s in segments
     ):
-        raise ValueError("ELF load segments outside supported memory map")
+        # QEMU's bare-metal ELF loader uses physical addresses. This profile
+        # does not install page tables or support virtual/physical translation.
+        raise ValueError("ELF physical load segments outside supported memory map")
+    if any(s["p_filesz"] and s["p_offset"] + s["p_filesz"] > len(data)
+           for s in segments):
+        raise ValueError("ELF load data outside supplied file bytes")
+    mapped = sorted((s["p_paddr"], s["p_paddr"] + s["p_memsz"])
+                    for s in segments if s["p_memsz"])
+    if any(end > following for (_, end), (following, _) in zip(mapped, mapped[1:])):
+        raise ValueError("Overlapping ELF physical load segments are unsupported")
+    if not any(s["p_flags"] & 1 and s["p_vaddr"] <= elf["e_entry"]
+               < s["p_vaddr"] + s["p_filesz"] for s in segments):
+        raise ValueError("ELF entry requires executable file-backed load bytes")
     symbols = elf.get_section_by_name(".symtab")
     for name in (
         "input_a",

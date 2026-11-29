@@ -14,6 +14,7 @@ from .protocol import MAX_LINE_BYTES, decode_command, encode_event
 _FIELDS = {
     "capabilities": (set(), set()), "doctor": (set(), set()), "validate": ({"config"}, set()),
     "run": ({"config", "output_dir"}, set()),
+    "observe": ({"config", "values", "output_dir"}, set()),
     "reproduce": ({"run_dir", "output_dir"}, {"attempts"}),
     "inspect": ({"run_dir"}, set()), "export": ({"run_dir", "output_dir"}, set()),
     "recover": ({"run_dir"}, set()), "restart": ({"run_dir", "output_dir"}, set()),
@@ -50,6 +51,10 @@ def validate_payload(command, payload):
         raise ProductError("protocol_error", "Invalid command payload fields.")
     if command == 'backend_verify' and 'include_input' in payload and type(payload['include_input']) is not bool:
         raise ProductError('protocol_error', 'include_input must be a boolean.')
+    if command == 'observe' and (type(payload['values']) is not list or not payload['values']
+                                or any(type(value) is not int or not 0 <= value <= 0xffffffff
+                                       for value in payload['values'])):
+        raise ProductError('invalid_input', 'Observation values must be a nonempty uint32 JSON array.')
 
 DIAGNOSTIC_PREVIEW_BYTES = 4096
 
@@ -226,6 +231,9 @@ class Worker:
                 result = self.services.validate_project(payload["config"])
             elif command == "run":
                 result = self.services.run_project(payload["config"], payload["output_dir"], cancel_event=cancel, event_callback=callback)
+            elif command == "observe":
+                result = self.services.observe_project(payload["config"], payload["values"], payload["output_dir"],
+                                                       cancel_event=cancel, event_callback=callback)
             elif command == "reproduce":
                 attempts = payload.get("attempts", 3)
                 if type(attempts) is not int or not 1 <= attempts <= 100:

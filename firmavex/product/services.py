@@ -39,6 +39,16 @@ def _config(value: ProductConfig | str | Path) -> ProductConfig:
     return value if type(value) is ProductConfig else load_config(value)
 
 
+def _observation_values(config: ProductConfig, values) -> tuple[int, ...]:
+    if type(values) not in {list, tuple} or not config.input_space.accepts(tuple(values)):
+        raise ProductError(
+            "invalid_input",
+            f"Observation requires exactly {len(config.input_symbols)} integer values "
+            f"from {config.input_min} to {config.input_max}, in input-symbol order.",
+        )
+    return tuple(values)
+
+
 def doctor() -> dict:
     tools = discover()
     from .platform_support import windows_profile
@@ -95,6 +105,11 @@ def _report(result: dict) -> str:
     ]
     if result.get("reproduction") is not None:
         lines.extend(["Reproduction: " + json.dumps(result["reproduction"], sort_keys=True), ""])
+    if result.get("operation") == "observation":
+        lines.extend([
+            "Requested observation input: " + json.dumps(result["observation_input"]),
+            "Exactly this input was requested once; other input vectors were not searched.", "",
+        ])
     if result.get("error"):
         lines.extend(["Diagnostics: " + json.dumps(result["error"], sort_keys=True), ""])
     return "\n".join(lines)
@@ -163,8 +178,12 @@ class _RecordedSession:
 
 def _execute_project(config, output_dir, *, cancel_event=None, event_callback=None,
                      replay_values=None, replay_attempts=0, parent=None,
-                     _executor_factory=None):
+                     observation_values=None, _executor_factory=None):
     config = _config(config)
+    if observation_values is not None:
+        observation_values = _observation_values(config, observation_values)
+        if replay_values is not None:
+            raise ProductError("invalid_input", "Observation and reproduction are distinct operations.")
     validated, tools = _validated_project(config)
     if _executor_factory is None:
         from .platform_support import require_native_support
@@ -175,6 +194,8 @@ def _execute_project(config, output_dir, *, cancel_event=None, event_callback=No
     run_id = str(uuid4())
     budget = config.execution_budget if replay_values is None else replay_attempts
     strategy_name = config.strategy if replay_values is None else "reproduction"
+    if observation_values is not None:
+        budget, strategy_name = 1, "observation"
     with RunStore(Path(output_dir), create=True) as store:
         metadata = {
             "schema_version": 1, "run_id": run_id, "created_at_utc": _utc(),
@@ -183,6 +204,8 @@ def _execute_project(config, output_dir, *, cancel_event=None, event_callback=No
             "measurement_mode": mode, "parent": parent,
             "operation": "search" if replay_values is None else "reproduction",
         }
+        if observation_values is not None:
+            metadata.update(operation="observation", observation_input=list(observation_values))
         store.initialize(metadata)
         owner = None
         recorded = None
@@ -221,10 +244,13 @@ def _execute_project(config, output_dir, *, cancel_event=None, event_callback=No
 
             owner = EvaluationSession(
                 "b-" + uuid4().hex, imported.input_space, budget, strategy_name, execute,
-                random_seed=imported.seed if replay_values is None else None,
+                random_seed=imported.seed if replay_values is None and observation_values is None else None,
             )
             recorded = _RecordedSession(owner, executor, store, mode, cancel, event_callback)
-            if replay_values is None:
+            if observation_values is not None:
+                recorded.execute(TrialInput(observation_values))
+                termination = "observation_complete"
+            elif replay_values is None:
                 run = run_strategy(create_strategy(imported.strategy_metadata), recorded)
                 termination = run.termination.value
             else:
@@ -236,6 +262,10 @@ def _execute_project(config, output_dir, *, cancel_event=None, event_callback=No
             accounting = asdict(owner.result())
             if accounting["aborted"]:
                 state, outcome = "failed", "infrastructure_failure"
+            elif observation_values is not None:
+                state = "completed"
+                outcome = ("configured_failure_observed" if accounting["failure_found"]
+                           else "configured_failure_not_observed")
             elif replay_values is not None:
                 state = "completed"
                 outcome = ("reproduced_in_emulator" if accounting["failure_triggering_executions"] == replay_attempts
@@ -259,6 +289,8 @@ def _execute_project(config, output_dir, *, cancel_event=None, event_callback=No
                 "error": None if not owner.diagnostics() else {
                     **owner.diagnostics()[-1], "values": list(owner.diagnostics()[-1]["values"])},
             }
+            if observation_values is not None:
+                result.update(operation="observation", observation_input=list(observation_values))
             if replay_values is not None:
                 result["reproduction"] = {
                     "requested_attempts": replay_attempts,
@@ -282,6 +314,8 @@ def _execute_project(config, output_dir, *, cancel_event=None, event_callback=No
                 "error": {"category": getattr(exc, "category", "execution_error"),
                           "message": str(exc), "exception_type": type(exc).__name__},
             }
+            if observation_values is not None:
+                result.update(operation="observation", observation_input=list(observation_values))
             try:
                 _persist_result(store, result)
             except BaseException as persistence_error:
@@ -303,9 +337,37 @@ def run_project(config_or_path, output_dir, *, cancel_event=None, event_callback
                             event_callback=event_callback, _executor_factory=_executor_factory)
 
 
+def observe_project(config_or_path, values, output_dir, *, cancel_event=None,
+                    event_callback=None, _executor_factory=None):
+    """Observe one explicit in-bounds vector; never search or infer safety."""
+    config = _config(config_or_path)
+    values = _observation_values(config, values)
+    return _execute_project(config, output_dir, observation_values=values,
+                            cancel_event=cancel_event, event_callback=event_callback,
+                            _executor_factory=_executor_factory)
+
+
+def _verify_observation_declaration(metadata):
+    # Unfinished/recovered archives can have no product result or accounting.
+    # Their operation declaration must still prevent a one-shot becoming search.
+    if type(metadata) is not dict or (metadata.get("operation") != "observation"
+                                     and "observation_input" not in metadata):
+        return
+    if metadata.get("operation") != "observation":
+        raise ProductError("evidence_incomplete", "Observation input contradicts its declared operation.")
+    try:
+        config = ProductConfig.from_dict(metadata.get("configuration"))
+    except ProductError as exc:
+        raise ProductError("evidence_incomplete", "Observation configuration is missing or invalid.") from exc
+    values = metadata.get("observation_input")
+    if type(values) is not list or not config.input_space.accepts(tuple(values)):
+        raise ProductError("evidence_incomplete", "Observation declaration lacks a valid requested input.")
+
+
 def _read_run(run_dir, *, cancel_event=None):
     with RunStore(Path(run_dir)) as store:
         snapshot = store.snapshot()
+        _verify_observation_declaration(snapshot["metadata"])
         artifacts = store.verify_artifacts(cancel_event=cancel_event) if cancel_event is not None else store.verify_artifacts()
         result = snapshot["result"]
         if result is not None and result.get("kind") == "firmavex_product_result" and (store.root / "result.json").is_file():
@@ -342,6 +404,23 @@ def _verify_product_result(snapshot, artifacts, *, cancel_event=None):
             and result.get("measurement_mode") in {"real_firmware", "synthetic_test"},
             "Measurement modes disagree.")
     require({"result.json", "report.md"} <= artifacts.keys(), "Terminal result artifacts are missing.")
+    observation = (metadata.get("operation") == "observation"
+                   or result.get("operation") == "observation"
+                   or "observation_input" in metadata or "observation_input" in result)
+    if observation:
+        config = ProductConfig.from_dict(metadata["configuration"])
+        values = metadata.get("observation_input")
+        require(metadata.get("operation") == result.get("operation") == "observation"
+                and type(values) is list and config.input_space.accepts(tuple(values))
+                and type(result.get("observation_input")) is list
+                and config.input_space.accepts(tuple(result["observation_input"]))
+                and result["observation_input"] == values
+                and "reproduction" not in result,
+                "Observation operation or requested input contradicts its declaration.")
+        if snapshot["state"] in {"failed", "cancelled"}:
+            expected = "cancelled" if snapshot["state"] == "cancelled" else "infrastructure_failure"
+            require(result.get("outcome") == expected,
+                    "Unsuccessful observation cannot claim a completed firmware outcome.")
     accounting = result.get("accounting")
     if accounting is None:
         require(snapshot["state"] != "completed" and not snapshot["attempts"],
@@ -365,6 +444,9 @@ def _verify_product_result(snapshot, artifacts, *, cancel_event=None):
     if metadata.get("operation") == "search":
         require(budget == metadata.get("configuration", {}).get("execution_budget"),
                 "Recorded search budget differs from its declared configuration.")
+    if observation:
+        require(budget == 1 and accounting.get("strategy_id") == "observation",
+                "Observation must use its single-attempt evaluator budget.")
     successful = failures = triggers = 0
     first_trigger = None
     first_values = None
@@ -372,6 +454,9 @@ def _verify_product_result(snapshot, artifacts, *, cancel_event=None):
         check_cancel(cancel_event)
         record = item["record"]
         require(config.input_space.accepts(tuple(record["input"])), "Retained input is outside its configured input space.")
+        if observation:
+            require(record["input"] == metadata["observation_input"],
+                    "Observation receipt differs from the requested input.")
         feedback, evidence = record.get("feedback"), record.get("evidence", {})
         require(evidence.get("measurement_mode") == result["measurement_mode"],
                 "Attempt measurement mode disagrees.")
@@ -422,6 +507,11 @@ def _verify_product_result(snapshot, artifacts, *, cancel_event=None):
     require(accounting.get("aborted") is (failures > 0), "Abort state contradicts infrastructure failures.")
     require(snapshot["state"] != "completed" or (failures == 0 and result.get("execution_evidence") == "complete"),
             "Completed result contains incomplete or failed observations.")
+    if observation and snapshot["state"] == "completed":
+        expected = "configured_failure_observed" if triggers == 1 else "configured_failure_not_observed"
+        require(attempted == successful == 1 and result.get("outcome") == expected
+                and result.get("termination") == "observation_complete",
+                "Completed observation outcome contradicts its single retained receipt.")
     return {"status": "receipt_accounting_consistent", "missing_receipts": 0,
             "inspection_is_not_independent_execution_verification": True}
 
@@ -470,6 +560,7 @@ def reproduce_run(run_dir, output_dir, attempts=3, *, cancel_event=None, event_c
 
 
 def recover_run(run_dir):
+    _read_run(run_dir)
     RunStore.recover_interrupted(Path(run_dir))
     return inspect_run(run_dir)
 
@@ -486,6 +577,13 @@ def restart_run(run_dir, output_dir, *, cancel_event=None, event_callback=None):
         raise ProductError("firmware_changed", "Saved firmware identity changed; restart rejected.")
     if discover(config).to_dict() != snapshot["metadata"].get("tools"):
         raise ProductError("toolchain_changed", "Selected tools changed; prepare a separate project instead of equivalent restart.")
+    if snapshot["metadata"].get("operation") == "observation":
+        return _execute_project(
+            config, output_dir, observation_values=snapshot["metadata"]["observation_input"],
+            cancel_event=cancel_event, event_callback=event_callback,
+            parent={"run_id": snapshot["metadata"]["run_id"], "operation": "restart",
+                    "warning": "Fresh single-input observation; abandoned work may be repeated."},
+        )
     return _execute_project(config, output_dir, cancel_event=cancel_event, event_callback=event_callback,
                             parent={"run_id": snapshot["metadata"]["run_id"], "operation": "restart",
                                     "warning": "Fresh full search; abandoned work may be repeated."})
