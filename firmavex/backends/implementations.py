@@ -353,8 +353,8 @@ class IcarusBackend:
                 measurement_mode="real_simulation",
             )
             status = _icarus_status(stdout, code)
-            if status == "invalid_output":
-                return Result(status, evidence)
+            # An invalid verdict is still a completed simulator observation.
+            # Validate and retain its diagnostics without promoting its status.
             inspect_artifacts(output, request.limits.artifact_bytes)
             for record in evidence["tools"].values():
                 if file_identity(record["identity"]["path"]) != record["identity"]:

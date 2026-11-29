@@ -1785,3 +1785,31 @@ controls, fail-closed isolation and the inherited MEDIUM concurrent-path-
 replacement limitation remain. No research campaign, protected archive or main
 was touched; no workflow was manually dispatched. Subsequent CI observations
 must retain their exact commit and test scopes.
+
+## 2026-11-30 — Batch 46: retain diagnostics for invalid completed HDL verdicts
+
+**Objective and implementation:** following Batch 45
+[`16dd7d7db9b33dc7765ec5b5aec4cf6f5ab6c4ca`](https://github.com/mtalhak003/FIRMAVEX/commit/16dd7d7db9b33dc7765ec5b5aec4cf6f5ab6c4ca),
+remove one early return that discarded generated waveforms and skipped final
+artifact/tool checks when a completed Icarus simulation lacked a valid verdict.
+Completed invalid verdicts now traverse existing bounded validation and waveform
+retention/export while remaining `invalid_output`. No result-marker, artifact,
+process, runtime admission or trust policy is relaxed. See the
+[workflow guide](batch45-47-product-workflows.md#batch-46-keep-waveforms-from-completed-invalid-hdl-verdicts).
+
+**Actual development evidence:** Linux/Python 3.12.14 and actual Icarus/vvp 12.0.
+The eight new regressions failed before the fix (**8 failed, 1.00 second**), then
+passed (**8 passed, 0.96 seconds**). Three real simulations verify malformed
+verdicts, VCD export/checksums, unchanged source and child reaping; five synthetic
+cases exercise unsafe artifacts and tool changes. The related security/backend
+selection passed **190 tests, 9 deselected**, **8.83 seconds**, zero skips/failures/
+errors. Counts overlap. Native Windows/macOS and timeout-partial-waveform
+retention remain unproven; no hardware validation or research campaign was run.
+The inherited concurrent-path-replacement limitation and qualification blockers
+are unchanged.
+
+The final unfiltered HDL/backend/process/artifact security selection passed
+**199 tests**, zero failures/errors/skips/deselections, **15.25 seconds**, including
+real processor tests. Python syntax, scoped links/references and whitespace
+passed. Automatic CI observations remain separate from this local validation;
+no workflow was changed or manually dispatched.

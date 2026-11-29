@@ -100,3 +100,43 @@ Linux simulator results do not establish Windows/macOS/WSL qualification or nati
 desktop acceptance. These are bounded regression tests, not a research campaign
 or strategy comparison. The inherited non-atomic/hostile-parent-replacement
 limitation and fail-closed namespace/runtime restrictions remain.
+
+## Batch 46: keep waveforms from completed invalid HDL verdicts
+
+The Icarus backend still requires one exact supported verdict marker. A missing,
+duplicate or contradictory marker remains `invalid_output`; neither `$finish`
+nor simulator exit zero establishes a passing test. The completed simulation now
+passes the same bounded artifact and tool-identity checks as a valid verdict,
+retains a safe generated VCD and includes its bytes in the existing report export.
+This makes a broken testbench diagnosable without reclassifying it as success.
+
+Use the existing processor/HDL workspace to open the saved result and export it,
+or the existing backend CLI. Exported `REPORT.md` preserves `invalid_output`;
+`checksums.json` covers the waveform and supported logs. A missing waveform is
+not fabricated. Oversized, linked or changed-tool artifacts still fail closed.
+This change applies to completed simulations, not guaranteed retention after a
+timeout or interruption. The fixed `testbench` top, supported Verilog subset and
+trusted-workload restriction remain; no FPGA hardware or VHDL support is added.
+
+Three new real Icarus simulations cover missing, duplicate and contradictory
+verdicts, waveform identity/export, unchanged input and child cleanup. Five
+synthetic cases check oversized/symlinked/hardlinked artifacts and changed
+compiler/simulator identities. The eight cases failed before the fix (**8 failed,
+1.00 second**) and passed after it (**8 passed, 0.96 seconds**). An initial related
+selection passed **190 tests, 9 deselected**, **8.83 seconds**, with no skips or
+failures. The nine excluded nodes required the separate real processor paths,
+which were then included in the final Batch 46 selection. These observations
+are Linux execution evidence, not native Windows/macOS qualification.
+
+Final command:
+
+```sh
+FIRMAVEX_REQUIRE_BACKENDS=1 python -B -m pytest -q -ra -p no:cacheprovider \
+  tests/backends/test_hdl_waveform_failures.py tests/backends/test_backends.py \
+  tests/backends/test_records_security.py tests/backends/test_process_security.py
+```
+
+**199 passed**, zero failures/errors/skips/deselections, **15.25 seconds**,
+including the real processor regressions. Python syntax and whitespace checks
+passed; existing export schemas, production profiles and shared security
+validation are unchanged.
