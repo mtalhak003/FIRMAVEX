@@ -2032,3 +2032,15 @@ standalone guide and `SHA256SUMS`. Evidence remains outside Git under
 `/tmp/firmavex-batch49-package-j43rouvm/`. These are developer-built bytes, not a
 substitute for the subsequent original GitHub artifact; no cross-build byte
 identity or runtime redistribution is asserted.
+
+**Delivery clarification:** the product retains development version `0.3.0.dev2`.
+The offline install command explicitly replaces the application wheel with
+`--force-reinstall --no-index --no-deps` so an existing same-version development
+installation does not cause pip to skip the new console entry point. This is a
+manual dedicated-environment instruction, not automatic installation by preflight
+or relaxed runtime admission. Projects/results remain outside that environment.
+A controlled private same-version installation with a missing demo launcher
+reproduced the skip: ordinary offline pip installation left it absent, while the
+explicit offline reinstall restored it. This was a separate installation check,
+not an additional pytest pass count or a user-environment modification. Evidence
+is under `/tmp/firmavex-batch49-reinstall-n0kwkyvp/`.

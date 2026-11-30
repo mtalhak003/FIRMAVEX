@@ -29,10 +29,13 @@ After extracting the trusted CI artifact into a separate folder:
 ```sh
 sha256sum -c SHA256SUMS
 # Use an existing trusted Python environment with dependencies already installed:
-python -m pip install --no-index --no-deps ./firmavex_desktop-0.3.0.dev2-py3-none-any.whl
+python -m pip install --no-index --no-deps --force-reinstall ./firmavex_desktop-0.3.0.dev2-py3-none-any.whl
 firmavex-demo --help
 ```
 
+Use a dedicated trusted Python environment. `--force-reinstall` replaces this
+application package even if an older build reports the same development version.
+Saved projects and results must remain outside the environment/package directory.
 The manual install command deliberately performs no dependency downloads. For a
 fresh environment, provide an independently reviewed offline wheelhouse for
 dependencies; they are not silently vendored here. A local checksum inventory
