@@ -58,7 +58,7 @@ def generate_failure_report(
     report["reproducible"] = reproduction_result["reproducible"]
     report["reproduction_attempts"] = reproduction_result["attempts"]
 
-    if not reproduction_result["success"]:
+    if not reproduction_result["success"] or not reproduction_result["reproducible"]:
         report["success"] = False
         return report
 
