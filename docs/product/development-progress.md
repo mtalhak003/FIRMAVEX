@@ -2044,3 +2044,56 @@ reproduced the skip: ordinary offline pip installation left it absent, while the
 explicit offline reinstall restored it. This was a separate installation check,
 not an additional pytest pass count or a user-environment modification. Evidence
 is under `/tmp/firmavex-batch49-reinstall-n0kwkyvp/`.
+
+## 2026-11-30 — Batch 50: report reproducibility and focused main integration
+
+**Objective and evidence:** inspect divergence and deliver a useful, independently
+testable main-compatible fix without importing unfinished product infrastructure.
+Verified main `0cd4fc8ada05a45d0b01146fc7eb36e5dff066c7` and development
+`4488081e3c21e73b5772786bc263894bbb596c79` share ancestor `4cdedd2`; Git records
+seven documentation/merge commits unique to main and 150 product-development
+commits unique to development. A separate main-based branch preserves that
+boundary. See [Batch 50 evidence and approval requirements](batch50-main-integration.md).
+
+**Implemented and rationale:** legacy report generation previously minimized
+after a completed replay even if the observations did not reproduce the configured
+failure. One guard now requires both replay success and reproducibility, preserving
+discovery/replay counts and leaving the minimum unset with zero minimization work
+otherwise. Six synthetic cases cover negative/mixed replay, unchanged positive
+output, infrastructure failure and original control-flow exceptions. The two
+original real-report tests remain unchanged. Main candidate
+[`383df2863b79c20fec83a97a2b37ff6cdf643dea`](https://github.com/mtalhak003/FIRMAVEX/commit/383df2863b79c20fec83a97a2b37ff6cdf643dea)
+adds only that guard, tests and an independent Python 3.11/3.12 CI selection.
+Development receives the same guard/tests, with no full-branch merge. Frozen
+experiment/evaluator paths, predicates, corpus and protocols are unchanged.
+
+**Failed attempts and actual validation:** the baseline RED selection reported
+**2 failed, 4 passed, 2 deselected, 0.06 seconds**. The corrected isolated-main
+suite passed **1,371 tests, 167.76 seconds**, with no failures/errors/skips/
+deselections; final synthetic/integrity selection passed **30 tests, 0.16 seconds**.
+The staged whitespace check later caught an extra EOF blank line; a shell
+sequencing mistake still created an unpublished local commit. The blank line was
+removed and focused/staged checks passed before replacing only that unpublished
+commit and pushing. Published history was not rewritten. Development's two
+complementary full selections passed **3,520 tests, 22 skipped, 204.51 seconds**
+and **1,371 tests, 169.69 seconds**: **4,891 passed, 22 skipped**, zero failures/
+errors/deselections. Focused counts overlap. Native-platform/candidate and UID-map
+namespace skips remain explicit. Linux/offscreen Qt and checked trusted runtime
+identities establish the tested scope; no native Windows/macOS claim follows.
+Independent code review found no blocking issue. Actionlint/PowerShell are absent
+and not run; exact commands and other checks are in the linked report.
+The final reporting/runtime-integrity/build-input selection passed **40 tests,
+0.37 seconds**, with zero failures/errors/skips/deselections. AST, owned-file
+main/development byte equivalence, 175 local Markdown targets, four commit
+references and whitespace checks passed.
+
+**Publication and policy limits:** the isolated main-compatible branch was pushed
+normally. GitHub GraphQL returned `Forbidden` for PR creation/listing and account/
+protection API access remains unavailable. No PR URL or merge is invented.
+Issue #11 requires a draft PR and explicit maintainer approval before merging;
+main remains unchanged. Normal author email is `mtalhak003@gmail.com`, publicly
+attributed to `mtalhak003`; private email verification cannot be inspected.
+GitHub's default-branch/contribution rules govern eventual calendar eligibility,
+not branch pushes or artificial activity. Automatic CI must be reported at the
+exact published revision. No manual dispatch, promotion, main modification,
+runtime pin/admission/signing/isolation change or protected-evidence access occurs.
