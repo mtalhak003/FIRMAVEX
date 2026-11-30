@@ -65,3 +65,47 @@ def test_cli_reports_actual_product_version(capsys):
     with pytest.raises(SystemExit) as stopped:parser().parse_args(['--version'])
     assert stopped.value.code==0
     assert capsys.readouterr().out.strip()=='FIRMAVEX 0.3.0.dev2'
+
+
+def _product_job(name):
+    """Scope contract checks to one job without adding a YAML test dependency."""
+    text = (ROOT / '.github/workflows/product.yml').read_text()
+    match = re.search(r'(?ms)^  ' + re.escape(name) + r':\n(.*?)(?=^  [\w-]+:|\Z)', text)
+    assert match is not None, name
+    return match.group(1)
+
+
+def test_linux_product_ci_installs_actual_processor_and_hdl_dependencies():
+    import shlex
+    job = _product_job('linux-real-firmware')
+    installs = re.findall(r'^\s+sudo apt-get install ([^\n]+)$', job, re.M)
+    packages = {word for command in installs for word in shlex.split(command)
+                if not word.startswith('-')}
+    assert {'gcc-arm-none-eabi', 'gcc-riscv64-unknown-elf', 'qemu-system-arm',
+            'qemu-system-misc', 'gdb-multiarch', 'iverilog'} <= packages
+    assert '--allow-unauthenticated' not in job
+    assert 'trusted=yes' not in job
+
+
+def test_linux_product_ci_requires_real_tools_across_all_test_selections():
+    job = _product_job('linux-real-firmware')
+    environment = job.split('    env:\n', 1)[1].split('    steps:\n', 1)[0]
+    for flag in ('FIRMAVEX_REQUIRE_RUNTIME', 'FIRMAVEX_REQUIRE_BACKENDS'):
+        assert re.search(r'^      ' + flag + r''': ["']1["']$''', environment, re.M)
+        assert not re.search(flag + r'''\s*(?:=|:)\s*["']?0''', job)
+        assert not re.search(r'\bunset\s+' + flag, job)
+    assert 'tools/product_ci_tests.py -q tests/product' in job
+    assert 'tools/product_ci_tests.py -q tests/desktop' in job
+    assert 'tools/product_ci_tests.py -q tests --ignore=tests/product --ignore=tests/desktop' in job
+    assert 'continue-on-error:' not in job
+
+
+def test_host_matrix_keeps_synthetic_scope_without_candidate_admission():
+    job = _product_job('product-unit')
+    assert 'os: [ubuntu-24.04, windows-latest, macos-latest]' in job
+    assert 'python: ["3.11", "3.12"]' in job
+    assert 'FIRMAVEX_REQUIRE_RUNTIME' not in job
+    assert 'FIRMAVEX_REQUIRE_BACKENDS' not in job
+    assert 'FIRMAVEX_QUALIFY_BACKENDS' not in job
+    assert 'FIRMAVEX_WINDOWS_RUNTIME_CANDIDATE' not in job
+    assert 'tests/desktop -k "not real_desktop"' in job

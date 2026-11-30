@@ -1874,3 +1874,69 @@ dispatch or unavailable UID-map namespace admission. Existing packaging and
 security checks remained enabled. Syntax/build-input/links/anchors/references/
 whitespace passed; actionlint, PowerShell and native Windows/macOS were not run.
 No generated image, simulator output or test evidence is intended for Git.
+
+## 2026-11-30 — Batch 48: demonstrated cross-backend execution and report context
+
+**Objective and date basis:** current development and Linux validation, reported
+in Asia/Karachi, from
+[`fb0a27b16a0eb10848c53da8a7165c76e62de694`](https://github.com/mtalhak003/FIRMAVEX/commit/fb0a27b16a0eb10848c53da8a7165c76e62de694).
+Local and remote checkpoints matched; the approved detached worktree was clean
+outside deliberately excluded protected paths. See
+[Batch 48 report and reproducible procedures](batch48-end-to-end-validation.md)
+and [Issue #12](https://github.com/mtalhak003/FIRMAVEX/issues/12).
+
+**Reproduced repair:** starting a processor/HDL execution or reproduction retained
+the previous run's successful export path after changing the selected run.
+Three synthetic cases failed against the baseline (**3 failed, 0.49 seconds**).
+The GUI now clears that confirmation with the new result context and restores it
+only if dispatch is refused and the prior selection remains active. Twenty-eight
+synthetic cases and two actual RV32/HDL GUI cases cover outcome/failure/cancellation,
+refusal rollback, explicit trust, reproduction, reinspection and changed-waveform
+export rejection. No backend verdict, accounting, runtime pin or admission rule
+was changed. Independent review found no blocking regression.
+
+**CI gap and repair:** the current product Ubuntu job previously installed only
+ARM tools, allowing real RV32/HDL checks to skip. It now installs signed Ubuntu
+distribution dependencies for all three backends and requires both real-runtime
+flags throughout its selections. The six-host matrix, action pins, timeout and
+all qualification gates are unchanged. Workflow contract regressions initially
+reported **2 failed, 7 passed, 0.10 seconds**; after repair the related build-input/
+packaging selection passed **31 tests, 0.15 seconds**. Native execution of the
+changed workflow must be assessed from its subsequent exact-revision CI run.
+
+**Actual functional evidence:** trusted original ARM `(2, 1)` / `(2, 0)` returned
+configured failure / no configured failure with one charged evaluator attempt
+each. Real RV32 returned triggered / passed for those vectors. Real Icarus
+returned passed for the bundled counter and invalid output with a retained VCD
+for a missing verdict. Three explicit fresh replays matched; six exported report
+inventories matched their files. An unsupported RV32 physical load address was
+rejected statically, never executed, and retained the existing infrastructure-
+failure classification with an explicit ELF error. The separate developer-only
+plan/results/commands and tool provenance remain private under `/tmp`; baseline
+HEAD plus uncommitted source changes were honestly recorded. These observations
+are not frozen-campaign results or a global physical-execution count.
+
+**Validation:** Debian x86-64/Python 3.12.14, PySide6 6.11.1, offscreen Qt and
+authenticated cached tools. The prior temporary provenance folder was missing
+after environment refresh, so signed-index/package/payload checks were repeated
+before execution; old unbound GDB caches were preserved and excluded. Real-tool
+focused selection: **182 passed, 57.17 seconds**. New real GUI cases: **2 passed,
+6.90 seconds**. Synthetic plus related GUI selection: **172 passed, 12.37 seconds**.
+Independent review selection: **67 passed, 4.48 seconds**. All had zero failures/
+errors/skips/deselections after repairs. Final product/backend/desktop:
+**3,464 passed, 22 skipped, 186.68 seconds**. Complementary research selection:
+**1,365 passed, 167.56 seconds**. Together they cover all test directories in two
+commands: **4,829 passed, 22 skipped**, zero failures/errors/deselections;
+overlapping focused counts are not added. Skips require native Windows/macOS,
+explicit candidate workflows or unavailable UID-map namespace admission. Syntax,
+build-input, YAML, documentation and whitespace checks passed; actionlint and
+PowerShell are unavailable and were not run.
+
+**Remaining limits/publication:** the public Issue #12 body and baseline CI were
+read, but GitHub GraphQL/REST reads returned `Forbidden`; any later issue-comment
+attempt must retain its actual outcome. Native Windows/macOS execution, consumer
+and installed acceptance, publisher/DLL/license closure and hostile containment
+remain separate unproven gates. The inherited MEDIUM concurrent-parent-replacement
+limitation and fail-closed namespace/runtime behavior remain. Main, frozen
+research, protected archives, signing and production pins/admission are untouched.
+No manual workflow dispatch or release promotion is authorized by this work.

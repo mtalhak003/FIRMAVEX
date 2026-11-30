@@ -555,7 +555,8 @@ class UniversalWindow(QMainWindow):
         if self.busy or self._closing:
             return False
         previous_result = (self.active_run, self.record, self.summary_view.toPlainText(),
-                           self.result_view.toPlainText(), self.result_context_label.text())
+                           self.result_view.toPlainText(), self.result_context_label.text(),
+                           self.export_feedback_label.text())
         self._job, self._output = command, output
         self._terminal_job_state = None
         self._cancellation_requested = False
@@ -589,16 +590,18 @@ class UniversalWindow(QMainWindow):
         if command in {"backend_execute", "backend_configuration_execute", "backend_reproduce"}:
             self.active_run, self.record = output, None
             self.result_view.clear()
+            self.export_feedback_label.setText('No report export completed for this new run. Wait for its result before exporting saved evidence.')
         if command not in {'backend_verify', 'backend_verification_review'}:
             self.log_view.clear()
         self.status_label.setText("Running supervised job; waiting for confirmed completion and cleanup…")
         if not self.controller.start(command, payload):
             error_reported = self._job is None
             self._job = None
-            self.active_run, self.record, explanation, evidence, context = previous_result
+            self.active_run, self.record, explanation, evidence, context, export_feedback = previous_result
             self.summary_view.setPlainText(explanation)
             self.result_view.setPlainText(evidence)
             self.result_context_label.setText(context)
+            self.export_feedback_label.setText(export_feedback)
             self._terminal_job_state = ('Operation not started. The previous result remains selected; retry after the worker is idle.', False)
             if command == 'backend_export':
                 self.export_feedback_label.setText('Export not started. No completed export is confirmed; the saved result remains selected.')
