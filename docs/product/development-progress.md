@@ -1940,3 +1940,95 @@ remain separate unproven gates. The inherited MEDIUM concurrent-parent-replaceme
 limitation and fail-closed namespace/runtime behavior remain. Main, frozen
 research, protected archives, signing and production pins/admission are untouched.
 No manual workflow dispatch or release promotion is authorized by this work.
+
+## 2026-11-30 — Batch 49: packaged offline-first Linux demonstration
+
+**Objective and evidence basis:** current implementation and trusted Linux
+validation, reported in Asia/Karachi, from
+[`019a7f014e4cc0dd158cca9f729334efca8b5a01`](https://github.com/mtalhak003/FIRMAVEX/commit/019a7f014e4cc0dd158cca9f729334efca8b5a01).
+Local/remote HEAD matched and the inspected worktree was clean. An environment
+disconnect later interrupted work; all nine then-existing draft/modified paths
+survived and were preserved, with no reset or reconstruction. The already
+authenticated cached tool identities were rechecked before real execution.
+See [Batch 49 guide](batch49-offline-linux-demo.md).
+
+**Implemented:** `firmavex-demo preflight`, `run --output NEWDIR` and `verify DIR`
+reuse existing supervised services, runtime admission, receipts and export.
+The fixed compiler-free plan covers ARM/RV32 positive and negative observations,
+HDL pass and missing-verdict invalid output, with six inspected/exported results.
+An MIT testbench adds the invalid verdict sample. The runner retains bounded
+relative hash inventories and exact input/readback, tool identity, accounting and
+result/report consistency; cancellation and failures remain unsealed with markers.
+Portable verification requires no tools and writes nothing. CLI and samples are
+packaged in the Python wheel/source distribution; trusted host runtimes, Python
+dependencies and optional GUI remain separate prerequisites.
+
+**Packaging and rationale:** existing packaging fixtures built controlled source
+copies outside the checkout and checked installed resources/entry points. The
+Ubuntu CI delivery step likewise builds only explicit allowed source directories,
+rejects links and emits a commit-named wheel/sdist/README artifact with SHA-256
+checksums. It does not upload the workspace, runtimes or private demonstration
+outputs. No signing, standalone-installer or bit-identical-build claim is made.
+The GUI walkthrough uses existing project, observation, configuration, history,
+cancellation, reproduction and export controls rather than adding unsupported UI.
+
+**Failed attempts and repairs:** an initial actual integration run reported
+**5 passed, 2 failed, 10.94 seconds**: test assertions expected a generic path
+exception and a cancelled `summary.json`, while the implemented contract uses
+`ProductError(output_exists)` and `FAILED.json`. Those assertions were aligned
+while retaining no-probe/no-overwrite and preserved-accounting checks. A later
+selection reported **67 passed, 1 failed, 16.41 seconds** because rejection of a
+partial archive with no inventory raised `FileNotFoundError`; the test now accepts
+the documented filesystem/validation failure classes and explicitly requires
+failure/incomplete markers and no inventory. No failing safety assertion was
+removed. Review found a genuine draft protected-path spelling defect: duplicate
+slashes, dot components and HOME expansion could evade the raw spelling guard.
+The normalized lexical guard now rejects those paths before filesystem checks;
+tests use synthetic strings/sentinels, never protected evidence. Additional draft
+hardening detects inventory changes during verification and retained-input
+contradictions even after an outer inventory is rewritten, bounds listing before
+allocation, and preserves control-flow exceptions and an incomplete marker when
+failure-evidence persistence fails. The inherited hostile-parent-replacement
+limitation remains explicit. One optional CI inspection script assumed every step
+had a name; its lookup was corrected without weakening workflow checks.
+
+**Focused actual validation:** Linux x86-64/Python 3.12.14 and checked QEMU 10.0.13,
+GDB 16.3 with Python 3.13.5/hashlib, and Icarus/vvp 12.0. Core units passed
+**42 tests, 0.14 seconds**; independent core/CI review selection passed **52 tests,
+0.22 seconds**, with no blocking finding. Final focused selection passed
+**69 tests, 24.64 seconds**, zero failures/errors/skips/deselections. It includes
+two complete actual six-case demos (source and installed wheel outside checkout),
+copied read-only archives with tools disabled, real between-case cancellation,
+tampered/extra/missing files, rewritten inventories and installed static resources
+without subprocess/network/Qt imports. Earlier package/CI selection passed
+**15 tests, 5.76 seconds**; final staging/CI contract checks passed **10 tests,
+0.11 seconds**. These selections overlap and are not additive.
+
+**Unchanged boundaries:** no production pins/admission, signing, isolation,
+firmware, frozen research, main or protected/original evidence changed. Hashes
+are consistency checks, not publisher/guest authenticity or atomic filesystem
+snapshots. Windows/macOS runtime and consumer/frozen/installed qualification,
+hostile containment and the MEDIUM concurrent-parent-replacement limitation
+remain separate. No workflow was manually dispatched; subsequent artifact and CI
+results require the exact published revision.
+
+**Final wider validation:** `QT_QPA_PLATFORM=offscreen` and both required-runtime
+flags retained all applicable checks. Product/backend/desktop:
+**3,520 passed, 22 skipped, 207.30 seconds**. Complementary research:
+**1,365 passed, 170.89 seconds**. Across all test directories in two commands:
+**4,885 passed, 22 skipped**, zero failures/errors/deselections. Skips require
+actual Windows/macOS or explicit native candidate workflows, plus unavailable
+UID-map namespace admission; none substitutes a mock for real demo execution.
+Syntax/TOML/YAML/build-input/documentation/whitespace checks passed. The remaining
+package staging contract rerun passed **10 tests, 0.11 seconds** after adding
+explicit source allowlists and link refusal. No protected directory was scanned
+to create the package. Local suite logs remain outside Git under
+`/tmp/firmavex-batch49-final-validation/`. Native Windows/macOS, signing,
+standalone installers and hostile-filesystem isolation are not validated here.
+
+The new CI staged-copy/offline-build/checksum commands were executed locally in
+a fresh private build directory and passed, producing a wheel, source archive,
+standalone guide and `SHA256SUMS`. Evidence remains outside Git under
+`/tmp/firmavex-batch49-package-j43rouvm/`. These are developer-built bytes, not a
+substitute for the subsequent original GitHub artifact; no cross-build byte
+identity or runtime redistribution is asserted.

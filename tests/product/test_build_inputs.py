@@ -109,3 +109,31 @@ def test_host_matrix_keeps_synthetic_scope_without_candidate_admission():
     assert 'FIRMAVEX_QUALIFY_BACKENDS' not in job
     assert 'FIRMAVEX_WINDOWS_RUNTIME_CANDIDATE' not in job
     assert 'tests/desktop -k "not real_desktop"' in job
+
+
+def test_offline_demo_ci_artifact_is_a_bounded_offline_source_package():
+    job = _product_job('linux-real-firmware')
+    package = job.split('      - name: Build offline Linux demo package\n', 1)[1].split(
+        '      - name: Whitespace check\n', 1)[0]
+    assert 'python -m build --no-isolation --wheel --sdist --outdir "$demo_dist"' in package
+    assert 'demo_dist="$RUNNER_TEMP/firmavex-offline-demo"' in package
+    assert 'test ! -e "$demo_dist"' in package
+    assert 'test ! -L "$demo_dist"' in package
+    assert '"firmavex-offline-demo-source"' in package
+    assert 'if source.exists() or source.is_symlink():' in package
+    assert 'for name in ("pyproject.toml", "MANIFEST.in", "README.md", "LICENSE"):' in package
+    assert 'for name in ("firmavex", "src", "firmware", "docs", "tests", "tools", "packaging"):' in package
+    assert 'symlinks=True' in package
+    assert 'if (repository / name).is_symlink():' in package
+    assert 'if any(path.is_symlink() for path in source.rglob("*")):' in package
+    assert '"__pycache__", "*.pyc"' in package
+    assert 'cp docs/product/batch49-offline-linux-demo.md "$demo_dist/README.md"' in package
+    assert 'working-directory: ${{ runner.temp }}/firmavex-offline-demo' in package
+    assert 'sha256sum -- *.whl *.tar.gz README.md > SHA256SUMS' in package
+    assert 'sha256sum --check SHA256SUMS' in package
+    assert 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' in package
+    assert 'name: firmavex-offline-linux-demo-${{ github.sha }}' in package
+    assert 'path: ${{ runner.temp }}/firmavex-offline-demo' in package
+    assert 'if-no-files-found: error' in package
+    assert 'github.workspace' not in package and 'evidence/' not in package
+    assert 'pip install' not in package and '--allow-unauthenticated' not in package

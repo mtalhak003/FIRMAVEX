@@ -162,6 +162,52 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/firmavex-venv/bin/firmavex" demo --output-dir "$RUNNER_TEMP/firmavex-product-demo"
           "$RUNNER_TEMP/firmavex-venv/bin/firmavex" inspect "$RUNNER_TEMP/firmavex-product-demo/search"
+      - name: Build offline Linux demo package
+        shell: bash
+        run: |
+          export PATH="$RUNNER_TEMP/firmavex-venv/bin:$PATH"
+          demo_dist="$RUNNER_TEMP/firmavex-offline-demo"
+          test ! -e "$demo_dist"
+          test ! -L "$demo_dist"
+          # Build only an explicit source copy; never scan the checkout root for
+          # optional/private directories during setuptools namespace discovery.
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import shutil
+          repository = Path.cwd()
+          source = Path(os.environ["RUNNER_TEMP"]) / "firmavex-offline-demo-source"
+          if source.exists() or source.is_symlink():
+              raise RuntimeError("Choose a fresh package source directory")
+          source.mkdir(mode=0o700)
+          for name in ("pyproject.toml", "MANIFEST.in", "README.md", "LICENSE"):
+              if (repository / name).is_symlink():
+                  raise RuntimeError("Linked package inputs are unsupported")
+              shutil.copy2(repository / name, source / name)
+          for name in ("firmavex", "src", "firmware", "docs", "tests", "tools", "packaging"):
+              if (repository / name).is_symlink():
+                  raise RuntimeError("Linked package roots are unsupported")
+              shutil.copytree(repository / name, source / name, symlinks=True,
+                  ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.elf", "*.ELF",
+                                                "*.bin", "*.BIN", "*.exe", "*.EXE"))
+          if any(path.is_symlink() for path in source.rglob("*")):
+              raise RuntimeError("Linked staged package inputs are unsupported")
+          PY
+          python -m build --no-isolation --wheel --sdist --outdir "$demo_dist" "$RUNNER_TEMP/firmavex-offline-demo-source"
+          cp docs/product/batch49-offline-linux-demo.md "$demo_dist/README.md"
+      - name: Checksum offline Linux demo package
+        shell: bash
+        working-directory: ${{ runner.temp }}/firmavex-offline-demo
+        run: |
+          sha256sum -- *.whl *.tar.gz README.md > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - name: Retain offline Linux demo package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: firmavex-offline-linux-demo-${{ github.sha }}
+          path: ${{ runner.temp }}/firmavex-offline-demo
+          if-no-files-found: error
+          retention-days: 14
       - name: Whitespace check
         run: git diff --check
       - name: Publish bounded native timeout diagnostics

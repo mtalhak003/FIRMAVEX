@@ -34,6 +34,7 @@ passing test is evidence only for its stated revision and scope.
 | Review runtime trust inputs and package-set capture integrity | [Batch 44 provenance investigation](product/batch44-runtime-provenance.md): unchanged executable pins, blocked authenticated package recovery, unapproved published keyring data and whole-set verification consistency repairs; Windows runtime and Linux isolation qualification remain unproven. |
 | Observe a chosen firmware input and inspect practical execution workflows | [Batches 45–47 product guide](product/batch45-47-product-workflows.md): supervised ARM CLI/desktop observation, bounded RV32 load-map validation, retained invalid-HDL waveforms and transactional saved-result navigation; admission and qualification remain separate. |
 | Reproduce trusted end-to-end processor/HDL validation | [Batch 48 demonstration and evidence](product/batch48-end-to-end-validation.md): real ARM/RV32/HDL observations, desktop export-context repair, waveform integrity and required cross-backend Linux CI; native qualification remains separate. |
+| Run and verify the packaged offline Linux demonstration | [Batch 49 setup, commands and GUI walkthrough](product/batch49-offline-linux-demo.md): compiler-free six-case runner, bounded preflight, portable read-only archive verification and checksummed Python distributions; tools remain separate trusted prerequisites. |
 
 The latest original Batch 27 ZIP pass is **user-reported**, not independently
 verified in this environment: 19 receipts, 97 JUnit passed, 10 skipped and zero

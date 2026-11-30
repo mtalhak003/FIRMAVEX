@@ -30,6 +30,7 @@ firmavex-release = "firmavex.product.release:main"
 firmavex-local = "firmavex.product.local_stdio:main"
 firmavex = "firmavex.product.cli:main"
 firmavex-backend = "firmavex.backends.cli:main"
+firmavex-demo = "firmavex.product.offline_demo:main"
 firmavex-desktop = "firmavex.desktop.app:main"
 
 [project.urls]

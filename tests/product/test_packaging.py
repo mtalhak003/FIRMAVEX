@@ -1,6 +1,7 @@
 """Validate distributable contents and imports outside the source checkout."""
 
 import json
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -55,6 +56,8 @@ def test_wheel_contains_product_and_single_legacy_namespace(distributions):
         names = set(archive.namelist())
     assert "firmavex/__init__.py" in names
     assert "firmavex/product/cli.py" in names
+    assert "firmavex/product/offline_demo.py" in names
+    assert "firmavex/backends/examples/offline_invalid_verdict.v" in names
     assert "firmavex/product/release_bundle.py" in names
     assert "firmavex/product/setup_guidance.py" in names
     assert "firmavex/desktop/app.py" in names
@@ -74,6 +77,11 @@ def test_wheel_contains_product_and_single_legacy_namespace(distributions):
     assert not any("ground_truth" in name for name in names)
     assert not any(Path(name).suffix.lower() in {".elf", ".bin", ".exe", ".pyc", ".db", ".sqlite3"} for name in names)
     assert not any("__pycache__" in name or "/.git/" in name for name in names)
+    with zipfile.ZipFile(wheel) as archive:
+        entry_points, = [name for name in names if name.endswith('.dist-info/entry_points.txt')]
+        assert 'firmavex-demo = firmavex.product.offline_demo:main' in archive.read(entry_points).decode('utf-8')
+        sample = archive.read('firmavex/backends/examples/offline_invalid_verdict.v')
+    assert hashlib.sha256(sample).hexdigest() == 'c614e0a34dd67f2ac021d715158664448140f41da15c2bde3ac72d5f3baf691d'
 
 
 def test_sdist_contains_build_inputs_and_product_tests(distributions):
@@ -86,6 +94,8 @@ def test_sdist_contains_build_inputs_and_product_tests(distributions):
     assert "tools/isolation_feasibility.py" in names
     assert "packaging/dependency-review.json" in names
     assert "tests/product/test_packaging.py" in names
+    assert "firmavex/product/offline_demo.py" in names
+    assert "firmavex/backends/examples/offline_invalid_verdict.v" in names
     assert "firmavex/product/resources/example/image.json" in names
     assert "firmavex/product/resources/example/main.c" in names
     assert "src/firmavex/strategies/guided.py" in names
@@ -159,3 +169,51 @@ def test_installed_entry_point_supervises_worker_outside_checkout(distributions)
     desktop_entry = scripts / ("firmavex-desktop.exe" if os.name == "nt" else "firmavex-desktop")
     desktop_help = _run([str(desktop_entry), "--help"], cwd=working)
     assert "--project" in desktop_help.stdout and "--smoke-test" in desktop_help.stdout
+    demo_entry = scripts / ("firmavex-demo.exe" if os.name == "nt" else "firmavex-demo")
+    demo_help = _run([str(demo_entry), "--help"], cwd=working)
+    assert all(command in demo_help.stdout for command in ('preflight', 'run', 'verify'))
+
+
+def test_installed_offline_demo_resources_need_no_compiler_runtime_or_qt(distributions):
+    """Preparation is static package I/O; no simulated execution is called real."""
+    working, wheel, _ = distributions
+    installed = working / 'demo resource installation'
+    _run([sys.executable, '-B', '-m', 'pip', 'install', '--no-deps', '--no-compile',
+          '--target', str(installed), str(wheel)], cwd=working)
+    script = r'''
+import hashlib, json, pathlib, socket, subprocess, sys
+sys.path.insert(0, sys.argv[1])
+def refused(*args, **kwargs):
+    raise AssertionError('Static demo preparation must not dispatch tools or network')
+subprocess.Popen = refused
+socket.create_connection = refused
+def audit(event, args):
+    if event in {'subprocess.Popen', 'os.system', 'socket.connect', 'socket.getaddrinfo'}:
+        refused()
+sys.addaudithook(audit)
+from importlib.resources import files
+from firmavex.product import offline_demo
+from firmavex.product.bundled_example import prepare_example
+from firmavex.backends.bundled import prepare_builtin_riscv
+root = pathlib.Path(sys.argv[2])
+root.mkdir()
+arm = prepare_example(root / 'ARM static preparation')
+rv = prepare_builtin_riscv(root / 'RV static preparation')
+assert arm['firmware_executed'] is False and arm['compiler_required'] is False
+assert rv['firmware_executed'] is False and rv['compiler_required'] is False
+resource = files('firmavex.backends').joinpath('examples')
+normal = resource.joinpath('counter.v').read_bytes()
+invalid = resource.joinpath('offline_invalid_verdict.v').read_bytes()
+assert b'FIRMAVEX_TEST_RESULT=PASS' in normal
+assert b'FIRMAVEX_TEST_RESULT=' not in invalid
+assert b'$dumpfile("waveform.vcd")' in invalid
+assert hashlib.sha256(invalid).hexdigest() == 'c614e0a34dd67f2ac021d715158664448140f41da15c2bde3ac72d5f3baf691d'
+assert not any(name.startswith('PySide6') for name in sys.modules)
+assert pathlib.Path(offline_demo.__file__).is_relative_to(sys.argv[1])
+print(json.dumps({'static_preparation': 'passed', 'guest_executions': 0,
+                  'qt_imported': False, 'compiler_required': False}))
+'''
+    completed = _run([sys.executable, '-I', '-B', '-c', script,
+                      str(installed), str(working / 'compiler-free demo inputs')], cwd=working)
+    assert json.loads(completed.stdout) == {'static_preparation': 'passed',
+        'guest_executions': 0, 'qt_imported': False, 'compiler_required': False}
