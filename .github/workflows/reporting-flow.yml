@@ -1,0 +1,44 @@
+name: Research reporting control flow
+
+on:
+  pull_request:
+    paths:
+      - src/firmavex/reporting/report.py
+      - tests/test_reporting_flow.py
+      - tests/test_runtime_integrity.py
+      - .github/workflows/reporting-flow.yml
+  push:
+    branches: [integration/batch50-research-integrity]
+
+permissions:
+  contents: read
+
+jobs:
+  reporting-flow:
+    name: Reporting flow / Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the test-only dependency
+        run: python -m pip install --disable-pip-version-check "pytest==9.1.1"
+      - name: Check research reporting and execution-integrity control flow
+        # Synthetic observations and host subprocess stubs; no firmware or
+        # product dependencies. The full research suite is validated separately.
+        run: python -m pytest -q -ra -p no:cacheprovider tests/test_reporting_flow.py tests/test_runtime_integrity.py --junitxml=reporting-flow.xml
+      - name: Retain test accounting
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: research-reporting-flow-py${{ matrix.python }}
+          path: reporting-flow.xml
+          if-no-files-found: warn
