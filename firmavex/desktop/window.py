@@ -184,6 +184,11 @@ class MainWindow(QMainWindow):
             self._universal_window.arm_configuration_requested.connect(self._return_to_arm)
             self._universal_window.runtime_setup_requested.connect(self._backend_setup)
             self._universal_window.controller.idle.connect(self._backend_idle)
+        if self._universal_window._closing:
+            # The busy guard above requires the prior worker/cleanup to finish.
+            # A retained view closed after cancellation may now be opened again.
+            self._universal_window._closing = False
+            self._universal_window._refresh()
         self._universal_window.show()
         self._universal_window.raise_()
         self._universal_window.activateWindow()
@@ -210,6 +215,18 @@ class MainWindow(QMainWindow):
                 self.navigation.setCurrentRow(1)
                 self._refresh_enabled()
             self._local_operation(lambda: arm_selection(source, getattr(self, '_workspace_arm_context', None)), selected)
+
+    def open_backend(self, profile):
+        """Navigate to a supported non-ARM workspace without probing or running."""
+        if profile not in {'riscv32-virt', 'verilog-icarus'}:
+            raise ValueError('Choose the RV32 or Verilog workspace; ARM projects use the ARM editor.')
+        if self.busy or self._closing or (self._universal_window is not None and self._universal_window.busy):
+            self.status_label.setText('Wait for the active job and cleanup before switching workspaces.')
+            return False
+        self.show_backends(preserve_arm=False)
+        workspace = self._universal_window
+        workspace.profile_combo.setCurrentIndex(workspace.profile_combo.findData(profile))
+        return True
 
     def _backend_idle(self):
         if self._closing:
@@ -249,6 +266,14 @@ class MainWindow(QMainWindow):
         for button in (self.new_button, self.open_button, self.example_button):
             row.addWidget(button)
         layout.addLayout(row)
+        methods = QHBoxLayout()
+        self.rv32_button = self._button('RISC-V RV32 firmware workspace…', lambda: self.open_backend('riscv32-virt'))
+        self.hdl_button = self._button('Verilog / Icarus simulation workspace…', lambda: self.open_backend('verilog-icarus'))
+        self.rv32_button.setToolTip('Prepare a trusted RV32 ELF example and check QEMU/GDB in its own workspace. Navigation executes nothing.')
+        self.hdl_button.setToolTip('Prepare a trusted Verilog testbench and check Icarus. HDL simulation is a separate testing method.')
+        methods.addWidget(self.rv32_button)
+        methods.addWidget(self.hdl_button)
+        layout.addLayout(methods)
         self.recent_projects = QComboBox()
         self.recent_projects.setAccessibleName('Recently opened desktop projects')
         layout.addWidget(self.recent_projects)
@@ -532,6 +557,7 @@ class MainWindow(QMainWindow):
         self.forget_recent_button.setEnabled(idle and self.recent_projects.currentData() is not None)
         project = self.project is not None
         for button in (self.new_button, self.open_button, self.example_button,
+                       self.rv32_button, self.hdl_button,
                        self.setup_button, self.runtime_install_button, self.runtime_verify_button,
                        self.doctor_button, self.create_button, self.firmware_button,
                        self.project_dir_button, self.open_run_button):
@@ -897,6 +923,7 @@ class MainWindow(QMainWindow):
             self._job_output = Path(output) if output is not None else None
             self._last_export = None
             self.export_status.setText('Export in progress. Waiting for the worker to finish writing report and evidence.')
+        previous_status = self.status_label.text()
         if not self.controller.start(command, payload):
             if command == 'export':
                 if self.export_status.text().startswith('Export in progress.'):
@@ -905,6 +932,8 @@ class MainWindow(QMainWindow):
                 self._job = None
                 self._job_output = None
                 self._refresh_enabled()
+            elif command in {'run', 'observe', 'restart', 'reproduce'} and self.status_label.text() == previous_status:
+                self.status_label.setText('Execution not started. The previous result remains selected; retry after the active job and cleanup.')
             return False
         self._job = command
         self._job_output = Path(output) if output is not None else None
@@ -964,12 +993,8 @@ class MainWindow(QMainWindow):
     def start_run(self):
         def saved(config, command_path):
             def ready(output):
-                self._prepare_progress(config.execution_budget)
                 if self._start("run", {"config": str(command_path), "output_dir": str(output)}, output=output):
-                    self.active_run = output
-                    self.result_record = None
-                    self.inspection = None
-                    self.navigation.setCurrentRow(2)
+                    self._begin_execution(output, config.execution_budget, 'Search')
             self._local_operation(lambda: self.project.new_run_directory("run"), ready)
         self.save_configuration(saved)
 
@@ -995,24 +1020,26 @@ class MainWindow(QMainWindow):
 
         def saved(_config, command_path):
             def ready(output):
-                self._prepare_progress(1)
                 if self._start('observe', {'config': str(command_path), 'values': list(values),
                                           'output_dir': str(output)}, output=output):
-                    self.active_run = output
-                    self.result_record = None
-                    self.inspection = None
-                    self.run_path_label.setText(str(output))
-                    self.outcome_label.setText('Observation in progress — no terminal result')
-                    self.trigger_label.setText('Requested input (one attempt): ' + json.dumps(values) +
-                                               '\nTriggering input: unavailable')
-                    self.evidence_label.setText('Execution evidence: pending worker completion and cleanup')
-                    self.result_text.clear()
-                    self.report_view.setPlainText('Observation requested. No completed execution or failure outcome is assumed.')
-                    self._last_export = None
-                    self.export_status.setText('No report export completed for this observation.')
-                    self.navigation.setCurrentRow(2)
+                    self._begin_execution(output, 1, 'Observation', values=values)
             self._local_operation(lambda: self.project.new_run_directory('observation'), ready)
         return self.save_configuration(saved)
+
+    def _begin_execution(self, output, budget, operation, *, values=None):
+        """Select a newly admitted operation; prior saved evidence stays on disk."""
+        self._clear_result_selection('No report export completed for this ' + operation.lower() + '.')
+        self.active_run = Path(output)
+        self._prepare_progress(budget)
+        self.run_path_label.setText(str(output))
+        self.outcome_label.setText(operation + ' in progress — no terminal result')
+        if values is not None:
+            self.trigger_label.setText('Requested input (one attempt): ' + json.dumps(values) +
+                                       '\nTriggering input: unavailable')
+        self.evidence_label.setText('Execution evidence: pending worker completion and cleanup')
+        self.report_view.setPlainText(operation + ' requested. No completed execution or failure outcome is assumed.')
+        self.navigation.setCurrentRow(2)
+        self._refresh_enabled()
 
     def _prepare_progress(self, budget):
         self.progress_bar.setRange(0, budget)
@@ -1219,9 +1246,8 @@ class MainWindow(QMainWindow):
         count = self.replay_spin.value()
         source = self.active_run
         def ready(output):
-            self._prepare_progress(count)
             if self._start("reproduce", {"run_dir": str(source), "output_dir": str(output), "attempts": count}, output=output):
-                self.navigation.setCurrentRow(2)
+                self._begin_execution(output, count, 'Reproduction')
         self._local_operation(lambda: self._new_result_directory("reproduction"), ready)
 
     def export_result(self):
@@ -1274,9 +1300,8 @@ class MainWindow(QMainWindow):
             source = self.active_run
             budget = ((self.result_record or {}).get("accounting") or {}).get("execution_budget", self.budget_spin.value())
             def ready(output):
-                self._prepare_progress(budget)
                 if self._start("restart", {"run_dir": str(source), "output_dir": str(output)}, output=output):
-                    self.navigation.setCurrentRow(2)
+                    self._begin_execution(output, budget, 'Restart')
             self._local_operation(lambda: self._new_result_directory("restart"), ready)
 
     def closeEvent(self, event: QCloseEvent):

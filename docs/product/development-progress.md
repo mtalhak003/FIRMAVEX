@@ -2168,3 +2168,79 @@ remain failed at namespace admission and the strict Windows runtime gate;
 release/distribution/beta/unified qualification runs were cancelled. Public
 annotations retain unsupported macOS runner configuration and Windows profile
 rejection. The successful product run does not erase those blockers.
+
+## 2026-12-01 — Batch 52: method-aware desktop onboarding and execution context
+
+**Baseline and objective:** local/remote development matched
+`25ac669b9e0715caf743a5cb068cf38d82e36fb2`; the inspected worktree was clean.
+Improve the actual first-user sample-to-report path without altering execution
+contracts or qualification. See [Batch 52 walkthrough and full evidence](batch52-linux-onboarding.md).
+Main independently remained `0088cec`; no reset, branch replacement or main merge
+was performed.
+
+**Demonstrated problems and fixes:** an ARM-only wizard blocked RV32/HDL users
+without ARM tools. It now offers explicit method-aware review and opens the
+selected workspace without probes or readiness approval; ARM defaults/checks
+remain. Welcome shortcuts expose the other methods. A new ARM search/replay/
+restart could display an old trigger, completed evidence and export; shared
+pending context now replaces those only after accepted dispatch. Rejected jobs
+and storage errors preserve the old selection and actionable diagnostics. A
+backend window closed during work previously reopened disabled because of its
+retained closing flag; reopening is now restored only once its worker is idle.
+Existing safe-root checks protect setup-marker writes and pending cancellation
+cannot complete onboarding. No execution or result is synthesized by navigation.
+
+**Actual GUI and firmware evidence:** existing real tests now enter RV32/HDL
+through first launch, verify no ARM command is dispatched by navigation, save/
+reopen immutable configurations, recheck readiness/consent, execute, reproduce,
+inspect and export. ARM tests verify pending replay/search state and charged
+cancellation. Existing export checksums and missing-waveform-copy rejection remain,
+with original evidence preserved. The application entry-point offscreen smoke
+exited **0** in fresh private XDG directories under a 20-second bound. No DISPLAY/
+Wayland session exists, so this is automated Linux/offscreen Qt, not interactive
+usability, WSLg, Windows or installer acceptance.
+
+**Failed attempts and validation:** an initial GUI selection reported **76 passed,
+2 failed, 7.77 s** due to the wrong fixture import; corrected reuse passed **78,
+7.28 s**. Expanded selection passed **178 tests, 9.08 s**. The first strengthened
+real selection reported **2 passed, 2 failed, 15.53 s** because an explanatory note
+changes on configuration reopening. The corrected check retains every other field,
+the expected note and byte-for-byte snapshot preservation. Combined context units
+and four real GUI cases passed **26 tests, 22.54 s**. Independent final review passed
+**109 tests, 4.97 s**, with no blocking findings. Full product/backend/desktop:
+**3,589 passed, 22 skipped, 207.94 s**; complementary research: **1,392 passed,
+169.40 s**. Together: **4,981 passed, 22 skipped**, zero failures/errors/deselections;
+focused counts overlap. Completed logs survived the reconnect; old session handles
+did not. These are retained completed pytest results, not an invented rerun or
+independently recovered shell exit code. Native/candidate and UID-map namespace
+skips remain explicit. Retained tool identities matched; no fresh publisher
+authentication or tools installation is claimed.
+
+The existing real Icarus cancellation case was additionally strengthened to close
+the actual window after simulator output, verify owned cleanup, reopen it and
+retain identical saved bytes: **1 passed, 1.28 s**. The final affected full
+product/backend/desktop rerun then completed **3,589 passed, 22 skipped, 196.97 s**
+with a directly observed successful exit. Combined with the unchanged retained
+research selection, total coverage remains **4,981 passed, 22 skipped**. No
+overlapping rerun is added to that total. Python syntax, 194 local Markdown targets,
+byte-identical shared main repair and whitespace checks passed; actionlint and
+PowerShell are unavailable and not run.
+
+**Independent main slice:** zero replay attempts previously produced vacuous
+`reproducible=True` and could admit minimization. The standalone positive-count
+repair was validated on main's architecture, independently reviewed and normally
+pushed as
+[`6460179f2368dd3ac8ca607bdd5564764a8f113f`](https://github.com/mtalhak003/FIRMAVEX/commit/6460179f2368dd3ac8ca607bdd5564764a8f113f).
+Baseline new cases: **16 failed, 5 passed**; repaired focused **51 passed**;
+complete main suite **1,392 passed, 173.94 s**. Its
+[automatic reporting CI](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46645297997)
+passed **2/2 jobs**. Identical guards/tests are backported to development. Draft
+PR creation returned GraphQL `Forbidden`; no PR/merge is invented. Explicit
+maintainer approval remains required before any main merge.
+
+**Remaining boundaries:** offline-pack local-thread cancellation, the MEDIUM
+concurrent-parent-replacement limitation, Windows runtime/consumer qualification,
+macOS execution and hostile isolation remain unresolved. Frozen research,
+original/protected evidence, admission, runtime pins, signing and main are
+unchanged. No campaign or manual workflow dispatch is run. Exact-revision product
+CI is a separate publication check, not inferred from these local results.

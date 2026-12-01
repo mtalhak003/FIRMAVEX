@@ -33,21 +33,33 @@ contracts from ARM search; see the [capability guide](docs/product/unified-deskt
 
 ## Install and launch
 
-On Ubuntu 24.04+/WSL2 with Python 3.11 or newer:
+From a reviewed product checkout on Ubuntu 24.04+/WSL2 with Python 3.11 or newer.
+Use a new virtual-environment directory; choose another name if the path below
+already exists:
 
 ```bash
 sudo apt update
-sudo apt install python3-venv gcc-arm-none-eabi qemu-system-arm gdb-multiarch
-python3 -m venv .venv-desktop
-source .venv-desktop/bin/activate
+sudo apt install python3-venv qemu-system-arm qemu-system-misc gdb-multiarch iverilog \
+  libegl1 libgl1 libopengl0 libxkbcommon-x11-0 libxcb-cursor0
+python3 -m venv "$HOME/.venvs/firmavex-desktop"
+source "$HOME/.venvs/firmavex-desktop/bin/activate"
 python -m pip install '.[desktop]'
 firmavex-desktop
 ```
 
-Use a Linux graphical desktop or WSLg. In the application, **Check runtime tools**,
-then **Try built-in example (no compiler)**. Review its configuration, choose **Run bounded
-test**, and reproduce the saved triggering vector from Results. These operations
-use an independent example, never the frozen research campaign.
+Use a Linux graphical desktop or WSLg. Installation downloads require a network;
+local testing is offline after the required tools and Python packages are installed.
+The bundled ARM/RV32 firmware images require no ARM/RISC-V compiler. Verilog
+simulation requires Icarus, which compiles the supported testbench.
+
+In first-launch setup, choose ARM, RV32 or Verilog. ARM checks its runtime before
+preparing the built-in project. RV32/Verilog review opens their workspace without
+requiring ARM tools or approving a runtime: check the selected runtime there,
+prepare an example, acknowledge trust and run. Welcome-page shortcuts reopen
+those workspaces. See the [Linux onboarding walkthrough and actual validation](docs/product/batch52-linux-onboarding.md)
+for saved configurations, cancellation, reproduction, exports and limitations.
+Examples are independent of the frozen research campaign. This source setup is
+not clean-machine installer or interactive WSL qualification.
 
 The existing `firmavex` CLI remains available. `firmavex desktop` launches the same
 application. [Desktop usage and installation](docs/product/desktop.md) contains

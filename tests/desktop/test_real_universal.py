@@ -105,7 +105,26 @@ def test_real_unified_example_execution_reproduction_history_export(qtbot, tmp_p
     from firmavex.desktop.universal import UniversalWindow
     from firmavex.backends.engine import inspect_run
 
-    window = UniversalWindow(data_root=tmp_path / "independent native GUI data")
+    main = None
+    if profile in {'riscv32-virt', 'verilog-icarus'}:
+        from firmavex.desktop.window import MainWindow
+        from firmavex.desktop.setup_wizard import SetupWizard
+        main = MainWindow(data_root=tmp_path / 'first-user application data')
+        qtbot.addWidget(main)
+        main.show()
+        # First-user method selection is navigation only. Its ARM controller
+        # must not probe tools, install packages or execute a guest.
+        monkeypatch.setattr(main.controller, 'start', lambda *a, **kw: pytest.fail('Navigation dispatched an ARM command'))
+        wizard = SetupWizard(main)
+        qtbot.addWidget(wizard)
+        wizard.show()
+        wizard.backend_combo.setCurrentIndex(wizard.backend_combo.findData(profile))
+        wizard.accept()
+        window = main._universal_window
+        assert window is not None and window.profile == profile
+        assert not window._ready and not window.trust_box.isChecked()
+    else:
+        window = UniversalWindow(data_root=tmp_path / "independent native GUI data")
     qtbot.addWidget(window)
     window.show()
     window.profile_combo.setCurrentIndex(window.profile_combo.findData(profile))
@@ -122,6 +141,30 @@ def test_real_unified_example_execution_reproduction_history_export(qtbot, tmp_p
         qtbot.waitUntil(lambda: not window.busy, timeout=30000)
         assert window.source_edit.text() and window._example_source == window.source_edit.text(), window.result_view.toPlainText()
         assert not window.trust_box.isChecked()
+        if profile in {'riscv32-virt', 'verilog-icarus'}:
+            window.configuration_name.setText('First-user ' + profile)
+            window.save_named_configuration()
+            qtbot.waitUntil(lambda: not window.busy, timeout=30000)
+            saved = window._saved_configuration
+            assert saved is not None
+            assert saved['request']['profile'] == profile
+            snapshot_root = Path(saved['configuration'])
+            snapshot_bytes = {p.relative_to(snapshot_root): p.read_bytes()
+                              for p in snapshot_root.rglob('*') if p.is_file()}
+            window.open_named_configuration()
+            qtbot.waitUntil(lambda: not window.busy, timeout=30000)
+            reopened = window._saved_configuration
+            # Only the operation-specific explanatory note changes on open;
+            # every configuration/identity field and persisted byte stays fixed.
+            assert {k: v for k, v in reopened.items() if k != 'note'} == {
+                k: v for k, v in saved.items() if k != 'note'}
+            assert reopened['note'] == 'Uses the verified imported snapshot. Original build files are not consulted; import a new revision explicitly.'
+            assert {p.relative_to(snapshot_root): p.read_bytes()
+                    for p in snapshot_root.rglob('*') if p.is_file()} == snapshot_bytes
+            assert not window._ready and not window.trust_box.isChecked()
+            window.check_runtime()
+            qtbot.waitUntil(lambda: not window.busy, timeout=120000)
+            assert window._ready, window.operation_view.toPlainText()
         window.trust_box.setChecked(True)
         window.execute()
         qtbot.waitUntil(lambda: not window.busy, timeout=120000)
@@ -238,20 +281,23 @@ def test_real_unified_example_execution_reproduction_history_export(qtbot, tmp_p
             window.cancel()
             qtbot.waitUntil(lambda: not window.busy, timeout=30000)
         window.close()
+        if main is not None:
+            main.close()
 
 
 def test_real_unified_cancel_icarus_after_simulator_dispatch(qtbot, tmp_path):
     _require("verilog-icarus")
-    from firmavex.desktop.universal import UniversalWindow
+    from firmavex.desktop.window import MainWindow
     from firmavex.backends.engine import inspect_run
 
     source = tmp_path / "trusted infinite testbench.v"
     marker = "FIRMAVEX_SIMULATION_STARTED"
     source.write_text('module testbench; reg clock=0; initial $display("' + marker + '"); always #1 clock=~clock; endmodule\n', encoding="ascii")
-    window = UniversalWindow(data_root=tmp_path / "native cancellation data")
-    qtbot.addWidget(window)
-    window.show()
-    window.profile_combo.setCurrentIndex(window.profile_combo.findData("verilog-icarus"))
+    main = MainWindow(data_root=tmp_path / "native cancellation data")
+    qtbot.addWidget(main)
+    main.show()
+    assert main.open_backend('verilog-icarus')
+    window = main._universal_window
     simulation_events = []
 
     def cancel_dispatched(envelope):
@@ -259,7 +305,7 @@ def test_real_unified_cancel_icarus_after_simulator_dispatch(qtbot, tmp_path):
         if (payload.get("type") == "backend_stage" and payload.get("stage") == "simulation_output"
                 and marker in payload.get("stdout_preview", "")):
             simulation_events.append(payload)
-            window.cancel()
+            window.close()
 
     window.controller.event.connect(cancel_dispatched)
     try:
@@ -275,6 +321,14 @@ def test_real_unified_cancel_icarus_after_simulator_dispatch(qtbot, tmp_path):
         assert record["status"] == "cancelled", record
         assert any(marker in item.get("stdout", "") for item in record["evidence"]["process_logs"])
         _assert_cleanup(record)
+        qtbot.waitUntil(lambda: not window.isVisible(), timeout=5000)
+        retained = {p.relative_to(window.active_run): p.read_bytes()
+                    for p in window.active_run.rglob('*') if p.is_file()}
+        assert main.open_backend('verilog-icarus')
+        assert main._universal_window is window and not window._closing
+        assert window.isVisible() and window.profile_combo.isEnabled() and window.check_button.isEnabled()
+        assert {p.relative_to(window.active_run): p.read_bytes()
+                for p in window.active_run.rglob('*') if p.is_file()} == retained
         assert not window.reproduce_button.isEnabled()
         assert window.export_button.isEnabled()
     finally:
@@ -282,6 +336,7 @@ def test_real_unified_cancel_icarus_after_simulator_dispatch(qtbot, tmp_path):
             window.cancel()
             qtbot.waitUntil(lambda: not window.busy, timeout=30000)
         window.close()
+        main.close()
 
 
 @pytest.mark.parametrize('profile', ['cortex-m3-mps2', 'riscv32-virt', 'verilog-icarus'])

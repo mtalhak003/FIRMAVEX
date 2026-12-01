@@ -14,6 +14,9 @@ def generate_failure_report(
 ) -> dict:
     """Search, reproduce, minimize, and summarize runtime failure evidence."""
 
+    if type(reproduction_attempts) is not int or reproduction_attempts < 1:
+        raise ValueError("reproduction_attempts must be a positive integer.")
+
     candidates = list(candidates)
 
     search_result = search_failure(

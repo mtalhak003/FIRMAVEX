@@ -48,6 +48,13 @@ def test_real_desktop_builtin_search_reproduction_export_and_cancel(qtbot,tmp_pa
         assert 'Charged evaluator attempts: 10' in w.report_view.toPlainText()
         assert 'waiting for worker cleanup' not in w.status_label.text()
         w.reproduce()
+        qtbot.waitUntil(lambda: w.controller.busy, timeout=15000)
+        assert w.result_record is None and w.inspection is None
+        assert w.active_run == w._job_output and w.run_path_label.text() == str(w.active_run)
+        assert w.trigger_label.text() == 'Triggering input: unavailable'
+        assert 'pending worker completion' in w.evidence_label.text()
+        assert not w.result_text.toPlainText() and w._last_export is None
+        assert not w.export_button.isEnabled() and not w.reproduce_button.isEnabled()
         qtbot.waitUntil(lambda:w.result_record is not search and not w.busy,timeout=preflight_timeout)
         replay=w.result_record; replay_path=w.active_run
         assert replay['outcome']=='reproduced_in_emulator'
@@ -99,6 +106,12 @@ def test_real_desktop_builtin_search_reproduction_export_and_cancel(qtbot,tmp_pa
         w.complete_edit.setText('Default_Handler'); w.timeout_spin.setValue(5)
         w.start_run()
         qtbot.waitUntil(lambda:w.controller.busy,timeout=15000)
+        assert w.result_record is None and w.inspection is None
+        assert w.active_run == w._job_output and w.run_path_label.text() == str(w.active_run)
+        assert w.trigger_label.text() == 'Triggering input: unavailable'
+        assert 'pending worker completion' in w.evidence_label.text()
+        assert w._last_export is None and not w.open_export_button.isEnabled()
+        assert not w.export_button.isEnabled() and not w.reproduce_button.isEnabled()
         def admitted():
             try:
                 with RunStore(w._job_output) as store:
