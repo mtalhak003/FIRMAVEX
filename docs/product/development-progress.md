@@ -2146,3 +2146,25 @@ provenance is unavailable, so no fresh authentication is claimed. No downloads o
 installations were made for local validation. Native Windows qualification,
 production pins/admission, signing, isolation, frozen research, protected evidence
 and the original checkout are untouched. No manual CI dispatch is performed.
+
+**Published implementation and observed CI:** normal fast-forward commit
+[`10330ede2068a92250b160b65f554942566bad11`](https://github.com/mtalhak003/FIRMAVEX/commit/10330ede2068a92250b160b65f554942566bad11)
+contains the workflow repair, 25 new cases, retained dependency checks and local
+validation record. Exact-revision
+[product run 46625148189](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46625148189)
+completed **7/7 jobs passed**: six platform-regression jobs and the real-Ubuntu
+job. Dependency installation passed in 45 seconds; actual product/desktop and
+research tests, installed CLI demo, package build/checksum/upload all completed.
+These are public CI-observed conclusions, separate from local test counts. Raw
+CI pytest/JUnit totals and whether a retry was needed remain unavailable; neither
+is inferred. This does not establish recurrence/recovery of the historical HTTP
+503, Windows firmware qualification or sandbox/release approval. A documentation-
+only follow-up records this actual result; it does not change the tested code or
+assume that its own subsequent CI has already passed.
+
+Separate exact-revision [aggregate isolation 46625148317](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46625148317)
+and [installer qualification 46625148249](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46625148249)
+remain failed at namespace admission and the strict Windows runtime gate;
+release/distribution/beta/unified qualification runs were cancelled. Public
+annotations retain unsupported macOS runner configuration and Windows profile
+rejection. The successful product run does not erase those blockers.

@@ -109,6 +109,40 @@ workflows, or unavailable UID-map namespace admission (`Read-only file system`).
 No missing real-tool dependency was silently skipped under the required flags.
 This is regression validation, not a controlled campaign or native Windows test.
 
+## Observed automatic CI on the implementation commit
+
+The normal fast-forward push published
+[`10330ede2068a92250b160b65f554942566bad11`](https://github.com/mtalhak003/FIRMAVEX/commit/10330ede2068a92250b160b65f554942566bad11).
+Its exact-revision
+[Product desktop and engine run 46625148189](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46625148189)
+completed with **7/7 jobs passed**, observed on 2026-12-01:
+
+- Ubuntu, Windows and macOS platform-regression jobs passed on Python 3.11/3.12
+  (six jobs). Their host/UI tests are not native firmware qualification.
+- The [real-Ubuntu job 142564787688](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46625148189/job/142564787688)
+  passed dependency installation in 45 seconds, environment setup and tool checks,
+  actual product/desktop tests, research regressions, the installed CLI demo, and
+  the offline package build/checksum/upload steps. Those steps ran, rather than
+  being skipped after dependency failure.
+
+These are independently observed public CI job/step conclusions. Original raw
+pytest/JUnit accounting and apt retry warnings were not retrieved. No CI test
+totals or live retry count are invented, and no claim is made that the earlier
+HTTP 503 outage recurred or that a retry caused this run's success. Synthetic
+tests separately establish the bounded retry and failure-propagation behavior.
+Other runtime, installer and isolation qualification workflows retain their own
+requirements; this 7/7 product result is not release or sandbox qualification.
+
+At that same revision, the separate
+[aggregate isolation run 46625148317](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46625148317)
+failed with recorded `RTM_NEWADDR: Operation not permitted` and cleanup, and
+[installer run 46625148249](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46625148249)
+failed at the required Windows checksum-qualified runtime gate. Release,
+distribution, beta and unified qualification runs were cancelled; public
+annotations include unsupported `macos-14-arm64-us-default` and Windows profile
+rejection. No all-workflow-green, runtime approval or resolved isolation claim
+follows from the product result.
+
 ## Publication and remaining boundaries
 
 At preflight, remote development matched the stated baseline and the inspected
@@ -120,9 +154,10 @@ research-report repair. This batch neither performs that merge nor changes main.
 Main has the research reporting workflow, not this product/runtime workflow;
 there is no useful standalone main PR for this narrowly scoped product CI repair.
 
-Exact-revision automatic CI must establish whether all seven product jobs finish.
-Local success or an installation retry does not establish that outcome. No manual
-CI dispatch, release or qualification is performed. Windows runtime identities,
+The observed 7/7 result above applies to the implementation commit, not a later
+untested revision. Subsequent documentation-only publication has separate CI;
+its result must not be inferred from this one. No manual CI dispatch, release or
+qualification is performed. Windows runtime identities,
 signing/consumer acceptance, fail-closed namespace isolation, and the inherited
 MEDIUM hostile-parent-replacement limitation remain separate unresolved gates.
 Frozen research, runtime pins, admission, protected/original evidence and the
