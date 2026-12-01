@@ -78,7 +78,7 @@ def _product_job(name):
 def test_linux_product_ci_installs_actual_processor_and_hdl_dependencies():
     import shlex
     job = _product_job('linux-real-firmware')
-    installs = re.findall(r'^\s+sudo apt-get install ([^\n]+)$', job, re.M)
+    installs = re.findall(r'^\s+(?:sudo apt-get|apt_retry) install ([^\n]+)$', job, re.M)
     packages = {word for command in installs for word in shlex.split(command)
                 if not word.startswith('-')}
     assert {'gcc-arm-none-eabi', 'gcc-riscv64-unknown-elf', 'qemu-system-arm',

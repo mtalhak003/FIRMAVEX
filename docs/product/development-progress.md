@@ -2097,3 +2097,52 @@ GitHub's default-branch/contribution rules govern eventual calendar eligibility,
 not branch pushes or artificial activity. Automatic CI must be reported at the
 exact published revision. No manual dispatch, promotion, main modification,
 runtime pin/admission/signing/isolation change or protected-evidence access occurs.
+
+## 2026-12-01 — Batch 51: bounded retries for Ubuntu real-tool dependencies
+
+**Objective and evidence:** recover from a package-download failure without hiding
+missing tools or weakening tests. Remote development matched
+`2be61fc119780787adf9dafba91f4d32657f4003`; the inspected worktree was clean.
+The previous [product run 46423394048](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46423394048)
+failed apt installation before real-tool testing. The user supplied the exact
+retained-log diagnosis: HTTP 503 from `security.ubuntu.com` for `gdb-multiarch`,
+`binutils-arm-none-eabi` and `gcc-arm-none-eabi`, followed by apt exit 100.
+See [Batch 51 contract, evidence and limitations](batch51-ci-apt-retries.md).
+
+**Implemented and reasoning:** only the real-Ubuntu dependency step changes.
+`apt_retry` permits three attempts for apt status 100, with 5/10-second backoff,
+30-second HTTP(S) I/O timeouts, no nested apt retries and a six-minute step limit.
+It preserves the last failure, immediately propagates other statuses and stops
+when backoff fails. Exit 100 is not silently classified as transient; permanent
+errors still fail after the bounded attempts. Existing packages, real-tool flags,
+test selections, signatures and the job's 25-minute budget remain unchanged.
+
+**Actual focused validation:** 25 new synthetic cases execute the committed Bash
+block with apt/sleep stubs, covering bounds, recovery, exhaustion, failed update,
+non-100 failures and cancellation-style statuses. No package/network operations
+are performed by those tests. Existing package assertions remain. The combined
+selection passed **35 tests, 0.22 seconds**, zero failures/errors/skips/deselections;
+independent review passed **35 tests, 0.20 seconds**, with no blocking issue.
+AST/YAML/Bash syntax and whitespace checks passed. Actionlint/PowerShell are
+unavailable and not run. Wider and exact-revision CI results are recorded below
+only when actually completed.
+
+**Completed wider validation:** Linux offscreen Qt with both required-tool flags:
+product/backend/desktop **3,545 passed, 22 skipped, 206.81 seconds**; complementary
+research **1,371 passed, 171.44 seconds**. Across all test directories in two
+commands: **4,916 passed, 22 skipped**, zero failures/errors/deselections. Focused
+counts overlap. Native-platform/candidate and UID-map namespace skips remain
+explicit; no mandatory real-tool dependency was skipped. Source syntax, workflow
+YAML, Bash, documentation links and new/tracked whitespace checks passed. The
+original job-log API returned `Forbidden`; an escalated attempt did not complete,
+so the precise historical HTTP 503 diagnosis remains user-provided. No synthetic
+test is presented as a reproduction of that network outage.
+
+**Preserved boundaries:** main independently advanced through PR #13 to `0088cec`;
+this batch does not change or merge it. This product-specific workflow repair has
+no standalone counterpart in main's research architecture. Existing trusted tool
+versions/capabilities were checked for local regressions; prior temporary publisher
+provenance is unavailable, so no fresh authentication is claimed. No downloads or
+installations were made for local validation. Native Windows qualification,
+production pins/admission, signing, isolation, frozen research, protected evidence
+and the original checkout are untouched. No manual CI dispatch is performed.

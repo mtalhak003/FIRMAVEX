@@ -132,9 +132,28 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install actual ARM, RV32 and HDL tools
+        timeout-minutes: 6
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y gcc gcc-arm-none-eabi gcc-riscv64-unknown-elf qemu-system-arm qemu-system-misc gdb-multiarch iverilog libegl1 libgl1 libopengl0 libxkbcommon-x11-0 libxcb-cursor0 bubblewrap
+          apt_retry() {
+            local attempt status
+            for attempt in 1 2 3; do
+              if sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 "$@"; then
+                return 0
+              else
+                status=$?
+              fi
+              # Exit 100 includes download and permanent apt errors. Bound
+              # retries without reclassifying errors or ignoring the last one.
+              if (( status != 100 || attempt == 3 )); then
+                return "$status"
+              fi
+              printf '::warning::apt-get attempt %s/3 failed (exit %s); retrying in %s seconds\n' "$attempt" "$status" "$((attempt * 5))"
+              sleep "$((attempt * 5))" || return $?
+            done
+          }
+          apt_retry update
+          apt_retry install --no-install-recommends -y gcc gcc-arm-none-eabi gcc-riscv64-unknown-elf qemu-system-arm qemu-system-misc gdb-multiarch iverilog libegl1 libgl1 libopengl0 libxkbcommon-x11-0 libxcb-cursor0 bubblewrap
       - name: Create isolated environment and install
         shell: bash
         run: |
