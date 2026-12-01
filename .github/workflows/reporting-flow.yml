@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - src/firmavex/reporting/report.py
+      - src/firmavex/reproducer/reproducer.py
       - tests/test_reporting_flow.py
+      - tests/test_reproduction_contract.py
       - tests/test_runtime_integrity.py
       - .github/workflows/reporting-flow.yml
   push:
-    branches: [integration/batch50-research-integrity]
+    branches: [integration/batch50-research-integrity, integration/batch52-replay-validation]
 
 permissions:
   contents: read
@@ -34,7 +36,7 @@ jobs:
       - name: Check research reporting and execution-integrity control flow
         # Synthetic observations and host subprocess stubs; no firmware or
         # product dependencies. The full research suite is validated separately.
-        run: python -m pytest -q -ra -p no:cacheprovider tests/test_reporting_flow.py tests/test_runtime_integrity.py --junitxml=reporting-flow.xml
+        run: python -m pytest -q -ra -p no:cacheprovider tests/test_reporting_flow.py tests/test_runtime_integrity.py tests/test_reproduction_contract.py --junitxml=reporting-flow.xml
       - name: Retain test accounting
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
