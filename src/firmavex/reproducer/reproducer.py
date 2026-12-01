@@ -12,6 +12,9 @@ def reproduce_failure(
 ) -> dict:
     """Repeat a triggering input to determine whether the failure is reproducible."""
 
+    if type(attempts) is not int or attempts < 1:
+        raise ValueError("attempts must be a positive integer.")
+
     executions = []
 
     for attempt in range(1, attempts + 1):
