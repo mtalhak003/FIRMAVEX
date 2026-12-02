@@ -2296,6 +2296,33 @@ number is invented at this methodology checkpoint. Python/TOML/YAML/Bash syntax,
 181 local Markdown targets and whitespace checks passed. Actionlint is unavailable
 and not run.
 
+**Separately measured sample:** implementation checkpoint
+[`ce78176b236a6cb68d2fa2992b4da86d7ada3dc6`](https://github.com/mtalhak003/FIRMAVEX/commit/ce78176b236a6cb68d2fa2992b4da86d7ada3dc6)
+was committed before the formal run, with clean scoped Git state. The fixed
+18-case/63-command sample ran on December 2 at 23:58:29–23:58:50 Asia/Karachi,
+without concurrent regression suites. All 18 expected verdicts matched; no
+benchmark timeout/infrastructure failure, automatic retry or slow-sample flag.
+Round seconds were **7.179149099, 6.548815131, 6.445079084**; complete Python API
+wall **21.225916475 s**, separately bounded from round time. Command/lifecycle
+medians, actual environment/tool versions and CPU deltas are documented in the
+[Batch 53 results](batch53-benchmarking.md#actual-developer-host-sample--2026-12-02).
+No pure guest/per-tool timing, peak memory, statistical significance or speedup
+is claimed. Start/end context remained stable/non-atomic. Independent read-only
+review recomputed summaries, checked all six ARM charged receipts and all 60
+recorded reaped PIDs; none of those PID directories remained.
+
+The sealed archive passed verification. A separate 91-file partial tool catalog
+also rehashed unchanged; it is not vendor authentication or dependency closure.
+Transfer ZIP integrity and per-file checksums passed: **366 files, 331,820 bytes**,
+SHA-256 `27f1edb21858ec284b4263a58438f906e47b57ac70999d85ebb1c92e3940d8a6`.
+Raw evidence and sidecars remain outside Git. An initial sidecar packaging
+check rejected two trusted compiler hard-linked aliases; its explicit host
+metadata check was corrected, leaving shared workload admission unchanged and
+never rerunning the measured cases. Publication CI is a separate automatic
+exact-revision check and must not be inferred from this local result. Final
+documentation checks compared every displayed case row and five artifact digests
+with the retained bytes; 183 local Markdown targets and whitespace passed.
+
 **Preserved boundaries:** tools were retained administrator-trusted installations;
 fresh wrapper/data identities and capabilities were recorded, not fresh publisher
 authentication or complete binary/library closure. No protected/original evidence

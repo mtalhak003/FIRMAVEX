@@ -146,13 +146,12 @@ attestation and cannot authenticate an adversary's internally consistent forgery
 Separate hosts/tool versions produce separate samples and must not be silently
 pooled into one result.
 
-## Pre-measurement validation and results status
+## Implementation validation
 
 Implementation validation precedes the separately recorded measurement run.
 Synthetic unit fixtures are not execution proof. Actual integration tests run
 their own trusted samples and remain separate from the reported benchmark sample.
 
-At this methodology checkpoint, no formal benchmark measurements are claimed.
 Combined units/build-input/packaging checks passed **203 tests in 6.07 s**;
 actual benchmark integration passed **9 tests in 30.07 s**. The complete
 product/backend/desktop selection passed **3,744 tests, 22 skipped, in 227.00 s**;
@@ -163,9 +162,130 @@ total. Skips cover unavailable native Windows/macOS/candidate paths and the
 existing UID-map namespace admission restriction; no missing real Linux runtime
 was silently accepted. These are Linux developer-host checks, with offscreen Qt.
 
-Actual observations, exact source revision, host context, checksums and CI links
-will be added after the fixed run completes. No retrospective protocol tuning is
-authorized by those observations.
+Python AST, TOML, workflow YAML/seven-job matrix, 181 local Markdown targets and
+explicit-file whitespace checks passed. Actionlint was unavailable and not run.
+Final independent source review found no blocking issue. See the
+[development history](development-progress.md) for failed attempts and repairs;
+focused test counts overlap the complete selections above.
+
+Actual local commands used the existing trusted tool wrappers on `PATH`, their
+existing library path, `PYTHONDONTWRITEBYTECODE=1`, and the existing Python
+environment. No dependency was installed for this batch:
+
+```sh
+python -B -m pytest -q -ra -p no:cacheprovider \
+  tests/product/test_benchmarking.py tests/product/test_benchmark_records.py \
+  tests/product/test_demo_timing.py tests/product/test_offline_demo.py \
+  tests/product/test_build_inputs.py tests/product/test_packaging.py
+FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1 \
+  python -B -m pytest -q -ra -p no:cacheprovider tests/product/test_benchmark_integration.py
+QT_QPA_PLATFORM=offscreen FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1 \
+  python -B -m pytest -q -ra -p no:cacheprovider tests/product tests/backends tests/desktop
+FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1 \
+  python -B -m pytest -q -ra -p no:cacheprovider tests \
+    --ignore=tests/product --ignore=tests/backends --ignore=tests/desktop
+```
+
+## Actual developer-host sample — 2026-12-02
+
+The separately measured run used the clean implementation checkpoint
+[`ce78176b236a6cb68d2fa2992b4da86d7ada3dc6`](https://github.com/mtalhak003/FIRMAVEX/commit/ce78176b236a6cb68d2fa2992b4da86d7ada3dc6).
+The methodology was committed before measurement. Scoped Git state was clean and
+start/end source/host context matched (`stable_observed`, `atomic=false`). No
+other regression suite ran concurrently. The UTC API interval was
+**2026-12-02 18:58:29.713363–18:58:50.939291**, corresponding to
+**23:58:29–23:58:50 Asia/Karachi**. These are genuine Linux simulator observations,
+not synthetic test records, independent physical hardware trials or execution
+attestation.
+
+Host: Debian GNU/Linux 13, Linux kernel 6.18.64, x86_64, CPython 3.12.14,
+pyelftools 0.33, application 0.3.0.dev2. The VM reported Intel Xeon Platinum
+8573C with the hypervisor flag, five logical/affinity CPUs, visible cgroup quota
+`400000 100000` (four CPU equivalents) and memory limit 34,359,738,368 bytes
+(32 GiB). These are visible guest/container descriptions, not independently
+authenticated hardware specifications. Monotonic clock reports 1 ns resolution;
+actual measurement accuracy is not established by that declaration.
+
+Observed tools: QEMU ARM and RV32 **10.0.13** (Debian
+`1:10.0.13+ds-0+deb13u1`), GNU GDB Multiarch **16.3** (Debian `16.3-1`),
+Icarus compiler/runtime **12.0**. Existing preflight verified embedded GDB
+Python/`hashlib` and required target capabilities. Selected executable hashes are
+in every saved case; on this host those identities describe wrappers. A separate
+91-file partial catalog additionally records underlying binaries and selected
+GDB data, all rehashed unchanged after measurement. It includes unrelated
+cross-compiler identities; no cross-compilation is part of this protocol. It is
+not complete dependency closure or fresh vendor authentication. The original
+catalog and postcheck are sidecars, not retroactively inserted into the sealed
+benchmark archive or treated as independently attested provenance.
+
+All **18/18 expected observations** matched, including all three expected
+missing-verdict HDL classifications. There were zero recorded benchmark failures,
+timeouts or infrastructure failures, no automatic retries and no diagnostic
+slow-sample flags. Read-only verification passed. Independent saved-data review
+recomputed every summary field, confirmed six ARM SQLite receipts with six
+charged/successful attempts and zero infrastructure failures, and checked all
+60 recorded child/probe PIDs: each receipt marked it reaped and none of those PID
+directories remained. This is evidence about recorded owned processes, not
+host-wide containment or protection from PID reuse.
+
+Each row has **n=3**, in seconds; displayed values are rounded to six decimals.
+Full-precision samples and all descriptive statistics remain in `result.json`.
+
+| Case | Recorded status, all three rounds | Command median (s) | Command min–max (s) | Lifecycle median (s) |
+|---|---|---:|---:|---:|
+| `arm-positive` | `configured_failure_observed` | 0.643430 | 0.640646–0.722770 | 0.214694 |
+| `arm-negative` | `configured_failure_not_observed` | 0.626362 | 0.622236–0.776029 | 0.193625 |
+| `rv32-positive` | `triggered` | 0.627087 | 0.604327–0.661157 | 0.487797 |
+| `rv32-negative` | `passed` | 0.595289 | 0.586210–0.677409 | 0.454407 |
+| `hdl-pass` | `passed` | 0.404703 | 0.386295–0.408597 | 0.267402 |
+| `hdl-invalid` | `invalid_output` | 0.383202 | 0.359529–0.418471 | 0.240315 |
+
+Round wall seconds in order: **7.179149099, 6.548815131, 6.445079084**;
+sum **20.173043314**, mean **6.724347771**, median **6.548815131**. The separately
+timed complete Python API call was **21.225916475 s**, including benchmark
+context/sealing/verification and inter-round collection, excluding interpreter
+startup, the subsequent independent verification and sidecar writes. The
+1.052873161 s difference is work outside the declared round intervals; it does
+not isolate guest execution or pure framework overhead.
+
+Recorded round CPU deltas summed to driver user **0.503004 s**, driver system
+**0.105029 s**, reaped children user **15.030745 s**, reaped children system
+**3.722835 s**. These are OS cumulative-counter differences under the scope above,
+not full API CPU, individual QEMU/GDB costs or reliable peak memory. Memory stays
+unmeasured (`null`). Different lifecycle scopes and workloads prevent a fair
+cross-backend speed ranking. No statistical significance, speedup or general
+performance/qualification conclusion follows from this sample.
+
+### Raw evidence and checksums
+
+The fresh private archive is
+`/tmp/firmavex-batch53-official-22tbhhnl/benchmark` on the developer host.
+Its result/inventory/raw trace SHA-256 values are respectively:
+
+```text
+result.json        b746e5da1a32a9d071fda7688c319c4a6d6696f472cd870ce04fa2b1d9c400ff
+inventory.json     bacc6aa9ddd5191a028fe2b80aa576e6342c84e6cb4ec15825d1120bc540636a
+measurements.jsonl 7f04d351f6914ba3880e2c4a16daf7a357d51e9578a12dc7e277f96203c99807
+protocol.json      aaa3046f38880466d513615f47100deb6f60a41f14a9d8181f8c2f639be69d04
+```
+
+A separate transfer ZIP is retained outside Git at
+`/workspace/firmavex-batch53-delivery-20261202/firmavex-batch53-local-evidence.zip`:
+**331,820 bytes, 366 files**, SHA-256
+`27f1edb21858ec284b4263a58438f906e47b57ac70999d85ebb1c92e3940d8a6`.
+It contains the unchanged sealed archive, original external API timing script and
+record, operator output, the partial tool catalog/postcheck and per-file
+`SHA256SUMS`. ZIP integrity and every listed checksum passed. No tool binaries
+are redistributed and no generated evidence is committed. An initial packaging
+check rejected two hard-linked compiler aliases in the administrator-trusted
+sidecar catalog; the corrected read-only metadata check preserves file identity,
+hash and non-writable regular-file checks without changing workload admission.
+No case was rerun or removed.
+
+These cloud-host paths are retention locations, not promises of outgoing chat
+attachment access. The repository stores methodology, code and these identities;
+independent CI supplies a separate downloadable fresh archive as described below.
+Review administrative paths/diagnostics before publishing raw local archives.
 
 ## Independent CI artifacts and remaining qualification
 
