@@ -140,6 +140,9 @@ def test_offline_demo_ci_artifact_is_a_bounded_offline_source_package():
 
 
 def test_trusted_benchmark_ci_keeps_real_admission_and_exact_artifact_scope():
+    unit = _product_job('product-unit')
+    for module in ('test_benchmarking.py', 'test_benchmark_records.py', 'test_demo_timing.py'):
+        assert 'tests/product/' + module in unit
     job = _product_job('linux-real-firmware')
     section = job.split('      - name: Run the fixed trusted benchmark protocol\n', 1)[1].split(
         '      - name: Build offline Linux demo package\n', 1)[0]

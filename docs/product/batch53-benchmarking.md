@@ -168,6 +168,20 @@ Final independent source review found no blocking issue. See the
 [development history](development-progress.md) for failed attempts and repairs;
 focused test counts overlap the complete selections above.
 
+Final portability review found that the host-Git hard-link regression relied on
+POSIX permission-bit differences that Windows `os.chmod()` does not implement.
+That test is explicitly Linux-only, matching the benchmark execution guard;
+all its Linux assertions remain. Portable record-schema, runner-failure and
+timing-hook tests are now included in the existing six-job platform matrix.
+The affected unit/build-input/packaging rerun passed **203 in 6.24 s** on Linux.
+After adding the public timing-excerpt consistency regression and source-package
+coverage, the final selection passed **204 in 5.96 s**, with zero
+skips/failures/errors/deselections. These counts overlap the complete selections;
+the one new excerpt test is additional coverage, not a new full-suite result.
+This does not establish a native Windows result. No measured execution code or
+protocol changed, so the original clean-checkpoint sample remains the reported
+sample.
+
 Actual local commands used the existing trusted tool wrappers on `PATH`, their
 existing library path, `PYTHONDONTWRITEBYTECODE=1`, and the existing Python
 environment. No dependency was installed for this batch:
@@ -276,7 +290,8 @@ A separate transfer ZIP is retained outside Git at
 It contains the unchanged sealed archive, original external API timing script and
 record, operator output, the partial tool catalog/postcheck and per-file
 `SHA256SUMS`. ZIP integrity and every listed checksum passed. No tool binaries
-are redistributed and no generated evidence is committed. An initial packaging
+are redistributed; compiled artifacts and administrative tool logs remain
+outside Git. An initial packaging
 check rejected two hard-linked compiler aliases in the administrator-trusted
 sidecar catalog; the corrected read-only metadata check preserves file identity,
 hash and non-writable regular-file checks without changing workload admission.
@@ -284,8 +299,18 @@ No case was rerun or removed.
 
 These cloud-host paths are retention locations, not promises of outgoing chat
 attachment access. The repository stores methodology, code and these identities;
-independent CI supplies a separate downloadable fresh archive as described below.
+independent CI is configured to supply a separate downloadable fresh archive as
+described below, subject to its actual run/step outcome.
 Review administrative paths/diagnostics before publishing raw local archives.
+
+A deliberately bounded, path-free [timing record excerpt](benchmarks/batch53-linux-developer-host/README.md)
+is also published in Git and the source distribution: the unchanged protocol,
+start context, raw timing trace and result record, with `SHA256SUMS`. It omits
+tool logs, ledgers, waveforms, compiled images and full round inventories.
+Its schema/hash/trace/summary regression does not rerun firmware or establish
+execution authenticity. This is **not a complete benchmark archive** and cannot
+pass the complete-archive verifier; do not fill its intentional omissions with
+reconstructed evidence. The full archive's status was verified separately above.
 
 ## Independent CI artifacts and remaining qualification
 

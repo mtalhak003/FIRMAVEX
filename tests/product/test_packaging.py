@@ -100,6 +100,8 @@ def test_sdist_contains_build_inputs_and_product_tests(distributions):
     assert "firmavex/product/resources/example/image.json" in names
     assert "firmavex/product/resources/example/main.c" in names
     assert "src/firmavex/strategies/guided.py" in names
+    for name in ('protocol.json', 'context-start.json', 'result.json', 'measurements.jsonl', 'SHA256SUMS'):
+        assert 'docs/product/benchmarks/batch53-linux-developer-host/' + name in names
     assert not any(name.startswith("tests/test_") for name in names)
     assert not any("ground_truth" in name for name in names)
     assert not any(Path(name).suffix.lower() in {".elf", ".bin", ".exe", ".pyc"} for name in names)

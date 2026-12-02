@@ -1,0 +1,119 @@
+{
+  "automatic_retries": false,
+  "demo_plan": {
+    "automatic_retries": false,
+    "cases": [
+      {
+        "expected_status": "configured_failure_observed",
+        "id": "arm-positive",
+        "sample": "arm",
+        "values": [
+          2,
+          1
+        ]
+      },
+      {
+        "expected_status": "configured_failure_not_observed",
+        "id": "arm-negative",
+        "sample": "arm",
+        "values": [
+          2,
+          0
+        ]
+      },
+      {
+        "expected_status": "triggered",
+        "id": "rv32-positive",
+        "sample": "rv32",
+        "values": [
+          2,
+          1
+        ]
+      },
+      {
+        "expected_status": "passed",
+        "id": "rv32-negative",
+        "sample": "rv32",
+        "values": [
+          2,
+          0
+        ]
+      },
+      {
+        "expected_status": "passed",
+        "id": "hdl-pass",
+        "sample": "hdl",
+        "values": []
+      },
+      {
+        "expected_status": "invalid_output",
+        "id": "hdl-invalid",
+        "sample": "hdl-invalid",
+        "values": []
+      }
+    ],
+    "kind": "firmavex_offline_demo_plan",
+    "maximum_arm_evaluator_attempts": 2,
+    "research_campaign": false,
+    "samples": {
+      "arm": {
+        "path": "samples/arm/example.elf",
+        "sha256": "bdb370112a4fe834dae7127b75c3d38f7ffaf125af6dc4e02a6f24c4cae940ff"
+      },
+      "hdl": {
+        "path": "samples/hdl/counter.v",
+        "sha256": "7f2f6ad89b7c33aada46b58cb568277a6be1a5a35a3fecb7b323cf272ed8498c"
+      },
+      "hdl-invalid": {
+        "path": "samples/hdl/offline_invalid_verdict.v",
+        "sha256": "c614e0a34dd67f2ac021d715158664448140f41da15c2bde3ac72d5f3baf691d"
+      },
+      "rv32": {
+        "path": "samples/rv32/firmware.elf",
+        "sha256": "a032837af7682279bdf5c8002161a880a4470aaa869ec917602a21e13e79e464"
+      }
+    },
+    "schema_version": 1,
+    "timeout_seconds": 300
+  },
+  "execution_settings": {
+    "arm_example_configuration": {
+      "collect_signature": true,
+      "compiler": null,
+      "completion_breakpoint": "product_complete",
+      "execution_budget": 16,
+      "failure_symbol": "product_failure",
+      "failure_value": 1,
+      "firmware": "example.elf",
+      "gdb": null,
+      "guided_archive_size": 32,
+      "guided_mutation_attempts": 8,
+      "input_max": 3,
+      "input_min": 0,
+      "input_symbols": [
+        "product_inputs[0]",
+        "product_inputs[1]"
+      ],
+      "qemu": null,
+      "ready_breakpoint": "product_input_ready",
+      "schema_version": 1,
+      "seed": null,
+      "startup_timeout_seconds": 5.0,
+      "strategy": "enumerative",
+      "timeout_seconds": 10.0
+    },
+    "backend_limits": {
+      "artifact_bytes": 16777216,
+      "log_bytes": 524288,
+      "memory_bytes": 2147483648,
+      "timeout_seconds": 10
+    }
+  },
+  "id": "trusted_cross_backend_v1",
+  "kind": "firmavex_trusted_benchmark_plan",
+  "outlier_policy": "flag >3x per-case median; retain all",
+  "repetitions": 3,
+  "research_campaign": false,
+  "schema_version": 1,
+  "warmup": 0
+}

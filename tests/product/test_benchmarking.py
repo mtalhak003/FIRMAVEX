@@ -231,6 +231,7 @@ def test_cli_failure_is_nonzero_and_sanitized(monkeypatch, capsys):
     assert 'secret-token' not in text and 'ProductError' in text
 
 
+@pytest.mark.skipif(sys.platform != 'linux', reason='Linux host Git POSIX permission policy')
 def test_host_git_hardlinks_do_not_relax_artifact_policy(tmp_path, monkeypatch):
     import os
     path = tmp_path / 'trusted-git'; path.write_bytes(b'host utility fixture, never executed')

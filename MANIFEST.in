@@ -3,6 +3,7 @@ recursive-include firmavex *.py *.c *.ld *.md
 recursive-include src/firmavex *.py
 recursive-include firmware/benchmarks/cortex_m *.c *.ld *.md manifest.json
 recursive-include docs/product *.md *.png
+recursive-include docs/product/benchmarks/batch53-linux-developer-host *.json *.jsonl SHA256SUMS
 prune tests
 recursive-include tests/product *.py
 recursive-include tests/desktop *.py

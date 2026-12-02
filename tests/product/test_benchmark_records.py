@@ -1,4 +1,4 @@
-"""Synthetic schema fixtures only; none of these dictionaries prove execution."""
+"""Schema fixtures and saved-record consistency; tests never prove execution."""
 from copy import deepcopy
 from dataclasses import asdict
 import json
@@ -224,3 +224,36 @@ def test_collect_requires_real_demo_verification_and_preserves_interruptions(tmp
     with pytest.raises(type(failure)) as caught:
         records.collect_cases(root)
     assert caught.value is failure
+
+
+def test_published_timing_excerpt_preserves_original_hashes_trace_and_summary():
+    """Check saved-data consistency only; never substitute this for execution."""
+    import hashlib
+    import json
+    from pathlib import Path
+    from firmavex.product import benchmark
+
+    root = Path(__file__).resolve().parents[2] / 'docs/product/benchmarks/batch53-linux-developer-host'
+    identities = dict(line.split('  ', 1)[::-1] for line in (root / 'SHA256SUMS').read_text().splitlines())
+    assert set(identities) == {'protocol.json', 'context-start.json', 'result.json', 'measurements.jsonl'}
+    for name, digest in identities.items():
+        raw = (root / name).read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == digest
+        assert not any(private in raw for private in (b'/workspace/', b'/tmp/', b'/home/', b'token='))
+    encoded = benchmark._encoded
+    assert encoded(json.loads((root / 'protocol.json').read_bytes())) == encoded(records.plan())
+    context = json.loads((root / 'context-start.json').read_bytes())
+    benchmark._context_record(context)
+    assert context['source']['git']['revision'] == 'ce78176b236a6cb68d2fa2992b4da86d7ada3dc6'
+    assert context['source']['git']['dirty_scoped'] is False
+    result = json.loads((root / 'result.json').read_bytes())
+    assert result['status'] == 'completed'
+    assert encoded(result['summary']) == encoded(records.validate_rounds(result['rounds']))
+    assert result['protocol_sha256'] == identities['protocol.json']
+    trace = []
+    for row in result['rounds']:
+        trace.extend({'kind': 'command_timing', 'repetition': row['repetition'], 'record': event}
+                     for event in row['commands'])
+        trace.append({'kind': 'round_measurement', 'record': row})
+    assert encoded([json.loads(line) for line in (root / 'measurements.jsonl').read_bytes().splitlines()]) == encoded(trace)
+    assert not (root / 'inventory.json').exists()

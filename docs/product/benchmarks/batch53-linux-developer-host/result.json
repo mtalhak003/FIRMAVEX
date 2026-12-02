@@ -1,0 +1,1012 @@
+{
+  "kind": "firmavex_trusted_benchmark_result",
+  "protocol_sha256": "aaa3046f38880466d513615f47100deb6f60a41f14a9d8181f8c2f639be69d04",
+  "rounds": [
+    {
+      "cases": [
+        {
+          "execute_command_wall_ns": 722769834,
+          "id": "arm-positive",
+          "measurement_mode": "real_firmware",
+          "recorded_lifecycle_seconds": 0.25951566900039325,
+          "status": "configured_failure_observed",
+          "tools": {
+            "gdb": {
+              "sha256": "5c3135529eeadf08c533fe1073a2d831f0968cd0064d0164fd9c35499971aa8a",
+              "size_bytes": 254,
+              "version": "GNU gdb (Debian 16.3-1) 16.3"
+            },
+            "qemu": {
+              "sha256": "406eed68b7daebd20b08059568a80a1d29f485510d794642a61b8efecd13d6c2",
+              "size_bytes": 243,
+              "version": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 776028630,
+          "id": "arm-negative",
+          "measurement_mode": "real_firmware",
+          "recorded_lifecycle_seconds": 0.24301469099737005,
+          "status": "configured_failure_not_observed",
+          "tools": {
+            "gdb": {
+              "sha256": "5c3135529eeadf08c533fe1073a2d831f0968cd0064d0164fd9c35499971aa8a",
+              "size_bytes": 254,
+              "version": "GNU gdb (Debian 16.3-1) 16.3"
+            },
+            "qemu": {
+              "sha256": "406eed68b7daebd20b08059568a80a1d29f485510d794642a61b8efecd13d6c2",
+              "size_bytes": 243,
+              "version": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 661156929,
+          "id": "rv32-positive",
+          "measurement_mode": "real_firmware",
+          "recorded_lifecycle_seconds": 0.50538937899546,
+          "status": "triggered",
+          "tools": {
+            "gdb": {
+              "sha256": "5c3135529eeadf08c533fe1073a2d831f0968cd0064d0164fd9c35499971aa8a",
+              "size_bytes": 254,
+              "version": "GNU gdb (Debian 16.3-1) 16.3"
+            },
+            "qemu": {
+              "sha256": "13c62ae301be6805b7ab2b9378da33681bebabd93a2375876898f2c99cf92b6e",
+              "size_bytes": 247,
+              "version": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 677409255,
+          "id": "rv32-negative",
+          "measurement_mode": "real_firmware",
+          "recorded_lifecycle_seconds": 0.5341615840006853,
+          "status": "passed",
+          "tools": {
+            "gdb": {
+              "sha256": "5c3135529eeadf08c533fe1073a2d831f0968cd0064d0164fd9c35499971aa8a",
+              "size_bytes": 254,
+              "version": "GNU gdb (Debian 16.3-1) 16.3"
+            },
+            "qemu": {
+              "sha256": "13c62ae301be6805b7ab2b9378da33681bebabd93a2375876898f2c99cf92b6e",
+              "size_bytes": 247,
+              "version": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 404703296,
+          "id": "hdl-pass",
+          "measurement_mode": "real_simulation",
+          "recorded_lifecycle_seconds": 0.2674015490047168,
+          "status": "passed",
+          "tools": {
+            "compiler": {
+              "sha256": "eaf8010bad80aa7ba956cfa9306efc890f9d6e6a44f22b9c2e242bdb414fe140",
+              "size_bytes": 250,
+              "version": "Icarus Verilog version 12.0 (stable) ()"
+            },
+            "simulator": {
+              "sha256": "efcf97b9e7f249d369daf3d24687b8f0cf0d21bd6ee7542a13b9c6c3c1c064f9",
+              "size_bytes": 181,
+              "version": "Icarus Verilog runtime version 12.0 (stable) ()"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 359528856,
+          "id": "hdl-invalid",
+          "measurement_mode": "real_simulation",
+          "recorded_lifecycle_seconds": 0.23942203899787273,
+          "status": "invalid_output",
+          "tools": {
+            "compiler": {
+              "sha256": "eaf8010bad80aa7ba956cfa9306efc890f9d6e6a44f22b9c2e242bdb414fe140",
+              "size_bytes": 250,
+              "version": "Icarus Verilog version 12.0 (stable) ()"
+            },
+            "simulator": {
+              "sha256": "efcf97b9e7f249d369daf3d24687b8f0cf0d21bd6ee7542a13b9c6c3c1c064f9",
+              "size_bytes": 181,
+              "version": "Icarus Verilog runtime version 12.0 (stable) ()"
+            }
+          }
+        }
+      ],
+      "commands": [
+        {
+          "case": null,
+          "command": "prepare_example",
+          "elapsed_ns": 152374847,
+          "outcome": "returned",
+          "phase": "prepare"
+        },
+        {
+          "case": null,
+          "command": "backend_prepare",
+          "elapsed_ns": 142955933,
+          "outcome": "returned",
+          "phase": "prepare"
+        },
+        {
+          "case": null,
+          "command": "backend_prepare",
+          "elapsed_ns": 147431761,
+          "outcome": "returned",
+          "phase": "prepare"
+        },
+        {
+          "case": "arm-positive",
+          "command": "observe",
+          "elapsed_ns": 722769834,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "arm-positive",
+          "command": "inspect",
+          "elapsed_ns": 129823793,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "arm-positive",
+          "command": "export",
+          "elapsed_ns": 115953590,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "arm-negative",
+          "command": "observe",
+          "elapsed_ns": 776028630,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "arm-negative",
+          "command": "inspect",
+          "elapsed_ns": 148140671,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "arm-negative",
+          "command": "export",
+          "elapsed_ns": 148383626,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "rv32-positive",
+          "command": "backend_execute",
+          "elapsed_ns": 661156929,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "rv32-positive",
+          "command": "backend_inspect",
+          "elapsed_ns": 140103356,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "rv32-positive",
+          "command": "backend_export",
+          "elapsed_ns": 130577157,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "rv32-negative",
+          "command": "backend_execute",
+          "elapsed_ns": 677409255,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "rv32-negative",
+          "command": "backend_inspect",
+          "elapsed_ns": 131745224,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "rv32-negative",
+          "command": "backend_export",
+          "elapsed_ns": 129006105,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "hdl-pass",
+          "command": "backend_execute",
+          "elapsed_ns": 404703296,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "hdl-pass",
+          "command": "backend_inspect",
+          "elapsed_ns": 120540911,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "hdl-pass",
+          "command": "backend_export",
+          "elapsed_ns": 120332801,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "hdl-invalid",
+          "command": "backend_execute",
+          "elapsed_ns": 359528856,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "hdl-invalid",
+          "command": "backend_inspect",
+          "elapsed_ns": 119194957,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "hdl-invalid",
+          "command": "backend_export",
+          "elapsed_ns": 119565179,
+          "outcome": "returned",
+          "phase": "export"
+        }
+      ],
+      "directory": "rounds/round-001",
+      "finished_at_utc": "2026-12-02T18:58:36.908871+00:00",
+      "repetition": 1,
+      "resources": {
+        "driver_system_seconds": 0.042591000000000004,
+        "driver_user_seconds": 0.204036,
+        "peak_memory_bytes": null,
+        "reaped_children_system_seconds": 1.658696,
+        "reaped_children_user_seconds": 4.997466999999999
+      },
+      "started_at_utc": "2026-12-02T18:58:29.729625+00:00",
+      "wall_ns": 7179149099
+    },
+    {
+      "cases": [
+        {
+          "execute_command_wall_ns": 643430161,
+          "id": "arm-positive",
+          "measurement_mode": "real_firmware",
+          "recorded_lifecycle_seconds": 0.21275187399442075,
+          "status": "configured_failure_observed",
+          "tools": {
+            "gdb": {
+              "sha256": "5c3135529eeadf08c533fe1073a2d831f0968cd0064d0164fd9c35499971aa8a",
+              "size_bytes": 254,
+              "version": "GNU gdb (Debian 16.3-1) 16.3"
+            },
+            "qemu": {
+              "sha256": "406eed68b7daebd20b08059568a80a1d29f485510d794642a61b8efecd13d6c2",
+              "size_bytes": 243,
+              "version": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 622235955,
+          "id": "arm-negative",
+          "measurement_mode": "real_firmware",
+          "recorded_lifecycle_seconds": 0.19362493800144875,
+          "status": "configured_failure_not_observed",
+          "tools": {
+            "gdb": {
+              "sha256": "5c3135529eeadf08c533fe1073a2d831f0968cd0064d0164fd9c35499971aa8a",
+              "size_bytes": 254,
+              "version": "GNU gdb (Debian 16.3-1) 16.3"
+            },
+            "qemu": {
+              "sha256": "406eed68b7daebd20b08059568a80a1d29f485510d794642a61b8efecd13d6c2",
+              "size_bytes": 243,
+              "version": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 627087474,
+          "id": "rv32-positive",
+          "measurement_mode": "real_firmware",
+          "recorded_lifecycle_seconds": 0.4877969959998154,
+          "status": "triggered",
+          "tools": {
+            "gdb": {
+              "sha256": "5c3135529eeadf08c533fe1073a2d831f0968cd0064d0164fd9c35499971aa8a",
+              "size_bytes": 254,
+              "version": "GNU gdb (Debian 16.3-1) 16.3"
+            },
+            "qemu": {
+              "sha256": "13c62ae301be6805b7ab2b9378da33681bebabd93a2375876898f2c99cf92b6e",
+              "size_bytes": 247,
+              "version": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 586209820,
+          "id": "rv32-negative",
+          "measurement_mode": "real_firmware",
+          "recorded_lifecycle_seconds": 0.4469151629964472,
+          "status": "passed",
+          "tools": {
+            "gdb": {
+              "sha256": "5c3135529eeadf08c533fe1073a2d831f0968cd0064d0164fd9c35499971aa8a",
+              "size_bytes": 254,
+              "version": "GNU gdb (Debian 16.3-1) 16.3"
+            },
+            "qemu": {
+              "sha256": "13c62ae301be6805b7ab2b9378da33681bebabd93a2375876898f2c99cf92b6e",
+              "size_bytes": 247,
+              "version": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 408596824,
+          "id": "hdl-pass",
+          "measurement_mode": "real_simulation",
+          "recorded_lifecycle_seconds": 0.2699508160003461,
+          "status": "passed",
+          "tools": {
+            "compiler": {
+              "sha256": "eaf8010bad80aa7ba956cfa9306efc890f9d6e6a44f22b9c2e242bdb414fe140",
+              "size_bytes": 250,
+              "version": "Icarus Verilog version 12.0 (stable) ()"
+            },
+            "simulator": {
+              "sha256": "efcf97b9e7f249d369daf3d24687b8f0cf0d21bd6ee7542a13b9c6c3c1c064f9",
+              "size_bytes": 181,
+              "version": "Icarus Verilog runtime version 12.0 (stable) ()"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 418471442,
+          "id": "hdl-invalid",
+          "measurement_mode": "real_simulation",
+          "recorded_lifecycle_seconds": 0.28208041800098727,
+          "status": "invalid_output",
+          "tools": {
+            "compiler": {
+              "sha256": "eaf8010bad80aa7ba956cfa9306efc890f9d6e6a44f22b9c2e242bdb414fe140",
+              "size_bytes": 250,
+              "version": "Icarus Verilog version 12.0 (stable) ()"
+            },
+            "simulator": {
+              "sha256": "efcf97b9e7f249d369daf3d24687b8f0cf0d21bd6ee7542a13b9c6c3c1c064f9",
+              "size_bytes": 181,
+              "version": "Icarus Verilog runtime version 12.0 (stable) ()"
+            }
+          }
+        }
+      ],
+      "commands": [
+        {
+          "case": null,
+          "command": "prepare_example",
+          "elapsed_ns": 137910384,
+          "outcome": "returned",
+          "phase": "prepare"
+        },
+        {
+          "case": null,
+          "command": "backend_prepare",
+          "elapsed_ns": 119462220,
+          "outcome": "returned",
+          "phase": "prepare"
+        },
+        {
+          "case": null,
+          "command": "backend_prepare",
+          "elapsed_ns": 120381632,
+          "outcome": "returned",
+          "phase": "prepare"
+        },
+        {
+          "case": "arm-positive",
+          "command": "observe",
+          "elapsed_ns": 643430161,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "arm-positive",
+          "command": "inspect",
+          "elapsed_ns": 122695331,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "arm-positive",
+          "command": "export",
+          "elapsed_ns": 116167280,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "arm-negative",
+          "command": "observe",
+          "elapsed_ns": 622235955,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "arm-negative",
+          "command": "inspect",
+          "elapsed_ns": 117200299,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "arm-negative",
+          "command": "export",
+          "elapsed_ns": 152733046,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "rv32-positive",
+          "command": "backend_execute",
+          "elapsed_ns": 627087474,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "rv32-positive",
+          "command": "backend_inspect",
+          "elapsed_ns": 141309622,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "rv32-positive",
+          "command": "backend_export",
+          "elapsed_ns": 143195812,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "rv32-negative",
+          "command": "backend_execute",
+          "elapsed_ns": 586209820,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "rv32-negative",
+          "command": "backend_inspect",
+          "elapsed_ns": 121894290,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "rv32-negative",
+          "command": "backend_export",
+          "elapsed_ns": 122156992,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "hdl-pass",
+          "command": "backend_execute",
+          "elapsed_ns": 408596824,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "hdl-pass",
+          "command": "backend_inspect",
+          "elapsed_ns": 122625763,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "hdl-pass",
+          "command": "backend_export",
+          "elapsed_ns": 121462665,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "hdl-invalid",
+          "command": "backend_execute",
+          "elapsed_ns": 418471442,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "hdl-invalid",
+          "command": "backend_inspect",
+          "elapsed_ns": 130627515,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "hdl-invalid",
+          "command": "backend_export",
+          "elapsed_ns": 154494699,
+          "outcome": "returned",
+          "phase": "export"
+        }
+      ],
+      "directory": "rounds/round-002",
+      "finished_at_utc": "2026-12-02T18:58:43.579393+00:00",
+      "repetition": 2,
+      "resources": {
+        "driver_system_seconds": 0.02334,
+        "driver_user_seconds": 0.16695200000000004,
+        "peak_memory_bytes": null,
+        "reaped_children_system_seconds": 1.042971,
+        "reaped_children_user_seconds": 5.046272
+      },
+      "started_at_utc": "2026-12-02T18:58:37.030271+00:00",
+      "wall_ns": 6548815131
+    },
+    {
+      "cases": [
+        {
+          "execute_command_wall_ns": 640646045,
+          "id": "arm-positive",
+          "measurement_mode": "real_firmware",
+          "recorded_lifecycle_seconds": 0.21469409600103972,
+          "status": "configured_failure_observed",
+          "tools": {
+            "gdb": {
+              "sha256": "5c3135529eeadf08c533fe1073a2d831f0968cd0064d0164fd9c35499971aa8a",
+              "size_bytes": 254,
+              "version": "GNU gdb (Debian 16.3-1) 16.3"
+            },
+            "qemu": {
+              "sha256": "406eed68b7daebd20b08059568a80a1d29f485510d794642a61b8efecd13d6c2",
+              "size_bytes": 243,
+              "version": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 626361999,
+          "id": "arm-negative",
+          "measurement_mode": "real_firmware",
+          "recorded_lifecycle_seconds": 0.19199586500326404,
+          "status": "configured_failure_not_observed",
+          "tools": {
+            "gdb": {
+              "sha256": "5c3135529eeadf08c533fe1073a2d831f0968cd0064d0164fd9c35499971aa8a",
+              "size_bytes": 254,
+              "version": "GNU gdb (Debian 16.3-1) 16.3"
+            },
+            "qemu": {
+              "sha256": "406eed68b7daebd20b08059568a80a1d29f485510d794642a61b8efecd13d6c2",
+              "size_bytes": 243,
+              "version": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 604326993,
+          "id": "rv32-positive",
+          "measurement_mode": "real_firmware",
+          "recorded_lifecycle_seconds": 0.46917295399907744,
+          "status": "triggered",
+          "tools": {
+            "gdb": {
+              "sha256": "5c3135529eeadf08c533fe1073a2d831f0968cd0064d0164fd9c35499971aa8a",
+              "size_bytes": 254,
+              "version": "GNU gdb (Debian 16.3-1) 16.3"
+            },
+            "qemu": {
+              "sha256": "13c62ae301be6805b7ab2b9378da33681bebabd93a2375876898f2c99cf92b6e",
+              "size_bytes": 247,
+              "version": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 595288931,
+          "id": "rv32-negative",
+          "measurement_mode": "real_firmware",
+          "recorded_lifecycle_seconds": 0.4544074779987568,
+          "status": "passed",
+          "tools": {
+            "gdb": {
+              "sha256": "5c3135529eeadf08c533fe1073a2d831f0968cd0064d0164fd9c35499971aa8a",
+              "size_bytes": 254,
+              "version": "GNU gdb (Debian 16.3-1) 16.3"
+            },
+            "qemu": {
+              "sha256": "13c62ae301be6805b7ab2b9378da33681bebabd93a2375876898f2c99cf92b6e",
+              "size_bytes": 247,
+              "version": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 386294804,
+          "id": "hdl-pass",
+          "measurement_mode": "real_simulation",
+          "recorded_lifecycle_seconds": 0.2396502990013687,
+          "status": "passed",
+          "tools": {
+            "compiler": {
+              "sha256": "eaf8010bad80aa7ba956cfa9306efc890f9d6e6a44f22b9c2e242bdb414fe140",
+              "size_bytes": 250,
+              "version": "Icarus Verilog version 12.0 (stable) ()"
+            },
+            "simulator": {
+              "sha256": "efcf97b9e7f249d369daf3d24687b8f0cf0d21bd6ee7542a13b9c6c3c1c064f9",
+              "size_bytes": 181,
+              "version": "Icarus Verilog runtime version 12.0 (stable) ()"
+            }
+          }
+        },
+        {
+          "execute_command_wall_ns": 383201718,
+          "id": "hdl-invalid",
+          "measurement_mode": "real_simulation",
+          "recorded_lifecycle_seconds": 0.24031540699797915,
+          "status": "invalid_output",
+          "tools": {
+            "compiler": {
+              "sha256": "eaf8010bad80aa7ba956cfa9306efc890f9d6e6a44f22b9c2e242bdb414fe140",
+              "size_bytes": 250,
+              "version": "Icarus Verilog version 12.0 (stable) ()"
+            },
+            "simulator": {
+              "sha256": "efcf97b9e7f249d369daf3d24687b8f0cf0d21bd6ee7542a13b9c6c3c1c064f9",
+              "size_bytes": 181,
+              "version": "Icarus Verilog runtime version 12.0 (stable) ()"
+            }
+          }
+        }
+      ],
+      "commands": [
+        {
+          "case": null,
+          "command": "prepare_example",
+          "elapsed_ns": 124397250,
+          "outcome": "returned",
+          "phase": "prepare"
+        },
+        {
+          "case": null,
+          "command": "backend_prepare",
+          "elapsed_ns": 118072077,
+          "outcome": "returned",
+          "phase": "prepare"
+        },
+        {
+          "case": null,
+          "command": "backend_prepare",
+          "elapsed_ns": 121307329,
+          "outcome": "returned",
+          "phase": "prepare"
+        },
+        {
+          "case": "arm-positive",
+          "command": "observe",
+          "elapsed_ns": 640646045,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "arm-positive",
+          "command": "inspect",
+          "elapsed_ns": 119835121,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "arm-positive",
+          "command": "export",
+          "elapsed_ns": 113343095,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "arm-negative",
+          "command": "observe",
+          "elapsed_ns": 626361999,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "arm-negative",
+          "command": "inspect",
+          "elapsed_ns": 122101233,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "arm-negative",
+          "command": "export",
+          "elapsed_ns": 115783785,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "rv32-positive",
+          "command": "backend_execute",
+          "elapsed_ns": 604326993,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "rv32-positive",
+          "command": "backend_inspect",
+          "elapsed_ns": 133034548,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "rv32-positive",
+          "command": "backend_export",
+          "elapsed_ns": 143242539,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "rv32-negative",
+          "command": "backend_execute",
+          "elapsed_ns": 595288931,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "rv32-negative",
+          "command": "backend_inspect",
+          "elapsed_ns": 119486377,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "rv32-negative",
+          "command": "backend_export",
+          "elapsed_ns": 122524630,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "hdl-pass",
+          "command": "backend_execute",
+          "elapsed_ns": 386294804,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "hdl-pass",
+          "command": "backend_inspect",
+          "elapsed_ns": 132000235,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "hdl-pass",
+          "command": "backend_export",
+          "elapsed_ns": 130037803,
+          "outcome": "returned",
+          "phase": "export"
+        },
+        {
+          "case": "hdl-invalid",
+          "command": "backend_execute",
+          "elapsed_ns": 383201718,
+          "outcome": "returned",
+          "phase": "execute"
+        },
+        {
+          "case": "hdl-invalid",
+          "command": "backend_inspect",
+          "elapsed_ns": 122398597,
+          "outcome": "returned",
+          "phase": "inspect"
+        },
+        {
+          "case": "hdl-invalid",
+          "command": "backend_export",
+          "elapsed_ns": 130897734,
+          "outcome": "returned",
+          "phase": "export"
+        }
+      ],
+      "directory": "rounds/round-003",
+      "finished_at_utc": "2026-12-02T18:58:50.159282+00:00",
+      "repetition": 3,
+      "resources": {
+        "driver_system_seconds": 0.039097999999999994,
+        "driver_user_seconds": 0.1320159999999999,
+        "peak_memory_bytes": null,
+        "reaped_children_system_seconds": 1.0211679999999999,
+        "reaped_children_user_seconds": 4.987006000000001
+      },
+      "started_at_utc": "2026-12-02T18:58:43.714148+00:00",
+      "wall_ns": 6445079084
+    }
+  ],
+  "schema_version": 1,
+  "status": "completed",
+  "summary": {
+    "cases": [
+      {
+        "execute_command_wall_seconds": {
+          "maximum": 0.722769834,
+          "mean": 0.66894868,
+          "median": 0.643430161,
+          "minimum": 0.640646045,
+          "p95_nearest_rank": 0.722769834,
+          "sample_count": 3,
+          "sample_stdev": 0.04663126943258306
+        },
+        "id": "arm-positive",
+        "measurement_mode": "real_firmware",
+        "recorded_lifecycle_seconds": {
+          "maximum": 0.25951566900039325,
+          "mean": 0.2289872129986179,
+          "median": 0.21469409600103972,
+          "minimum": 0.21275187399442075,
+          "p95_nearest_rank": 0.25951566900039325,
+          "sample_count": 3,
+          "sample_stdev": 0.026456247390172292
+        },
+        "sample_count": 3,
+        "slow_repetitions": [],
+        "status": "configured_failure_observed"
+      },
+      {
+        "execute_command_wall_seconds": {
+          "maximum": 0.77602863,
+          "mean": 0.674875528,
+          "median": 0.626361999,
+          "minimum": 0.622235955,
+          "p95_nearest_rank": 0.77602863,
+          "sample_count": 3,
+          "sample_stdev": 0.08762544489438721
+        },
+        "id": "arm-negative",
+        "measurement_mode": "real_firmware",
+        "recorded_lifecycle_seconds": {
+          "maximum": 0.24301469099737005,
+          "mean": 0.20954516466736095,
+          "median": 0.19362493800144875,
+          "minimum": 0.19199586500326404,
+          "p95_nearest_rank": 0.24301469099737005,
+          "sample_count": 3,
+          "sample_stdev": 0.02899690266691829
+        },
+        "sample_count": 3,
+        "slow_repetitions": [],
+        "status": "configured_failure_not_observed"
+      },
+      {
+        "execute_command_wall_seconds": {
+          "maximum": 0.661156929,
+          "mean": 0.630857132,
+          "median": 0.627087474,
+          "minimum": 0.604326993,
+          "p95_nearest_rank": 0.661156929,
+          "sample_count": 3,
+          "sample_stdev": 0.02860189062839634
+        },
+        "id": "rv32-positive",
+        "measurement_mode": "real_firmware",
+        "recorded_lifecycle_seconds": {
+          "maximum": 0.50538937899546,
+          "mean": 0.4874531096647843,
+          "median": 0.4877969959998154,
+          "minimum": 0.46917295399907744,
+          "p95_nearest_rank": 0.50538937899546,
+          "sample_count": 3,
+          "sample_stdev": 0.018110661314215355
+        },
+        "sample_count": 3,
+        "slow_repetitions": [],
+        "status": "triggered"
+      },
+      {
+        "execute_command_wall_seconds": {
+          "maximum": 0.677409255,
+          "mean": 0.619636002,
+          "median": 0.595288931,
+          "minimum": 0.58620982,
+          "p95_nearest_rank": 0.677409255,
+          "sample_count": 3,
+          "sample_stdev": 0.050238621953523854
+        },
+        "id": "rv32-negative",
+        "measurement_mode": "real_firmware",
+        "recorded_lifecycle_seconds": {
+          "maximum": 0.5341615840006853,
+          "mean": 0.47849474166529643,
+          "median": 0.4544074779987568,
+          "minimum": 0.4469151629964472,
+          "p95_nearest_rank": 0.5341615840006853,
+          "sample_count": 3,
+          "sample_stdev": 0.048354231435503534
+        },
+        "sample_count": 3,
+        "slow_repetitions": [],
+        "status": "passed"
+      },
+      {
+        "execute_command_wall_seconds": {
+          "maximum": 0.408596824,
+          "mean": 0.39986497466666665,
+          "median": 0.404703296,
+          "minimum": 0.386294804,
+          "p95_nearest_rank": 0.408596824,
+          "sample_count": 3,
+          "sample_stdev": 0.011912264226986472
+        },
+        "id": "hdl-pass",
+        "measurement_mode": "real_simulation",
+        "recorded_lifecycle_seconds": {
+          "maximum": 0.2699508160003461,
+          "mean": 0.2590008880021439,
+          "median": 0.2674015490047168,
+          "minimum": 0.2396502990013687,
+          "p95_nearest_rank": 0.2699508160003461,
+          "sample_count": 3,
+          "sample_stdev": 0.01680650652460058
+        },
+        "sample_count": 3,
+        "slow_repetitions": [],
+        "status": "passed"
+      },
+      {
+        "execute_command_wall_seconds": {
+          "maximum": 0.418471442,
+          "mean": 0.3870673386666667,
+          "median": 0.383201718,
+          "minimum": 0.359528856,
+          "p95_nearest_rank": 0.418471442,
+          "sample_count": 3,
+          "sample_stdev": 0.0296608222820233
+        },
+        "id": "hdl-invalid",
+        "measurement_mode": "real_simulation",
+        "recorded_lifecycle_seconds": {
+          "maximum": 0.28208041800098727,
+          "mean": 0.2539392879989464,
+          "median": 0.24031540699797915,
+          "minimum": 0.23942203899787273,
+          "p95_nearest_rank": 0.28208041800098727,
+          "sample_count": 3,
+          "sample_stdev": 0.024375026665415724
+        },
+        "sample_count": 3,
+        "slow_repetitions": [],
+        "status": "invalid_output"
+      }
+    ],
+    "completed_cases": 18,
+    "completed_rounds": 3,
+    "kind": "firmavex_trusted_benchmark_summary",
+    "round_wall_seconds": {
+      "maximum": 7.179149099,
+      "mean": 6.724347771333333,
+      "median": 6.548815131,
+      "minimum": 6.445079084,
+      "p95_nearest_rank": 7.179149099,
+      "sample_count": 3,
+      "sample_stdev": 0.3972700310837941
+    },
+    "schema_version": 1
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "consistency": {
+    "atomic": false,
+    "status": "stable_observed"
+  },
+  "host": {
+    "affinity_cpus": 5,
+    "architecture": "x86_64",
+    "clock": {
+      "adjustable": false,
+      "implementation": "clock_gettime(CLOCK_MONOTONIC)",
+      "monotonic": true,
+      "resolution_seconds": 1e-09
+    },
+    "hypervisor_flag": true,
+    "logical_cpus": 5,
+    "physical_cpu_identity_verified": false,
+    "python_implementation": "CPython",
+    "python_version": "3.12.14",
+    "release": "6.18.64",
+    "reported_cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "system": "Linux",
+    "visible_cgroup_cpu_max": "400000 100000",
+    "visible_cgroup_memory_max": "34359738368"
+  },
+  "kind": "firmavex_trusted_benchmark_context",
+  "schema_version": 1,
+  "source": {
+    "application_version": "0.3.0.dev2",
+    "git": {
+      "dirty_scoped": false,
+      "revision": "ce78176b236a6cb68d2fa2992b4da86d7ada3dc6",
+      "scope": "Checkout excluding evidence/**; not a whole-filesystem snapshot.",
+      "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unstaged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pyelftools_version": "0.33",
+    "selected_source_files": {
+      "firmavex/backends/api.py": {
+        "sha256": "aa2d17a09da2836345dc5d42034d97868223584799e93d74372137e0c137ea1f",
+        "size_bytes": 5474
+      },
+      "firmavex/backends/engine.py": {
+        "sha256": "0aa915b11020d2086601ef425b6647a1a19e59aa92edf986256736a114f6a16f",
+        "size_bytes": 13497
+      },
+      "firmavex/backends/implementations.py": {
+        "sha256": "f4131aefdad20cf70610934ebde3abf375658b21f44453aa37a20cb1474d9aab",
+        "size_bytes": 16442
+      },
+      "firmavex/backends/process.py": {
+        "sha256": "74975fe9e7becb41524a8db9c37a6a36589edcd37fe967b9e6923a0a93bb8d92",
+        "size_bytes": 11943
+      },
+      "firmavex/backends/security.py": {
+        "sha256": "eff35b5eba810699f2c58b0b4060a5bbc8c5e7b80bb406ddb2ce4567dbb14096",
+        "size_bytes": 11860
+      },
+      "firmavex/product/benchmark.py": {
+        "sha256": "1e73481d3ad45680f16f7d974e945f2a7b24a905b1e48438d3b4c1e25c95c5ee",
+        "size_bytes": 26390
+      },
+      "firmavex/product/benchmark_records.py": {
+        "sha256": "eae8acaf439eaa1401136743280a379a7d680218cb2cd1fac818d76a9f035e40",
+        "size_bytes": 14541
+      },
+      "firmavex/product/offline_demo.py": {
+        "sha256": "2e34526104608016c231a9f6e5974ed38cc93b8f9d2753054268b16cfb392be5",
+        "size_bytes": 32125
+      },
+      "firmavex/product/runtime.py": {
+        "sha256": "703f234edcec4c34ec6d50e67a1bae11e2b1124aafc4cade29710d17f3bc68ca",
+        "size_bytes": 24097
+      },
+      "firmavex/product/supervisor.py": {
+        "sha256": "0f1e3a9b4e2df812d56c8a50faad791a5500a2833b57e2db879786a29ce2f071",
+        "size_bytes": 16396
+      }
+    }
+  }
+}
