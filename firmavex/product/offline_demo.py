@@ -108,6 +108,42 @@ def _invoke(command, payload, *, cancel, deadline, callback=None):
                                 event_callback=callback, timeout=min(45, remaining))
 
 
+def _measured_invoke(command, payload, *, cancel, deadline, timing_callback,
+                     case=None, phase='prepare'):
+    """Observe one supervised command, never a tool or pure-guest interval.
+
+    Timings exclude the observer itself. The observer receives no command
+    arguments or paths, and does not replace the worker's existing callbacks.
+    """
+    if timing_callback is None:
+        return _invoke(command, payload, cancel=cancel, deadline=deadline)
+    if not callable(timing_callback):
+        raise ValueError('Timing callback must be callable.')
+    started = time.monotonic_ns()
+
+    def observed(outcome):
+        timing_callback({'command': command, 'case': case, 'phase': phase,
+                         'elapsed_ns': time.monotonic_ns() - started,
+                         'outcome': outcome})
+
+    try:
+        result = _invoke(command, payload, cancel=cancel, deadline=deadline)
+    except BaseException as original:
+        try:
+            observed('raised')
+        except BaseException as observer:
+            if isinstance(original, Exception) and not isinstance(observer, Exception):
+                raise observer from original
+            try:
+                original.add_note('Timing observer also failed: ' + type(observer).__name__[:80])
+            except BaseException as note_error:
+                if isinstance(original, Exception) and not isinstance(note_error, Exception):
+                    raise note_error from original
+        raise
+    observed('returned')
+    return result
+
+
 def preflight(*, cancel_event=None):
     """Bounded installed-tool probes only; no package acquisition or guest input."""
     cancel = cancel_event if cancel_event is not None else threading.Event()
@@ -410,8 +446,10 @@ def _verify(output, *, cancel_event=None, sealing=False):
             'firmware_dispatched': False, 'scope': 'Saved bytes and declared receipt consistency; not execution authenticity or qualification.'}
 
 
-def run(output, *, cancel_event=None, event_callback=None):
+def run(output, *, cancel_event=None, event_callback=None, timing_callback=None):
     """Run the fixed trusted sample plan once in a new private output directory."""
+    if timing_callback is not None and not callable(timing_callback):
+        raise ValueError('Timing callback must be callable.')
     root = _root(output, exists=False)
     if root.exists():
         raise ProductError('output_exists', 'Choose a fresh demo directory; no resume or overwrite is supported.')
@@ -424,15 +462,20 @@ def run(output, *, cancel_event=None, event_callback=None):
     root.mkdir(parents=True, mode=0o700, exist_ok=False)
     completed = []
     callback = event_callback or (lambda event: None)
+
+    def invoke(command, payload, *, case=None, phase='prepare'):
+        return _measured_invoke(command, payload, cancel=cancel, deadline=deadline,
+                                timing_callback=timing_callback, case=case, phase=phase)
+
     try:
         _write(root / _INCOMPLETE, {'status': 'incomplete', 'automatic_resume': False})
         _write(root / 'plan.json', plan())
         _write(root / 'preflight.json', ready)
         for name in ('samples', 'runs', 'reports'):
             (root / name).mkdir()
-        _invoke('prepare_example', {'output_dir': str(root / 'samples/arm')}, cancel=cancel, deadline=deadline)
+        invoke('prepare_example', {'output_dir': str(root / 'samples/arm')})
         for profile, name in (('riscv32-virt', 'rv32'), ('verilog-icarus', 'hdl')):
-            _invoke('backend_prepare', {'profile': profile, 'output_dir': str(root / 'samples' / name)}, cancel=cancel, deadline=deadline)
+            invoke('backend_prepare', {'profile': profile, 'output_dir': str(root / 'samples' / name)})
         data = _sample_bytes()
         (root / SAMPLES['hdl-invalid'][0]).write_bytes(data['hdl-invalid'])
         for declaration in CASES:
@@ -441,17 +484,17 @@ def run(output, *, cancel_event=None, event_callback=None):
             directory = str(root / 'runs' / name)
             report = str(root / 'reports' / name)
             if sample == 'arm':
-                _invoke('observe', {'config': str(root / 'samples/arm/project.json'), 'values': list(values), 'output_dir': directory}, cancel=cancel, deadline=deadline)
-                _invoke('inspect', {'run_dir': directory}, cancel=cancel, deadline=deadline)
-                _invoke('export', {'run_dir': directory, 'output_dir': report}, cancel=cancel, deadline=deadline)
+                invoke('observe', {'config': str(root / 'samples/arm/project.json'), 'values': list(values), 'output_dir': directory}, case=name, phase='execute')
+                invoke('inspect', {'run_dir': directory}, case=name, phase='inspect')
+                invoke('export', {'run_dir': directory, 'output_dir': report}, case=name, phase='export')
             else:
                 from firmavex.backends.api import Request, request_to_dict
                 profile = 'riscv32-virt' if sample == 'rv32' else 'verilog-icarus'
                 request = Request(profile, root / SAMPLES[sample][0], values)
-                _invoke('backend_execute', {'request': request_to_dict(request), 'output_dir': directory,
-                    'trust': 'trusted_project' if sample == 'hdl-invalid' else 'trusted_example'}, cancel=cancel, deadline=deadline)
-                _invoke('backend_inspect', {'run_dir': directory}, cancel=cancel, deadline=deadline)
-                _invoke('backend_export', {'run_dir': directory, 'output_dir': report}, cancel=cancel, deadline=deadline)
+                invoke('backend_execute', {'request': request_to_dict(request), 'output_dir': directory,
+                    'trust': 'trusted_project' if sample == 'hdl-invalid' else 'trusted_example'}, case=name, phase='execute')
+                invoke('backend_inspect', {'run_dir': directory}, case=name, phase='inspect')
+                invoke('backend_export', {'run_dir': directory, 'output_dir': report}, case=name, phase='export')
             completed.append(_case(root, declaration, ready))
             callback({'type': 'demo_progress', 'phase': 'case_complete', 'case': name,
                       'completed_cases': len(completed), 'total_cases': 6})

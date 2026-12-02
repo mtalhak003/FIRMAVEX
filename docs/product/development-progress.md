@@ -2244,3 +2244,62 @@ macOS execution and hostile isolation remain unresolved. Frozen research,
 original/protected evidence, admission, runtime pins, signing and main are
 unchanged. No campaign or manual workflow dispatch is run. Exact-revision product
 CI is a separate publication check, not inferred from these local results.
+
+## 2026-12-02 — Batch 53: fixed trusted cross-backend benchmark protocol
+
+**Baseline and objective:** local/remote development matched
+`578f2f02507247f782ca1405a0c8e607b7b39d10`; inspected status was clean.
+Define a small product benchmark independently of frozen research, then collect
+actual ARM/RV32/HDL observations. The predeclared
+[methodology](batch53-benchmarking.md) fixes three serial rounds of the existing
+six cases, all inputs/statuses/settings, no discarded warmup or retries, and
+retention of every sample. That means six charged ARM attempts, six RV32
+observations and six HDL simulations, not 18 physical firmware executions.
+
+**Implementation:** a separate `firmavex-benchmark` / Python-module runner reuses
+the trusted demo. Optional command timing preserves its default result/progress
+contract and all execution gates. Raw traces, sealed round archives, source/Git/
+host context, version/identity comparisons, strict summaries and bounded inventories
+support read-only verification. CPU counters are explicitly driver/reaped-child
+OS deltas; peak memory and pure guest/per-tool timing remain unavailable. The
+product CI gains a separate fixed run and exact-directory artifact upload;
+partial outputs remain failures. No arbitrary input or runtime installation is
+introduced.
+
+**Failed attempts and repairs:** the first combined synthetic selection reported
+**163 passed, 9 failed, 0.50 s** because basename-only artifact validation was
+incorrectly used on relative inventory paths. Component-wise checks preserve
+traversal/link restrictions; the repaired selection passed **181, 0.37 s**.
+Independent review demonstrated boolean/integer schema alias acceptance and a
+failure-note path that could mask cancellation; canonical JSON and guarded notes
+fix both, with regressions. Initial real integration reported **1 failed, 8 errors,
+0.31 s**, before firmware admission: the trusted host Git executable has hard-linked
+aliases, incompatible with the single-link artifact validator. Its dedicated
+regular/non-writable host-utility check now accepts that layout while shared
+workload/artifact validation still rejects hard links. Git capture disables
+textconv, external diff and optional index locks.
+
+**Pre-measurement checks:** record-schema tests passed **76, 0.15 s**; timing-hook
+plus original demo tests **73, 0.22 s**. These overlap later selections. Combined
+units/build-input/packaging checks passed **203, 6.07 s**. Actual integration passed
+**9, 30.07 s**: 18 genuine case observations/63 command timings, read-only relocated
+verification, tampered and rehashed incorrect-version copies, and an explicit
+one-round interruption with no automatic repeat. Those regression archives are
+separate from the formal measurement sample. Full product/backend/desktop checks
+then passed **3,744, 22 skipped, 227.00 s**; complementary research passed
+**1,392, 164.95 s**. The disjoint total is **5,136 passed, 22 skipped**, zero
+failures/errors/deselections. Native Windows/macOS/candidate checks and the
+existing namespace UID-map admission restriction account for the skips. Qt was
+offscreen on Linux; no native Windows result is inferred. The subsequent
+clean-revision measured sample will be recorded after completion; no performance
+number is invented at this methodology checkpoint. Python/TOML/YAML/Bash syntax,
+181 local Markdown targets and whitespace checks passed. Actionlint is unavailable
+and not run.
+
+**Preserved boundaries:** tools were retained administrator-trusted installations;
+fresh wrapper/data identities and capabilities were recorded, not fresh publisher
+authentication or complete binary/library closure. No protected/original evidence
+or the other checkout was accessed. Main, frozen research, runtime pins, signing,
+admission and isolation remain unchanged. Windows runtime/consumer qualification,
+Linux namespace security, macOS restrictions and the MEDIUM parent-replacement
+finding remain separate. No main merge or manual CI dispatch is performed.

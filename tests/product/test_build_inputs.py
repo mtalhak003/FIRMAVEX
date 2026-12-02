@@ -137,3 +137,18 @@ def test_offline_demo_ci_artifact_is_a_bounded_offline_source_package():
     assert 'if-no-files-found: error' in package
     assert 'github.workspace' not in package and 'evidence/' not in package
     assert 'pip install' not in package and '--allow-unauthenticated' not in package
+
+
+def test_trusted_benchmark_ci_keeps_real_admission_and_exact_artifact_scope():
+    job = _product_job('linux-real-firmware')
+    section = job.split('      - name: Run the fixed trusted benchmark protocol\n', 1)[1].split(
+        '      - name: Build offline Linux demo package\n', 1)[0]
+    prefix = '"$RUNNER_TEMP/firmavex-venv/bin/python" -B -m firmavex.product.benchmark '
+    assert prefix + 'plan' in section
+    assert prefix + 'run "$RUNNER_TEMP/firmavex-trusted-benchmark"' in section
+    assert prefix + 'verify "$RUNNER_TEMP/firmavex-trusted-benchmark"' in section
+    assert 'if: always()' in section and 'if-no-files-found: warn' in section
+    assert 'name: firmavex-trusted-benchmark-${{ github.sha }}' in section
+    assert 'path: ${{ runner.temp }}/firmavex-trusted-benchmark' in section
+    assert 'continue-on-error' not in section and '|| true' not in section
+    assert 'github.workspace' not in section and 'FIRMAVEX_QUALIFY_BACKENDS' not in section

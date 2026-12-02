@@ -80,6 +80,7 @@ def test_wheel_contains_product_and_single_legacy_namespace(distributions):
     with zipfile.ZipFile(wheel) as archive:
         entry_points, = [name for name in names if name.endswith('.dist-info/entry_points.txt')]
         assert 'firmavex-demo = firmavex.product.offline_demo:main' in archive.read(entry_points).decode('utf-8')
+        assert 'firmavex-benchmark = firmavex.product.benchmark:main' in archive.read(entry_points).decode('utf-8')
         sample = archive.read('firmavex/backends/examples/offline_invalid_verdict.v')
     assert hashlib.sha256(sample).hexdigest() == 'c614e0a34dd67f2ac021d715158664448140f41da15c2bde3ac72d5f3baf691d'
 
@@ -172,6 +173,11 @@ def test_installed_entry_point_supervises_worker_outside_checkout(distributions)
     demo_entry = scripts / ("firmavex-demo.exe" if os.name == "nt" else "firmavex-demo")
     demo_help = _run([str(demo_entry), "--help"], cwd=working)
     assert all(command in demo_help.stdout for command in ('preflight', 'run', 'verify'))
+    benchmark_entry = scripts / ("firmavex-benchmark.exe" if os.name == "nt" else "firmavex-benchmark")
+    benchmark_help = _run([str(benchmark_entry), "--help"], cwd=working)
+    assert all(command in benchmark_help.stdout for command in ('plan', 'run', 'verify'))
+    benchmark_plan = json.loads(_run([str(benchmark_entry), 'plan'], cwd=working).stdout)
+    assert benchmark_plan['id'] == 'trusted_cross_backend_v1' and benchmark_plan['repetitions'] == 3
 
 
 def test_installed_offline_demo_resources_need_no_compiler_runtime_or_qt(distributions):

@@ -181,6 +181,20 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/firmavex-venv/bin/firmavex" demo --output-dir "$RUNNER_TEMP/firmavex-product-demo"
           "$RUNNER_TEMP/firmavex-venv/bin/firmavex" inspect "$RUNNER_TEMP/firmavex-product-demo/search"
+      - name: Run the fixed trusted benchmark protocol
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/firmavex-venv/bin/python" -B -m firmavex.product.benchmark plan
+          "$RUNNER_TEMP/firmavex-venv/bin/python" -B -m firmavex.product.benchmark run "$RUNNER_TEMP/firmavex-trusted-benchmark"
+          "$RUNNER_TEMP/firmavex-venv/bin/python" -B -m firmavex.product.benchmark verify "$RUNNER_TEMP/firmavex-trusted-benchmark"
+      - name: Retain fresh benchmark evidence, including partial failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: firmavex-trusted-benchmark-${{ github.sha }}
+          path: ${{ runner.temp }}/firmavex-trusted-benchmark
+          if-no-files-found: warn
+          retention-days: 14
       - name: Build offline Linux demo package
         shell: bash
         run: |
