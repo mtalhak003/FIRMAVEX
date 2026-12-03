@@ -1,0 +1,438 @@
+{
+  "automated_validation": {
+    "counts_overlap": true,
+    "final_ci": {
+      "state": "pending_at_publication",
+      "tracking": "https://github.com/mtalhak003/FIRMAVEX/issues/18"
+    },
+    "final_packaging": {
+      "counts_overlap": true,
+      "deselected": 0,
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "passed": 17,
+      "seconds": 5.78,
+      "skipped": 0
+    },
+    "full_suite": {
+      "deselected": 0,
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "passed": 5343,
+      "scope": "All test directories; required trusted real tools; offscreen Qt. Not independent replication.",
+      "seconds": 424.83,
+      "skipped": 22
+    },
+    "initial_recovered_selection": {
+      "deselected": 0,
+      "errors": 0,
+      "failed": 0,
+      "passed": 111,
+      "seconds": 84.1,
+      "skipped": 0
+    },
+    "installed_wheel_gui": {
+      "deselected": 0,
+      "errors": 0,
+      "failed": 0,
+      "nested_counts_overlap": true,
+      "passed": 11,
+      "seconds": 29.1,
+      "skipped": 0
+    }
+  },
+  "baseline_revision": "b0822ee7f187bfa90547bfcd10516cf971fcd303",
+  "decision": {
+    "desktop_beta": "NO_GO",
+    "reason": "Interactive Linux/WSLg acceptance NOT RUN; original GitHub artifact not locally installed. Source-built installed CLI and offscreen GUI passed, without release/security qualification."
+  },
+  "documentation_review": {
+    "actionlint": "NOT_RUN_unavailable",
+    "links_syntax_whitespace": {
+      "bash_procedure_syntax": "passed",
+      "historical_installation_page_unchanged": true,
+      "local_links_and_anchors": 202,
+      "python_ast_files": 2,
+      "status": "passed",
+      "tracked_and_untracked_whitespace": "passed"
+    },
+    "network_or_installation_in_parser_check": false,
+    "offline_pip_configuration_gap": "Confirmed by synthetic option parsing; configuration and inherited repository/requirement inputs reset in the guide."
+  },
+  "evidence_classes": {
+    "current_acquisition": "Authenticated metadata; original and fresh normal attempts returned Forbidden, zero bytes; escalation has no completed result.",
+    "independent_benchmark_replication": "NOT_RUN",
+    "interactive_acceptance": "NOT_RUN",
+    "source_regressions": "Real trusted tools and synthetic negative fixtures; not downloaded-artifact acceptance.",
+    "user_reported_original_artifact": "Reported downloaded/checksummed in another environment, including CRC and three payload checks; not a local installation result."
+  },
+  "host": {
+    "clean_os_installation_trial": false,
+    "interactive_display_configured": false,
+    "machine": "x86_64",
+    "physical_independence_verified": false,
+    "python": "3.12.14",
+    "release": "6.18.64",
+    "system": "Linux"
+  },
+  "implementation_review": {
+    "confirmed_documentation_gap": "Current installation index pointed to historical no-GUI Batch 1 instructions; route corrected without rewriting history.",
+    "existing_production_defect_demonstrated": false,
+    "new_test_draft_repairs": [
+      "Do not group-signal after reaping leader; group identity may be reused.",
+      "Treat failed ownership polls as no signal authorization; preserve original or cleanup control-flow exceptions.",
+      "Required GUI dependencies fail instead of silently skipping."
+    ],
+    "synthetic_reproducer": "Original KeyboardInterrupt was masked by an OSError from poll; fixed and covered by regression."
+  },
+  "installed_source_built_cli_missing_tool_check": {
+    "all_profiles_blocked": true,
+    "controlled_condition": "empty child PATH; installed application import origin asserted",
+    "evidence_class": "actual_installed_local_source_built_cli_negative_preflight",
+    "exit_code": 1,
+    "firmware_dispatched": false,
+    "network_requested": false,
+    "original_ci_artifact": false,
+    "software_installed": false,
+    "status": "blocked"
+  },
+  "invariants": {
+    "draft_pr15_merged": false,
+    "main_changed": false,
+    "namespace_policy_changed": false,
+    "production_admission_changed": false,
+    "protected_evidence_accessed": false,
+    "runtime_pins_changed": false
+  },
+  "kind": "firmavex_linux_beta_acceptance_ledger",
+  "licensing": {
+    "component_audit_complete": false,
+    "public_redistribution_approved": false,
+    "python_dependency_wheelhouse_in_demo": false,
+    "runtime_binaries_bundled": false
+  },
+  "limitations": [
+    "Offscreen Qt does not establish interactive Linux/WSLg acceptance.",
+    "Selected wrappers and native ELF hashes do not prove execution binding, publisher authentication or dependency closure.",
+    "No atomic snapshot or hostile concurrent-parent replacement containment.",
+    "Existing product CI is not runtime, signing, namespace or public-release qualification."
+  ],
+  "original_demo_artifact": {
+    "artifact_id": 15708964969,
+    "current_normal_download": {
+      "exit_code": 1,
+      "result": "Forbidden",
+      "retained_bytes": 0
+    },
+    "escalated_retry": "requested_no_completed_result",
+    "expected_zip_bytes": 1536068,
+    "expected_zip_sha256": "b5163d59306027959a5c2da518012816427c79230b910bdf63afe9bd0cc3abc3",
+    "local_installation": "NOT_RUN",
+    "local_zip_verification": "BLOCKED_no_local_bytes",
+    "rebuilt_package_substituted": false,
+    "revision": "b0822ee7f187bfa90547bfcd10516cf971fcd303",
+    "run_id": 47089937793
+  },
+  "post_regression_process_snapshot": {
+    "backend_processes_observed": [],
+    "evidence_class": "post_regression_host_process_name_snapshot",
+    "limits": "Name/state snapshot, not complete process ownership or hostile containment. Other zombies observed; attribution not established; no forced cleanup.",
+    "other_zombie_process_counts": {
+      "git": 205,
+      "gpg-agent": 1,
+      "python": 3
+    }
+  },
+  "python_environment_dependency_check": {
+    "exit_code": 0,
+    "result": "No broken requirements found.",
+    "scope": "Existing reviewed Python environment; not a fresh dependency environment or clean OS.",
+    "versions": {
+      "PySide6": "6.11.1",
+      "pip": "26.2.1",
+      "pyelftools": "0.33",
+      "pytest": "9.1.1",
+      "pytest-qt": "4.5.0",
+      "python": "3.12.14",
+      "setuptools": "84.0.0",
+      "shiboken6": "6.11.1",
+      "wheel": "0.48.0"
+    }
+  },
+  "recovery": {
+    "no_surviving_owned_guest_test_process_observed": true,
+    "original_failed_download_preserved": true,
+    "prior_test_log_present": false,
+    "prior_test_success_established": false,
+    "scope": "Process-name snapshot; not a hostile-process containment guarantee."
+  },
+  "reporting_date_client": "2026-12-04",
+  "reporting_timezone": "Asia/Karachi",
+  "schema_version": 1,
+  "source_built_installed_cli": {
+    "all_original_and_copied_bytes_unchanged": true,
+    "application_package_source": "Local tests/product/test_packaging.py distributions fixture; not downloaded GitHub ZIP.",
+    "completed_cases": 6,
+    "evidence_class": "local_source_built_wheel_installed_cli_real_trusted_tools",
+    "expected_actual_cases": [
+      {
+        "actual": "configured_failure_observed",
+        "expected": "configured_failure_observed",
+        "id": "arm-positive",
+        "measurement_mode": "real_firmware"
+      },
+      {
+        "actual": "configured_failure_not_observed",
+        "expected": "configured_failure_not_observed",
+        "id": "arm-negative",
+        "measurement_mode": "real_firmware"
+      },
+      {
+        "actual": "triggered",
+        "expected": "triggered",
+        "id": "rv32-positive",
+        "measurement_mode": "real_firmware"
+      },
+      {
+        "actual": "passed",
+        "expected": "passed",
+        "id": "rv32-negative",
+        "measurement_mode": "real_firmware"
+      },
+      {
+        "actual": "passed",
+        "expected": "passed",
+        "id": "hdl-pass",
+        "measurement_mode": "real_simulation"
+      },
+      {
+        "actual": "invalid_output",
+        "expected": "invalid_output",
+        "id": "hdl-invalid",
+        "measurement_mode": "real_simulation"
+      }
+    ],
+    "independent_benchmark_replication": "NOT_RUN",
+    "initial_verification": {
+      "atomic": false,
+      "completed_cases": 6,
+      "files_checked": 117,
+      "firmware_dispatched": false,
+      "kind": "firmavex_offline_demo_verification",
+      "schema_version": 1,
+      "scope": "Saved bytes and declared receipt consistency; not execution authenticity or qualification.",
+      "status": "verified"
+    },
+    "installed_application_payload_files_equal_to_wheel": 120,
+    "interactive_acceptance": "NOT_RUN",
+    "inventory_sha256": "06d7d5728f7ccf41329593adb334ef9392066495faa28b2fcd8951c0fc2a1407",
+    "original_ci_artifact_verified_locally": false,
+    "read_only_copy_verification": {
+      "atomic": false,
+      "completed_cases": 6,
+      "files_checked": 117,
+      "firmware_dispatched": false,
+      "kind": "firmavex_offline_demo_verification",
+      "schema_version": 1,
+      "scope": "Saved bytes and declared receipt consistency; not execution authenticity or qualification.",
+      "status": "verified"
+    },
+    "scope": "Saved record consistency and actual test assertions; no publisher trust or execution attestation.",
+    "test": "tests/product/test_offline_demo_integration.py::test_actual_installed_wheel_demo_outside_checkout",
+    "wheel_file_retention": "Hash and installed-byte comparison recorded at verification time; original temporary wheel path later absent, not reconstructed. Read-only demo archive copy retained separately.",
+    "wheel_sha256": "97385c5cc8091f1cb041c74d781388bb006a5fe57d810e7cb550376e363ef9af",
+    "wheel_size_bytes": 353556
+  },
+  "source_built_installed_gui": {
+    "application_modules_observed_in_installed_target": 51,
+    "evidence_class": "source_built_installed_wheel_offscreen_automation",
+    "interactive_acceptance": "NOT_RUN",
+    "nested_junit": {
+      "errors": 0,
+      "failed": 0,
+      "passed": 7,
+      "skipped": 0,
+      "summed_case_seconds": 26.823
+    },
+    "original_ci_artifact_verified_locally": false,
+    "test": "tests/product/test_installed_desktop.py::test_actual_installed_desktop_reuses_real_workflows_outside_checkout",
+    "worker_binding_scope": "inherited installed-only application PYTHONPATH; not library attestation"
+  },
+  "source_preflight": {
+    "exit_code": 0,
+    "firmware_dispatched": false,
+    "network_requested": false,
+    "profile_readiness": {
+      "cortex-m3-mps2": true,
+      "riscv32-virt": true,
+      "verilog-icarus": true
+    },
+    "scope": "Trusted host tool capability probes; not runtime qualification or publisher authentication.",
+    "software_installed": false,
+    "status": "ready"
+  },
+  "static_tool_file_capture": {
+    "consistency": {
+      "atomic": false,
+      "status": "stable_observed"
+    },
+    "kind": "firmavex_replication_static_tool_inventory",
+    "schema_version": 1,
+    "scope": "Static file/header identities only; no versions, publisher authentication or dependency closure.",
+    "state": "incomplete",
+    "tools": {
+      "gdb_arm": {
+        "dependency_closure": "not_established",
+        "native_binary": {
+          "format": {
+            "byte_order": "little",
+            "class_bits": 64,
+            "kind": "elf_header",
+            "machine": 62
+          },
+          "sha256": "ab0fd7ce65808cd681877f7fd8ab3a1039b4119ba52dd87e0052da3c63fbe7cf",
+          "size_bytes": 38864016
+        },
+        "package_receipt": null,
+        "publisher_authentication": "not_assessed",
+        "selected": {
+          "format": {
+            "kind": "script"
+          },
+          "sha256": "6c36032254728a1883f297e69d8838df8a8a9524231e5c9bffcffb3b2d2421ba",
+          "size_bytes": 295
+        },
+        "selected_binary_binding": "operator_declared",
+        "state": "incomplete",
+        "version": "not_observed"
+      },
+      "gdb_rv32": {
+        "dependency_closure": "not_established",
+        "native_binary": {
+          "format": {
+            "byte_order": "little",
+            "class_bits": 64,
+            "kind": "elf_header",
+            "machine": 62
+          },
+          "sha256": "ab0fd7ce65808cd681877f7fd8ab3a1039b4119ba52dd87e0052da3c63fbe7cf",
+          "size_bytes": 38864016
+        },
+        "package_receipt": null,
+        "publisher_authentication": "not_assessed",
+        "selected": {
+          "format": {
+            "kind": "script"
+          },
+          "sha256": "6c36032254728a1883f297e69d8838df8a8a9524231e5c9bffcffb3b2d2421ba",
+          "size_bytes": 295
+        },
+        "selected_binary_binding": "operator_declared",
+        "state": "incomplete",
+        "version": "not_observed"
+      },
+      "iverilog": {
+        "dependency_closure": "not_established",
+        "native_binary": {
+          "format": {
+            "byte_order": "little",
+            "class_bits": 64,
+            "kind": "elf_header",
+            "machine": 62
+          },
+          "sha256": "99633b21371b5fc6ddc3156c9402c10e2915a94feb99ddc5eb01ba8f02758462",
+          "size_bytes": 59848
+        },
+        "package_receipt": null,
+        "publisher_authentication": "not_assessed",
+        "selected": {
+          "format": {
+            "kind": "script"
+          },
+          "sha256": "eaf8010bad80aa7ba956cfa9306efc890f9d6e6a44f22b9c2e242bdb414fe140",
+          "size_bytes": 250
+        },
+        "selected_binary_binding": "operator_declared",
+        "state": "incomplete",
+        "version": "not_observed"
+      },
+      "qemu_arm": {
+        "dependency_closure": "not_established",
+        "native_binary": {
+          "format": {
+            "byte_order": "little",
+            "class_bits": 64,
+            "kind": "elf_header",
+            "machine": 62
+          },
+          "sha256": "0dfd6c04c472cf2e6478092caf090a963a6e9ae354ffe39cfc309966430c093e",
+          "size_bytes": 31300320
+        },
+        "package_receipt": null,
+        "publisher_authentication": "not_assessed",
+        "selected": {
+          "format": {
+            "kind": "script"
+          },
+          "sha256": "406eed68b7daebd20b08059568a80a1d29f485510d794642a61b8efecd13d6c2",
+          "size_bytes": 243
+        },
+        "selected_binary_binding": "operator_declared",
+        "state": "incomplete",
+        "version": "not_observed"
+      },
+      "qemu_rv32": {
+        "dependency_closure": "not_established",
+        "native_binary": {
+          "format": {
+            "byte_order": "little",
+            "class_bits": 64,
+            "kind": "elf_header",
+            "machine": 62
+          },
+          "sha256": "9f4d87b836f8198661e7053987bb9eb4651209858869929584f82bb2ec624406",
+          "size_bytes": 18044008
+        },
+        "package_receipt": null,
+        "publisher_authentication": "not_assessed",
+        "selected": {
+          "format": {
+            "kind": "script"
+          },
+          "sha256": "13c62ae301be6805b7ab2b9378da33681bebabd93a2375876898f2c99cf92b6e",
+          "size_bytes": 247
+        },
+        "selected_binary_binding": "operator_declared",
+        "state": "incomplete",
+        "version": "not_observed"
+      },
+      "vvp": {
+        "dependency_closure": "not_established",
+        "native_binary": {
+          "format": {
+            "byte_order": "little",
+            "class_bits": 64,
+            "kind": "elf_header",
+            "machine": 62
+          },
+          "sha256": "dc287630d71c187dcf258a9d3c7d4aa77d2c3c2c4c7515debe91d000ea40c1df",
+          "size_bytes": 1428000
+        },
+        "package_receipt": null,
+        "publisher_authentication": "not_assessed",
+        "selected": {
+          "format": {
+            "kind": "script"
+          },
+          "sha256": "efcf97b9e7f249d369daf3d24687b8f0cf0d21bd6ee7542a13b9c6c3c1c064f9",
+          "size_bytes": 181
+        },
+        "selected_binary_binding": "operator_declared",
+        "state": "incomplete",
+        "version": "not_observed"
+      }
+    }
+  }
+}

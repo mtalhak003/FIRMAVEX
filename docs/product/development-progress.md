@@ -2480,3 +2480,81 @@ independence. Review IDs/documents are supplied claims; wrappers are not their
 underlying binaries. Frozen research, protected/original evidence, runtime pins,
 admission, signing, namespace policy, main and PR #15 are unchanged. The MEDIUM
 concurrent-parent-replacement limitation and native qualification gaps remain.
+
+## 2026-12-04 — Batch 55: installed Linux desktop acceptance coverage
+
+**Recovery and baseline:** `pwd` succeeded in the restored existing worktree.
+Local detached HEAD and remote development matched
+`b0822ee7f187bfa90547bfcd10516cf971fcd303`; the permitted initial scope was clean.
+The original artifact folder preserved its zero-byte ZIP/Forbidden report. The
+previous attempted test log was absent, no prior completion was inferred, and no
+owned guest/test process was observed in the initial process-name snapshot. No
+reset, recreation, cleanup or branch switch was performed. See the
+[Batch 55 guide](batch55-linux-beta-acceptance.md),
+[ledger](batch55-acceptance-ledger.json) and
+[Issue #18](https://github.com/mtalhak003/FIRMAVEX/issues/18).
+
+**Separate artifact evidence:** authenticated metadata identifies original demo
+artifact 15708964969/run 47089937793 at the baseline, 1,536,068 bytes, SHA-256
+`b5163d59306027959a5c2da518012816427c79230b910bdf63afe9bd0cc3abc3`.
+The user reported exact ZIP/CRC/three-payload verification in another environment.
+Both the recovered and fresh normal local downloads returned Forbidden/zero
+bytes. Escalation was requested but has no completed result at this record.
+No original artifact was locally installed, and no rebuilt wheel is substituted
+as that artifact. Its local verification/installation gate remains blocked.
+
+**Useful implementation and actual evidence:** added an installed-wheel GUI
+regression outside the checkout, reusing seven maintained real-tool cases rather
+than copying their assertions into a new implementation. Fresh source-built
+package installation uses no-index/no-deps; 51 loaded application modules are
+checked in the installed target, including the canonical research API. Explicit
+offscreen Qt covers ARM positive/negative observations, RV32/HDL, saved results,
+reproduction, exports, tamper refusal and cancellation. This is not interactive
+acceptance or a clean consumer OS. Current documentation now routes installation
+readers to the three-backend guide; the historical no-GUI Batch 1 page is preserved.
+
+The installed source-built CLI ran all six expected cases. A strict verifier
+accepted its 117 inventoried files and a read-only copy with subprocess creation
+disabled; original/copied bytes were unchanged. Its original temporary wheel
+was hashed/compared while present, but the path was later absent and was not
+reconstructed; the raw demo copy and verification record remain outside Git.
+Actual installed-CLI missing-tool preflight returned exit 1/all profiles blocked,
+without guest execution. Required tool preflight passed; existing Python
+dependency checking found no broken requirements. Native ELF/static wrapper
+hashes were captured, but missing receipts keep provenance incomplete.
+
+**Review repairs and unsuccessful attempts:** new test-draft cleanup initially
+could signal an already reaped group, or replace `KeyboardInterrupt` with an
+ordinary ownership-poll error. A synthetic reproducer demonstrated the latter;
+both are now covered by test-only guards and negative tests. Missing required
+GUI dependencies fail rather than skip. Independent review also demonstrated
+that pip no-index can retain configured remote find-links; the guide resets that
+configuration and a parse-only synthetic check confirmed the mitigation without
+network access or installation. No existing application defect was established.
+
+**Actual validation:** recovered focused selection **111 passed, 84.10 s**;
+final new test module **11 passed, 29.10 s**; its nested GUI cases **7 passed**,
+zero failures/errors/skips, 26.823 s summed case time. Counts overlap. Complete
+`python -B -m pytest -q -ra -p no:cacheprovider` with offscreen Qt and both
+required-tool flags: **5,343 passed, 22 skipped, zero failures/errors/deselections,
+exit 0, 424.83 s**. Native/candidate and unavailable UID-map skips remain explicit.
+Final packaging/static and new exact-revision CI are tracked separately in
+Issue #18, not inferred from the green Batch 54 baseline.
+
+After the documentation/source-manifest update, packaging and CI-input checks
+passed **17, 5.78 s**, zero failures/errors/skips/deselections. AST, Bash procedure,
+202 local documentation links/anchors, ledger classifications, preservation of
+the historical installation page and whitespace checks passed. Actionlint was
+unavailable and NOT RUN. Existing-environment dependency checking exited 0; an
+initial cache warning was avoided with no-cache mode without changing permissions.
+
+**Decision and limits:** **NO-GO for Linux desktop beta acceptance**. There is no
+interactive display/WSLg session, no local original-artifact installation and no
+clean-OS/standalone-installer acceptance. The dependency/source redistribution
+audit is incomplete. After regressions no backend tool process was observed;
+other container zombie processes were observed with unestablished attribution,
+so no host-wide cleanup qualification is claimed. Independent Batch 53 replication
+remains NOT RUN: a recreated Cloud container is not independently reviewed host
+evidence. Main, PR #15, frozen research/original evidence, runtime pins, admission,
+signing and namespace policy remain unchanged. The MEDIUM concurrent-parent-
+replacement limitation remains unresolved; no CI dispatch or release occurs.

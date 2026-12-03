@@ -41,6 +41,7 @@ passing test is evidence only for its stated revision and scope.
 | Reproduce a fixed trusted ARM/RV32/HDL timing sample | [Batch 53 protocol, evidence and results](product/batch53-benchmarking.md): three six-case rounds, raw receipts and monotonic command/lifecycle timings, strict version attribution and partial-run rejection; no hardware, runtime or sandbox qualification. |
 | Review the Windows benchmark CI repair | [Batch 53.1 failure chain and portability checks](product/batch53-1-windows-regression.md): fresh link metadata, read-only native paths and preserved LF evidence; original native failures and new exact-revision CI remain distinct. |
 | Prepare a frozen-source independent replication | [Batch 54 readiness guide](product/batch54-replication-readiness.md), [evidence ledger](product/batch54-evidence-ledger.json), and [preliminary research draft](product/batch54-methods-results-draft.md): no second host established; strict source/provenance/comparison gates and a readiness-only package. |
+| Install and assess the current trusted Linux product | [Batch 55 installation and acceptance guide](product/batch55-linux-beta-acceptance.md): existing external dependencies, separate package/CLI/offscreen/interactive gates and a conservative NO-GO until required acceptance evidence is complete. |
 
 The latest original Batch 27 ZIP pass is **user-reported**, not independently
 verified in this environment: 19 receipts, 97 JUnit passed, 10 skipped and zero
@@ -51,7 +52,7 @@ earlier artifact-access limitations. The primary history retains both scopes.
 
 | Area | Implemented boundary and references |
 |---|---|
-| Installation and first launch | [Installation](product/install.md), [desktop usage](product/desktop.md), [beta setup](product/beta-setup.md). Unsigned/unnotarized development candidates are not public-release approval. |
+| Installation and first launch | [Current trusted Linux installation](product/batch55-linux-beta-acceptance.md#current-offline-installation-route), [desktop usage](product/desktop.md), [beta setup](product/beta-setup.md). The [Batch 1 installation page](product/install.md) is a historical no-GUI record. Unsigned/unnotarized development candidates are not public-release approval. |
 | Desktop and supervised services | `firmavex/desktop/` and `firmavex/product/`; [Batch 1 contract](product/batch1.md), [local worker interface](product/local-worker-interface.md), [ADR 0001](decisions/0001-supervised-local-execution.md) |
 | Desktop project and export usability | [Batch 29 workflows and actual validation](product/batch29-desktop-workflows.md): fresh forms, selected-ELF checks, shortcut recovery, persistent states and confirmed exports; native Windows validation remains outstanding. |
 | ARM, RV32 and HDL execution | `firmavex/backends/`; [bounded profiles](product/universal-backends.md), [unified GUI](product/unified-desktop.md), [custom projects](product/batch17-custom-workflow.md), [ADR 0002](decisions/0002-capability-aware-backends.md) |

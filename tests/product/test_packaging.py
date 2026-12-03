@@ -94,6 +94,7 @@ def test_sdist_contains_build_inputs_and_product_tests(distributions):
     assert ".gitattributes" in names
     assert "docs/product/install.md" in names
     assert "docs/product/batch54-evidence-ledger.json" in names
+    assert "docs/product/batch55-acceptance-ledger.json" in names
     assert "docs/security/execution-threat-model.md" in names
     assert "tools/isolation_feasibility.py" in names
     assert "packaging/dependency-review.json" in names
