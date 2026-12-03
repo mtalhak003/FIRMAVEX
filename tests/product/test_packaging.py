@@ -33,7 +33,7 @@ def distributions(tmp_path_factory):
     working = tmp_path_factory.mktemp("package outside checkout")
     source = working / "source"
     source.mkdir()
-    for name in ("pyproject.toml", "MANIFEST.in", "README.md", "LICENSE"):
+    for name in ("pyproject.toml", "MANIFEST.in", "README.md", "LICENSE", ".gitattributes"):
         shutil.copy2(REPOSITORY / name, source / name)
     for name in ("firmavex", "src", "firmware", "docs", "tests", "tools", "packaging"):
         shutil.copytree(
@@ -90,6 +90,7 @@ def test_sdist_contains_build_inputs_and_product_tests(distributions):
     with tarfile.open(source) as archive:
         names = {"/".join(Path(name).parts[1:]) for name in archive.getnames()}
     assert "pyproject.toml" in names
+    assert ".gitattributes" in names
     assert "docs/product/install.md" in names
     assert "docs/security/execution-threat-model.md" in names
     assert "tools/isolation_feasibility.py" in names

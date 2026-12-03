@@ -12,7 +12,8 @@ import hashlib
 from importlib.resources import files
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+import re
 import stat
 import sys
 import threading
@@ -73,6 +74,38 @@ def _root(value, *, exists):
     if path == code or code in path.parents:
         raise ValueError('Keep demo outputs outside the application source/package directory')
     return checked_path(path, directory=True, exists=exists)
+
+
+def _windows_archive_spelling(raw):
+    """Validate native read-only archive spelling without filesystem access."""
+    if (type(raw) is not str or not 1 <= len(raw) <= 4096
+            or any(ord(c) < 32 or ord(c) == 127 for c in raw)):
+        raise ValueError('Use an ordinary absolute Windows archive path')
+    path = PureWindowsPath(raw)
+    if (not path.is_absolute() or re.fullmatch(r'[A-Za-z]:', path.drive) is None
+            or re.match(r'^[A-Za-z]:[\\/]', raw) is None or raw.count(':') != 1):
+        raise ValueError('Use an ordinary absolute Windows archive path')
+    parts = [part for part in re.split(r'[\\/]+', raw[3:]) if part]
+    normalized = [part.casefold() for part in parts if part != '.']
+    if any(a == 'evidence' and b == 'windows-sandbox'
+           for a, b in zip(normalized, normalized[1:])):
+        raise ValueError('Protected evidence is not a demo location')
+    devices = {'con', 'prn', 'aux', 'nul', 'conin$', 'conout$',
+               *(f'com{i}' for i in '123456789¹²³'), *(f'lpt{i}' for i in '123456789¹²³')}
+    if any(part in {'.', '..'} or part.endswith((' ', '.')) or '~' in part
+           or any(c in part for c in '<>:"|?*')
+           or part.split('.', 1)[0].rstrip(' ').casefold() in devices for part in parts):
+        raise ValueError('Unsafe Windows archive path')
+    return path.as_posix()
+
+
+def _read_root(value):
+    """Accept native archive paths for readers without admitting execution."""
+    if not isinstance(value, (str, Path)):
+        raise ValueError('Demo location must be an ordinary path')
+    if os.name == 'nt':
+        value = _windows_archive_spelling(str(value))
+    return _root(value, exists=True)
 
 
 def _write(path, value):
@@ -394,7 +427,7 @@ def verify(output, *, cancel_event=None):
 
 
 def _verify(output, *, cancel_event=None, sealing=False):
-    root = _root(output, exists=True)
+    root = _read_root(output)
     cancel = cancel_event if cancel_event is not None else threading.Event()
     check_cancel(cancel)
     inventory_path = checked_path(root / 'inventory.json')

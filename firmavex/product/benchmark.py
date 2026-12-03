@@ -43,6 +43,9 @@ def _relative_name(name):
     parts = name.split('/')
     if len(parts) > 32:
         raise ValueError('Benchmark path exceeds component limit')
+    folded = [part.casefold() for part in parts]
+    if any(a == 'evidence' and b == 'windows-sandbox' for a, b in zip(folded, folded[1:])):
+        raise ValueError('Protected evidence is not a benchmark archive entry')
     for part in parts:
         artifact_name(part)
     return name
@@ -186,7 +189,10 @@ def _scan(root, cancel=None, *, sealing=False):
                     raise ValueError('Benchmark is incomplete or failed')
                 if entry.name not in _ROOT_FILES | {'rounds'}:
                     raise ValueError('Unexpected benchmark root entry')
-            kind = entry.stat(follow_symlinks=False)
+            # Windows DirEntry.stat() reports st_nlink=0. Re-query the actual
+            # path without following links; never interpret the cached zero as
+            # an authoritative hard-link count or relax the single-link rule.
+            kind = p.lstat()
             if folder == root / 'rounds' and (entry.name not in {'round-001', 'round-002', 'round-003'} or not stat.S_ISDIR(kind.st_mode)):
                 raise ValueError('Unexpected benchmark repetition entry')
             if stat.S_ISDIR(kind.st_mode):
@@ -323,7 +329,7 @@ def verify(output, *, cancel_event=None):
 
 
 def _verify(output, *, cancel_event=None, sealing=False):
-    root = demo._root(output, exists=True)
+    root = demo._read_root(output)
     check_cancel(cancel_event)
     inventory_path = checked_path(root / 'inventory.json')
     before = path_state(inventory_path)

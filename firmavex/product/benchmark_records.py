@@ -117,7 +117,7 @@ def _tools(ready, sample, observed):
 
 def collect_cases(roundroot, *, cancel_event=None):
     """Read only a genuine sealed demo; never dispatch tools or archived paths."""
-    root = demo._root(roundroot, exists=True)
+    root = demo._read_root(roundroot)
     inventory = checked_path(root / 'inventory.json')
     original = read_bytes(inventory, demo.MAX_METADATA, cancel_event=cancel_event)
     original_state = path_state(inventory)

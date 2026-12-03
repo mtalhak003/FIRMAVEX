@@ -54,6 +54,7 @@ jobs:
           tests/product/test_release.py
           tests/product/test_release_bundle.py tests/product/test_frozen_inventory.py tests/product/test_build_inputs.py tests/product/test_payload_inventory.py tests/product/test_component_inventory.py tests/product/test_artifact_signature.py tests/product/test_release_attestation.py tests/product/test_versioned_install_ci.py tests/product/test_aggregate_isolation_probe.py tests/product/test_namespace_diagnostics.py
           tests/product/test_benchmarking.py tests/product/test_benchmark_records.py tests/product/test_demo_timing.py
+          tests/product/test_benchmark_scan.py tests/product/test_benchmark_checkout.py tests/product/test_demo_archive_paths.py
           tests/product/test_windows_runtime_inventory.py
           tests/product/test_artifact_member_integrity.py
           tests/product/test_config.py
@@ -214,7 +215,7 @@ jobs:
           if source.exists() or source.is_symlink():
               raise RuntimeError("Choose a fresh package source directory")
           source.mkdir(mode=0o700)
-          for name in ("pyproject.toml", "MANIFEST.in", "README.md", "LICENSE"):
+          for name in ("pyproject.toml", "MANIFEST.in", "README.md", "LICENSE", ".gitattributes"):
               if (repository / name).is_symlink():
                   raise RuntimeError("Linked package inputs are unsupported")
               shutil.copy2(repository / name, source / name)

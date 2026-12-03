@@ -121,7 +121,7 @@ def test_offline_demo_ci_artifact_is_a_bounded_offline_source_package():
     assert 'test ! -L "$demo_dist"' in package
     assert '"firmavex-offline-demo-source"' in package
     assert 'if source.exists() or source.is_symlink():' in package
-    assert 'for name in ("pyproject.toml", "MANIFEST.in", "README.md", "LICENSE"):' in package
+    assert 'for name in ("pyproject.toml", "MANIFEST.in", "README.md", "LICENSE", ".gitattributes"):' in package
     assert 'for name in ("firmavex", "src", "firmware", "docs", "tests", "tools", "packaging"):' in package
     assert 'symlinks=True' in package
     assert 'if (repository / name).is_symlink():' in package
@@ -142,6 +142,8 @@ def test_offline_demo_ci_artifact_is_a_bounded_offline_source_package():
 def test_trusted_benchmark_ci_keeps_real_admission_and_exact_artifact_scope():
     unit = _product_job('product-unit')
     for module in ('test_benchmarking.py', 'test_benchmark_records.py', 'test_demo_timing.py'):
+        assert 'tests/product/' + module in unit
+    for module in ('test_benchmark_scan.py', 'test_benchmark_checkout.py', 'test_demo_archive_paths.py'):
         assert 'tests/product/' + module in unit
     job = _product_job('linux-real-firmware')
     section = job.split('      - name: Run the fixed trusted benchmark protocol\n', 1)[1].split(

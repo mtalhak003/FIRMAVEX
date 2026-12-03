@@ -314,6 +314,14 @@ reconstructed evidence. The full archive's status was verified separately above.
 
 ## Independent CI artifacts and remaining qualification
 
+The original final tip later produced product run
+[46950058111](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46950058111):
+five jobs passed, both Windows jobs failed. See the
+[Batch 53.1 repair](batch53-1-windows-regression.md) for original failure
+annotations, checkout/metadata/path causes and exact-revision validation. Its
+fixes preserve this sample's original bytes and values. Earlier bounded zero-run
+visibility did not establish a trigger defect. New CI is reported in Issue #16.
+
 The real-Ubuntu product job runs the same fixed protocol and read-only verifier,
 then uploads only its fresh dedicated directory as
 `firmavex-trusted-benchmark-<commit>`. Failed/partial outputs can be uploaded for

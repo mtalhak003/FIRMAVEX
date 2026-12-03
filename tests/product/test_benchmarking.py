@@ -34,8 +34,9 @@ def test_plan_cli_is_deterministic_and_starts_nothing(monkeypatch, capsys):
     assert json.loads(first)['repetitions'] == 3
 
 
-def test_non_linux_run_never_accesses_output_or_tools(monkeypatch):
-    monkeypatch.setattr(bench.sys, 'platform', 'darwin')
+@pytest.mark.parametrize('platform', ['darwin', 'win32'], ids=['macos', 'windows'])
+def test_non_linux_run_never_accesses_output_or_tools(monkeypatch, platform):
+    monkeypatch.setattr(bench.sys, 'platform', platform)
     monkeypatch.setattr(bench.demo, '_root', lambda *a, **k: pytest.fail('Unsupported run accessed paths'))
     with pytest.raises(ValueError, match='requires Linux'):
         bench.run('/synthetic/not-created')

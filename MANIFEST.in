@@ -1,4 +1,5 @@
 include LICENSE README.md pyproject.toml
+include .gitattributes
 recursive-include firmavex *.py *.c *.ld *.md
 recursive-include src/firmavex *.py
 recursive-include firmware/benchmarks/cortex_m *.c *.ld *.md manifest.json

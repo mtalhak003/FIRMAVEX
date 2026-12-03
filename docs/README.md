@@ -39,6 +39,7 @@ passing test is evidence only for its stated revision and scope.
 | Review bounded retries for real-tool CI dependency downloads | [Batch 51 Ubuntu dependency repair](product/batch51-ci-apt-retries.md): three-attempt exit-100 retries with backoff, preserved failures and mandatory ARM/RV32/HDL checks; qualification remains separate. |
 | Start a Linux ARM, RV32 or HDL desktop workflow | [Batch 52 onboarding and real GUI validation](product/batch52-linux-onboarding.md): method-aware review, visible workspace navigation, accurate pending results and reopen after cancellation; offscreen automation is separate from interactive/native acceptance. |
 | Reproduce a fixed trusted ARM/RV32/HDL timing sample | [Batch 53 protocol, evidence and results](product/batch53-benchmarking.md): three six-case rounds, raw receipts and monotonic command/lifecycle timings, strict version attribution and partial-run rejection; no hardware, runtime or sandbox qualification. |
+| Review the Windows benchmark CI repair | [Batch 53.1 failure chain and portability checks](product/batch53-1-windows-regression.md): fresh link metadata, read-only native paths and preserved LF evidence; original native failures and new exact-revision CI remain distinct. |
 
 The latest original Batch 27 ZIP pass is **user-reported**, not independently
 verified in this environment: 19 receipts, 97 JUnit passed, 10 skipped and zero

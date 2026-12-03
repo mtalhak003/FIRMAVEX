@@ -8,3 +8,8 @@ firmavex/backends/examples/*.S text eol=lf
 firmavex/backends/examples/*.ld text eol=lf
 firmavex/backends/examples/*.v text eol=lf
 firmavex/backends/examples/*.json text eol=lf
+
+# Published benchmark identities cover the original measured LF bytes.
+docs/product/benchmarks/batch53-linux-developer-host/*.json text eol=lf
+docs/product/benchmarks/batch53-linux-developer-host/*.jsonl text eol=lf
+docs/product/benchmarks/batch53-linux-developer-host/SHA256SUMS text eol=lf

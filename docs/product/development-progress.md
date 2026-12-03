@@ -2351,3 +2351,49 @@ or the other checkout was accessed. Main, frozen research, runtime pins, signing
 admission and isolation remain unchanged. Windows runtime/consumer qualification,
 Linux namespace security, macOS restrictions and the MEDIUM parent-replacement
 finding remain separate. No main merge or manual CI dispatch is performed.
+
+## 2026-12-03 — Batch 53.1: repair native Windows benchmark CI regressions
+
+**Evidence and objective:** clean local/remote development matched
+`0181dbeba79f210b19c3d8fb6c04dbc9e4493751`. Its later registered
+[original product run](https://github.com/mtalhak003/FIRMAVEX/actions/runs/46950058111)
+finished **5/7 successful jobs**: both Windows jobs failed, Ubuntu/macOS pairs and
+real Ubuntu passed. Original annotations independently confirm the same six cases
+on Python 3.11 job `143708457524` and 3.12 job `143708457000`. Supplied 3.11 totals
+were **6 failed, 1,482 passed, 17 skipped**; full-log/archive retrieval initially
+returned HTTP 403, so 3.12 totals are not inferred. Prior zero-run visibility was
+temporary, not an established dispatch defect. [Issue #16](https://github.com/mtalhak003/FIRMAVEX/issues/16)
+tracks the [repair and post-publication evidence](batch53-1-windows-regression.md).
+
+**Repairs:** fresh `Path.lstat()` replaces cached Windows entry link metadata
+while retaining real single-link rejection. A separate read-only native path
+adapter preserves execution restrictions and cancellation identity. The exact
+protocol checksum mismatch reproduced from LF-to-CRLF checkout. Narrow attributes
+protect all four records and checksum file; none of their bytes/empirical values
+changed. Source staging retains those attributes. New metadata, raw-byte,
+protected-name, alias, limit and cancellation regressions join the six-job
+platform selection. Review also closed an inherited nested protected-name gap
+using pure lexical tests, without creating or reading protected paths.
+
+**Actual local checks and failures:** first focused **263 passed, 5.99 s**. A
+stale four-file staging assertion caused the initial complete result: **1 failed,
+3,803 passed, 22 skipped, 234.59 s**. The exact expected five-file list retains all
+safety assertions. Final focused **266 passed, 6.19 s**; complete
+product/backend/desktop **3,807 passed, 22 skipped, 232.31 s**, zero
+failures/errors/deselections. Counts overlap. Linux ARM/RV32/HDL regression
+fixtures ran; frozen measurements/campaigns were not rerun. Native, candidate
+and UID-map namespace skips remain explicit. New native Windows CI is a separate
+publication check reported in Issue #16; Linux syntax fixtures do not attest it.
+
+**Boundaries:** structural comparison confirms unchanged execution
+run/preflight/settings/protocol; five frozen files match baseline blobs.
+Admission, pins, signing, isolation, research, main and PR #15 are untouched.
+Full cross-host archive qualification, Windows runtime/consumer acceptance and
+the MEDIUM concurrent-parent-replacement limitation remain open.
+
+After the environment reconnect, drafts remained intact; temporary logs did not.
+The completed full-suite counts above remain directly observed tool results.
+Recovered portable checks passed **266, 6.05 s**, zero failures/errors/skips;
+source/protocol/byte invariants, syntax, 187 local Markdown targets and whitespace
+passed. A proxy-blocked optional external documentation lookup was not retried
+after its permission request was aborted; no external-content check is invented.
