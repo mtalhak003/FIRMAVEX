@@ -6,6 +6,7 @@ import shutil
 import subprocess
 
 from tools import windows_preflight_validation as validation
+from firmavex.product import benchmark
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,9 +23,15 @@ EXPECTED = {
 def test_crlf_checkout_preserves_frozen_benchmark_bytes_and_checksums(tmp_path):
     repository = tmp_path / 'isolated Git fixture with spaces'
     repository.mkdir()
-    selected = '/usr/bin/git' if Path('/usr/bin/git').is_file() else shutil.which('git')
-    assert selected is not None, 'Existing trusted Git is required for this checkout regression'
-    executable = validation._validated_git(repository, str(Path(selected).absolute()))
+    if os.name == 'nt':
+        selected = shutil.which('git')
+        assert selected is not None, 'Existing trusted Git is required for this checkout regression'
+        executable = validation._validated_git(repository, str(Path(selected).absolute()))
+    else:
+        # Administrator-trusted POSIX host utilities can have hard-linked
+        # aliases. Reuse their existing policy, not the workload-file policy.
+        # This never changes checked_path's single-link artifact requirement.
+        executable = Path(benchmark._git_executable())
     assert executable.is_absolute()
     environment = validation._git_environment()
     empty_template = tmp_path / 'empty Git template'

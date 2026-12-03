@@ -2397,3 +2397,17 @@ Recovered portable checks passed **266, 6.05 s**, zero failures/errors/skips;
 source/protocol/byte invariants, syntax, 187 local Markdown targets and whitespace
 passed. A proxy-blocked optional external documentation lookup was not retried
 after its permission request was aborted; no external-content check is invented.
+
+**Native publication feedback:** first repair
+[`d8362f106a793578a8cb406836cb29aea9748ef5`](https://github.com/mtalhak003/FIRMAVEX/commit/d8362f106a793578a8cb406836cb29aea9748ef5)
+normally pushed and triggered [47077513810](https://github.com/mtalhak003/FIRMAVEX/actions/runs/47077513810).
+Both native Windows jobs and both Ubuntu matrix jobs completed successfully.
+Both macOS jobs failed the new isolated Git fixture, which incorrectly applied
+a single-link workload policy to the operating system's Git executable. The
+trace records the policy rejection, not an exact native link count. The fixture
+now reuses the existing POSIX host-Git policy and retains the strict Windows
+Git.exe validator. No shared validator, execution function or skipped check
+changed. The actual checkout, byte/control assertions and process controls remain.
+Final local affected checks: **266 passed, 5.78 s**, zero failures/errors/skips.
+The earlier full implementation run remains separately attributed; this
+test-only follow-up requires its own seven-job CI evidence in Issue #16.

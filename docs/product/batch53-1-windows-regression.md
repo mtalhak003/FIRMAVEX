@@ -115,6 +115,28 @@ must use this repair's exact SHA, never Batch 52 or the failing original run.
 
 ## Publication and limits
 
+The first repair commit
+[`d8362f106a793578a8cb406836cb29aea9748ef5`](https://github.com/mtalhak003/FIRMAVEX/commit/d8362f106a793578a8cb406836cb29aea9748ef5)
+triggered [run 47077513810](https://github.com/mtalhak003/FIRMAVEX/actions/runs/47077513810).
+Both Windows jobs completed successfully, including later packaging and desktop
+steps, as did both Ubuntu matrix jobs. Both macOS jobs exposed a new test-fixture
+mistake: the isolated checkout test passed `/usr/bin/git` through a workload-file
+validator and received `Expected a regular file`. Exact macOS link counts were
+not dumped, so no numeric link identity is invented. Real Ubuntu was still
+running when this observation was recorded; this was not a seven-job pass.
+
+The fixture now uses the existing POSIX host-Git validator on POSIX and retains
+the original explicit Windows Git.exe validator on Windows. The host validator
+requires an executable, regular, non-group/world-writable utility and validated
+resolved parents, and deliberately supports administrator-trusted hard-linked
+tool aliases. This is the existing host-utility contract, not a relaxation of
+workload/artifact validation. The checkout test still runs on every platform;
+its isolated environment, hooks/network restrictions, bounds, byte assertions
+and converting control remain. No production function changed in this follow-up.
+Final affected local selection: **266 passed, 5.78 s**, zero
+failures/errors/skips/deselections. The complete implementation run above
+preceded this test-only follow-up. Its exact new CI SHA must pass all seven jobs.
+
 The six platform jobs explicitly select the new metadata, checkout and read-only
 path regressions; real firmware integration stays on Ubuntu. Actual publication
 results will be linked in Issue #16 after observing the new run. This
