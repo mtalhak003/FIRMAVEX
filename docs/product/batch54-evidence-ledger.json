@@ -1,0 +1,299 @@
+{
+  "candidate_archive": null,
+  "cross_host_comparison": null,
+  "current_environment_static_capture": {
+    "host_observations": {
+      "affinity_cpus": 5,
+      "architecture": "x86_64",
+      "clock": {
+        "adjustable": false,
+        "implementation": "clock_gettime(CLOCK_MONOTONIC)",
+        "monotonic": true,
+        "resolution_seconds": 1e-09
+      },
+      "hypervisor_flag": true,
+      "logical_cpus": 5,
+      "physical_cpu_identity_verified": false,
+      "python_implementation": "CPython",
+      "python_version": "3.12.14",
+      "release": "6.18.64",
+      "reported_cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "system": "Linux",
+      "visible_cgroup_cpu_max": "400000 100000",
+      "visible_cgroup_memory_max": "34359738368"
+    },
+    "host_review": {
+      "attestation_recorded": false,
+      "candidate_host": null,
+      "evidence_identity": null,
+      "physical_independence_verified": false,
+      "reference_host": "batch53-debian-developer",
+      "review_reference": null,
+      "reviewer_id": null,
+      "scope": "Supplied out-of-band review claim; not machine-authenticated independence.",
+      "state": "missing"
+    },
+    "independent_host_verified": false,
+    "kind": "firmavex_replication_static_provenance",
+    "replication_executed": false,
+    "schema_version": 1,
+    "scope": "Current environment static identities; not a second host or observed tool execution.",
+    "tool_inventory": {
+      "consistency": {
+        "atomic": false,
+        "status": "stable_observed"
+      },
+      "kind": "firmavex_replication_static_tool_inventory",
+      "schema_version": 1,
+      "scope": "Static file/header identities only; no versions, publisher authentication or dependency closure.",
+      "state": "incomplete",
+      "tools": {
+        "gdb_arm": {
+          "dependency_closure": "not_established",
+          "native_binary": {
+            "format": {
+              "byte_order": "little",
+              "class_bits": 64,
+              "kind": "elf_header",
+              "machine": 62
+            },
+            "sha256": "ab0fd7ce65808cd681877f7fd8ab3a1039b4119ba52dd87e0052da3c63fbe7cf",
+            "size_bytes": 38864016
+          },
+          "package_receipt": null,
+          "publisher_authentication": "not_assessed",
+          "selected": {
+            "format": {
+              "kind": "script"
+            },
+            "sha256": "6c36032254728a1883f297e69d8838df8a8a9524231e5c9bffcffb3b2d2421ba",
+            "size_bytes": 295
+          },
+          "selected_binary_binding": "operator_declared",
+          "state": "incomplete",
+          "version": "not_observed"
+        },
+        "gdb_rv32": {
+          "dependency_closure": "not_established",
+          "native_binary": {
+            "format": {
+              "byte_order": "little",
+              "class_bits": 64,
+              "kind": "elf_header",
+              "machine": 62
+            },
+            "sha256": "ab0fd7ce65808cd681877f7fd8ab3a1039b4119ba52dd87e0052da3c63fbe7cf",
+            "size_bytes": 38864016
+          },
+          "package_receipt": null,
+          "publisher_authentication": "not_assessed",
+          "selected": {
+            "format": {
+              "kind": "script"
+            },
+            "sha256": "6c36032254728a1883f297e69d8838df8a8a9524231e5c9bffcffb3b2d2421ba",
+            "size_bytes": 295
+          },
+          "selected_binary_binding": "operator_declared",
+          "state": "incomplete",
+          "version": "not_observed"
+        },
+        "iverilog": {
+          "dependency_closure": "not_established",
+          "native_binary": {
+            "format": {
+              "byte_order": "little",
+              "class_bits": 64,
+              "kind": "elf_header",
+              "machine": 62
+            },
+            "sha256": "99633b21371b5fc6ddc3156c9402c10e2915a94feb99ddc5eb01ba8f02758462",
+            "size_bytes": 59848
+          },
+          "package_receipt": null,
+          "publisher_authentication": "not_assessed",
+          "selected": {
+            "format": {
+              "kind": "script"
+            },
+            "sha256": "eaf8010bad80aa7ba956cfa9306efc890f9d6e6a44f22b9c2e242bdb414fe140",
+            "size_bytes": 250
+          },
+          "selected_binary_binding": "operator_declared",
+          "state": "incomplete",
+          "version": "not_observed"
+        },
+        "qemu_arm": {
+          "dependency_closure": "not_established",
+          "native_binary": {
+            "format": {
+              "byte_order": "little",
+              "class_bits": 64,
+              "kind": "elf_header",
+              "machine": 62
+            },
+            "sha256": "0dfd6c04c472cf2e6478092caf090a963a6e9ae354ffe39cfc309966430c093e",
+            "size_bytes": 31300320
+          },
+          "package_receipt": null,
+          "publisher_authentication": "not_assessed",
+          "selected": {
+            "format": {
+              "kind": "script"
+            },
+            "sha256": "406eed68b7daebd20b08059568a80a1d29f485510d794642a61b8efecd13d6c2",
+            "size_bytes": 243
+          },
+          "selected_binary_binding": "operator_declared",
+          "state": "incomplete",
+          "version": "not_observed"
+        },
+        "qemu_rv32": {
+          "dependency_closure": "not_established",
+          "native_binary": {
+            "format": {
+              "byte_order": "little",
+              "class_bits": 64,
+              "kind": "elf_header",
+              "machine": 62
+            },
+            "sha256": "9f4d87b836f8198661e7053987bb9eb4651209858869929584f82bb2ec624406",
+            "size_bytes": 18044008
+          },
+          "package_receipt": null,
+          "publisher_authentication": "not_assessed",
+          "selected": {
+            "format": {
+              "kind": "script"
+            },
+            "sha256": "13c62ae301be6805b7ab2b9378da33681bebabd93a2375876898f2c99cf92b6e",
+            "size_bytes": 247
+          },
+          "selected_binary_binding": "operator_declared",
+          "state": "incomplete",
+          "version": "not_observed"
+        },
+        "vvp": {
+          "dependency_closure": "not_established",
+          "native_binary": {
+            "format": {
+              "byte_order": "little",
+              "class_bits": 64,
+              "kind": "elf_header",
+              "machine": 62
+            },
+            "sha256": "dc287630d71c187dcf258a9d3c7d4aa77d2c3c2c4c7515debe91d000ea40c1df",
+            "size_bytes": 1428000
+          },
+          "package_receipt": null,
+          "publisher_authentication": "not_assessed",
+          "selected": {
+            "format": {
+              "kind": "script"
+            },
+            "sha256": "efcf97b9e7f249d369daf3d24687b8f0cf0d21bd6ee7542a13b9c6c3c1c064f9",
+            "size_bytes": 181
+          },
+          "selected_binary_binding": "operator_declared",
+          "state": "incomplete",
+          "version": "not_observed"
+        }
+      }
+    }
+  },
+  "documentation_date": "2026-12-03",
+  "frozen_engine_revision": "ce78176b236a6cb68d2fa2992b4da86d7ada3dc6",
+  "independent_host": "not_established",
+  "independent_replication": "not_run",
+  "interpretation": [
+    "No candidate timing or zero-valued substitute was generated.",
+    "Static current-file identities do not retroactively attest original execution bindings.",
+    "The generic readiness bundle contains only the published excerpt, not the full original archive.",
+    "Review claims are supplied attestations; hashes do not authenticate physical-host independence.",
+    "No guest-only timing, significance, speedup, superiority, AI guidance or held-out validation claim."
+  ],
+  "kind": "firmavex_batch54_evidence_ledger",
+  "original_reference": {
+    "class": "original_single_host_observations",
+    "clock_accuracy_calibration": "not_performed",
+    "published_excerpt_complete": false,
+    "read_only_reverification": {
+      "all_copied_bytes_unchanged": true,
+      "copied_exact_file_count": 360,
+      "earlier_attempt": "Global Python lacked pyelftools; no archive mutation; corrected to existing product environment.",
+      "independent_replication": false,
+      "kind": "original_benchmark_readonly_reverification",
+      "new_executions": 0,
+      "source_zip_sha256": "27f1edb21858ec284b4263a58438f906e47b57ac70999d85ebb1c92e3940d8a6",
+      "verification": {
+        "atomic": false,
+        "completed_cases": 18,
+        "completed_rounds": 3,
+        "scope": "Saved record/hash consistency; not publisher or execution authenticity.",
+        "verification": "passed"
+      }
+    }
+  },
+  "publication_ci": {
+    "state": "pending_at_documentation",
+    "tracking": "https://github.com/mtalhak003/FIRMAVEX/issues/17"
+  },
+  "qualification": {
+    "complete_dependency_closure": "not_established",
+    "linux_namespace_isolation": "not_established",
+    "physical_hardware": "not_tested",
+    "publisher_authentication": "not_established",
+    "windows_runtime": "not_qualified_by_this_work"
+  },
+  "readiness_bundle": {
+    "independence": "not_established",
+    "kind": "firmavex_replication_readiness_bundle",
+    "replication_executed": false,
+    "schema_version": 1,
+    "state": "prepared_not_executed",
+    "zip_identity": {
+      "format": {
+        "kind": "other"
+      },
+      "sha256": "cb79a8d5a253f5109809ca0067a85ad02ab883c9bbe472f00d397ee07caf313f",
+      "size_bytes": 13914
+    },
+    "zip_timestamp_policy": "canonical ZIP epoch; not an event time"
+  },
+  "schema_version": 1,
+  "software_validation": {
+    "complete": {
+      "errors": 0,
+      "failed": 0,
+      "passed": 5332,
+      "seconds": 409.7,
+      "skipped": 22
+    },
+    "counts_overlap": true,
+    "focused": {
+      "errors": 0,
+      "failed": 0,
+      "passed": 399,
+      "seconds": 6.8,
+      "skipped": 0
+    },
+    "platform": "Linux x86_64; offscreen Qt; required real tools",
+    "regression_guest_runs_are_independent_replication": false
+  },
+  "source_gate_observation": {
+    "clean_scoped": false,
+    "consistency": {
+      "atomic": false,
+      "status": "stable_observed"
+    },
+    "expected_revision": "ce78176b236a6cb68d2fa2992b4da86d7ada3dc6",
+    "kind": "firmavex_frozen_source_check",
+    "observed_revision": "995fc8d7c3c03e1e58b8cf5b010ee92f77ba401b",
+    "schema_version": 1,
+    "scope": "Controlled checkout excluding evidence/**; no repository mutation or engine execution.",
+    "selected_source_identities_match": false,
+    "state": "blocked",
+    "status_sha256": "f4e87840f6d81048b988bcf7ed4b3f69bcca3fa23b809bcf2e037dac4b2cd578"
+  },
+  "status": "replication_readiness_only"
+}

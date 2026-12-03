@@ -32,6 +32,7 @@ firmavex = "firmavex.product.cli:main"
 firmavex-backend = "firmavex.backends.cli:main"
 firmavex-demo = "firmavex.product.offline_demo:main"
 firmavex-benchmark = "firmavex.product.benchmark:main"
+firmavex-replication = "firmavex.product.benchmark_replication:main"
 firmavex-desktop = "firmavex.desktop.app:main"
 
 [project.urls]

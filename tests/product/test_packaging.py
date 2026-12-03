@@ -81,6 +81,7 @@ def test_wheel_contains_product_and_single_legacy_namespace(distributions):
         entry_points, = [name for name in names if name.endswith('.dist-info/entry_points.txt')]
         assert 'firmavex-demo = firmavex.product.offline_demo:main' in archive.read(entry_points).decode('utf-8')
         assert 'firmavex-benchmark = firmavex.product.benchmark:main' in archive.read(entry_points).decode('utf-8')
+        assert 'firmavex-replication = firmavex.product.benchmark_replication:main' in archive.read(entry_points).decode('utf-8')
         sample = archive.read('firmavex/backends/examples/offline_invalid_verdict.v')
     assert hashlib.sha256(sample).hexdigest() == 'c614e0a34dd67f2ac021d715158664448140f41da15c2bde3ac72d5f3baf691d'
 
@@ -92,6 +93,7 @@ def test_sdist_contains_build_inputs_and_product_tests(distributions):
     assert "pyproject.toml" in names
     assert ".gitattributes" in names
     assert "docs/product/install.md" in names
+    assert "docs/product/batch54-evidence-ledger.json" in names
     assert "docs/security/execution-threat-model.md" in names
     assert "tools/isolation_feasibility.py" in names
     assert "packaging/dependency-review.json" in names
@@ -181,6 +183,9 @@ def test_installed_entry_point_supervises_worker_outside_checkout(distributions)
     assert all(command in benchmark_help.stdout for command in ('plan', 'run', 'verify'))
     benchmark_plan = json.loads(_run([str(benchmark_entry), 'plan'], cwd=working).stdout)
     assert benchmark_plan['id'] == 'trusted_cross_backend_v1' and benchmark_plan['repetitions'] == 3
+    replication_entry = scripts / ('firmavex-replication.exe' if os.name == 'nt' else 'firmavex-replication')
+    replication_help = _run([str(replication_entry), '--help'], cwd=working)
+    assert all(command in replication_help.stdout for command in ('prepare', 'source-check', 'provenance', 'assess'))
 
 
 def test_installed_offline_demo_resources_need_no_compiler_runtime_or_qt(distributions):

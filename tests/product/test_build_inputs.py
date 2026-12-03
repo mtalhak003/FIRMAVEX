@@ -145,6 +145,8 @@ def test_trusted_benchmark_ci_keeps_real_admission_and_exact_artifact_scope():
         assert 'tests/product/' + module in unit
     for module in ('test_benchmark_scan.py', 'test_benchmark_checkout.py', 'test_demo_archive_paths.py'):
         assert 'tests/product/' + module in unit
+    for module in ('test_benchmark_replication.py', 'test_replication_records.py', 'test_replication_provenance.py'):
+        assert 'tests/product/' + module in unit
     job = _product_job('linux-real-firmware')
     section = job.split('      - name: Run the fixed trusted benchmark protocol\n', 1)[1].split(
         '      - name: Build offline Linux demo package\n', 1)[0]
@@ -157,3 +159,18 @@ def test_trusted_benchmark_ci_keeps_real_admission_and_exact_artifact_scope():
     assert 'path: ${{ runner.temp }}/firmavex-trusted-benchmark' in section
     assert 'continue-on-error' not in section and '|| true' not in section
     assert 'github.workspace' not in section and 'FIRMAVEX_QUALIFY_BACKENDS' not in section
+
+
+def test_replication_readiness_ci_does_not_launch_a_second_experiment_or_collect_checkout():
+    job = _product_job('linux-real-firmware')
+    section = job.split('      - name: Prepare frozen-source replication readiness without guest execution\n', 1)[1].split(
+        '      - name: Build offline Linux demo package\n', 1)[0]
+    assert 'firmavex.product.benchmark_replication prepare' in section
+    assert '--reference "$GITHUB_WORKSPACE/docs/product/benchmarks/batch53-linux-developer-host"' in section
+    assert '--output "$RUNNER_TEMP/firmavex-replication-readiness"' in section
+    assert 'path: ${{ runner.temp }}/firmavex-replication-readiness' in section
+    assert 'name: firmavex-replication-readiness-${{ github.sha }}' in section
+    assert 'if: always()' in section and 'if-no-files-found: warn' in section
+    assert 'continue-on-error' not in section and 'benchmark run' not in section
+    assert 'source-check' not in section and 'provenance --tools' not in section
+    assert 'evidence/' not in section and 'path: ${{ github.workspace }}' not in section

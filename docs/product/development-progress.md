@@ -2411,3 +2411,72 @@ changed. The actual checkout, byte/control assertions and process controls remai
 Final local affected checks: **266 passed, 5.78 s**, zero failures/errors/skips.
 The earlier full implementation run remains separately attributed; this
 test-only follow-up requires its own seven-job CI evidence in Issue #16.
+
+## 2026-12-03 — Batch 54: frozen-source replication readiness and evidence ledger
+
+**Starting evidence:** clean local/remote development matched
+`995fc8d7c3c03e1e58b8cf5b010ee92f77ba401b`; its
+[product CI](https://github.com/mtalhak003/FIRMAVEX/actions/runs/47078723441)
+actually passed all seven jobs. This is baseline software evidence, not this
+batch's CI or a second-host experiment. Main and draft PR #15 remain separate.
+
+**Host decision:** no authorized independently reviewed second Linux endpoint is
+available. The existing Cloud identity, matching guest-reported host fields,
+unverified CI runner and possible containers do not establish physical
+independence. No SSH credentials were inspected or remote hosts probed. The
+authorized fallback is a [validated readiness package](batch54-replication-readiness.md),
+[machine-readable ledger](batch54-evidence-ledger.json) and
+[preliminary Methods/Results draft](batch54-methods-results-draft.md).
+**Independent replication NOT RUN; no cross-host comparison produced.**
+
+**Implementation:** a separate administrative CLI prepares fresh checksummed
+bundles, checks the exact frozen `ce78176…` checkout, captures bounded static
+selected-file/native-ELF identities, records documentary review claims without
+authenticating independence, and gates descriptive analysis on complete archives,
+source identity, provenance and duplicate refusal. It never starts the engine or
+executes supplied binaries. The future engine uses its own frozen environment;
+new helpers are not injected into experimental source. Missing records do not
+become zero measurements. All original engine, protocols, source bytes and raw
+observations remain unchanged. New CI prepares a readiness-only artifact.
+
+**Actual evidence:** original ZIP SHA-256 stayed
+`27f1edb21858ec284b4263a58438f906e47b57ac70999d85ebb1c92e3940d8a6`.
+A byte-identical 360-file read-only copy passed strict verification; copied hashes
+remained unchanged, no new execution. An initial attempt used Python without
+pyelftools; the existing product environment corrected it without installation.
+Current native ELF identities were captured for six roles/five binaries, but
+missing receipts keep provenance incomplete. Current development source correctly
+fails the frozen-source gate. Readiness ZIP: 13,914 bytes, SHA-256
+`cb79a8d5a253f5109809ca0067a85ad02ab883c9bbe472f00d397ee07caf313f`.
+Its generic ledger contains only the public excerpt and still requires full
+archives. No new formal benchmark or research campaign was run.
+
+**Failures, repairs and tests:** independent review demonstrated a checksum/ZIP
+copy race and a duplicate-record bypass via reformatted inventory JSON. Exact
+payload/disk/ZIP checks plus canonical result identity now reject both; partial
+markers remain. An initial mutation test hooked the nested checksum too early:
+**1 failed, 127 passed, 0.68 s**; the top-level hook was corrected. Final focused
+checks passed **399, 6.80 s**. Full `python -B -m pytest -q -ra -p no:cacheprovider`
+with offscreen Qt and required real-tool flags passed **5,332, 22 skipped,
+409.70 s**, zero failures/errors/deselections. Counts overlap. Real regression
+guests are not independent replication; native/candidate and UID-map namespace
+skips remain explicit. Current exact-revision publication CI will be reported in
+[Issue #17](https://github.com/mtalhak003/FIRMAVEX/issues/17), never inferred from
+the green baseline.
+
+**Final packaging/static checks:** after the documentation and source-manifest
+update, packaging/CI-contract tests passed **17, 6.34 s**, overlapping the wider
+selection. AST/TOML/YAML, the new Bash block, 196 local documentation links/anchors
+and whitespace checks passed. A first static-check command stopped because
+PyYAML was absent from the product environment; the existing host PyYAML parsed
+the workflow successfully without installation. Actionlint was unavailable and
+not run. Independent read-only review found no remaining blocking defect and
+checked all six paper table rows against the unchanged original record.
+
+**Remaining limits:** n=3 serial observations per case on the original host,
+orchestration-included durations, uncalibrated clock accuracy, unknown publisher
+authentication/dependency closure and no machine-authenticated physical
+independence. Review IDs/documents are supplied claims; wrappers are not their
+underlying binaries. Frozen research, protected/original evidence, runtime pins,
+admission, signing, namespace policy, main and PR #15 are unchanged. The MEDIUM
+concurrent-parent-replacement limitation and native qualification gaps remain.

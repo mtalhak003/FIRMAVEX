@@ -55,6 +55,7 @@ jobs:
           tests/product/test_release_bundle.py tests/product/test_frozen_inventory.py tests/product/test_build_inputs.py tests/product/test_payload_inventory.py tests/product/test_component_inventory.py tests/product/test_artifact_signature.py tests/product/test_release_attestation.py tests/product/test_versioned_install_ci.py tests/product/test_aggregate_isolation_probe.py tests/product/test_namespace_diagnostics.py
           tests/product/test_benchmarking.py tests/product/test_benchmark_records.py tests/product/test_demo_timing.py
           tests/product/test_benchmark_scan.py tests/product/test_benchmark_checkout.py tests/product/test_demo_archive_paths.py
+          tests/product/test_benchmark_replication.py tests/product/test_replication_records.py tests/product/test_replication_provenance.py
           tests/product/test_windows_runtime_inventory.py
           tests/product/test_artifact_member_integrity.py
           tests/product/test_config.py
@@ -195,6 +196,18 @@ jobs:
         with:
           name: firmavex-trusted-benchmark-${{ github.sha }}
           path: ${{ runner.temp }}/firmavex-trusted-benchmark
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Prepare frozen-source replication readiness without guest execution
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/firmavex-venv/bin/python" -B -m firmavex.product.benchmark_replication prepare --reference "$GITHUB_WORKSPACE/docs/product/benchmarks/batch53-linux-developer-host" --output "$RUNNER_TEMP/firmavex-replication-readiness"
+      - name: Retain replication readiness, including incomplete diagnostic outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: firmavex-replication-readiness-${{ github.sha }}
+          path: ${{ runner.temp }}/firmavex-replication-readiness
           if-no-files-found: warn
           retention-days: 14
       - name: Build offline Linux demo package
