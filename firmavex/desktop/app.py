@@ -19,6 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         from PySide6.QtCore import QCoreApplication, QTimer
         from PySide6.QtWidgets import QApplication
+        from .qt_diagnostics import install_qt_diagnostics_from_environment
         from .window import MainWindow
     except ModuleNotFoundError as exc:
         if exc.name and exc.name.startswith("PySide6"):
@@ -28,6 +29,11 @@ def main(argv: list[str] | None = None) -> int:
     QCoreApplication.setOrganizationName("FIRMAVEX")
     QCoreApplication.setApplicationName("FIRMAVEX Desktop")
     application = QApplication.instance() or QApplication([sys.argv[0]])
+    try:
+        install_qt_diagnostics_from_environment(application)
+    except OSError as exc:
+        print(f"Cannot initialize opt-in Qt diagnostics: {exc}", file=sys.stderr)
+        return 2
     window = MainWindow()
     window.show()
     if args.project is not None:

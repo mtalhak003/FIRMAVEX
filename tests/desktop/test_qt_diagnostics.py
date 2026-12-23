@@ -1,0 +1,177 @@
+"""Opt-in Qt diagnostics tests use synthetic events and workers only."""
+
+import json
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer
+from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton, QWidget
+
+from firmavex.desktop import qt_diagnostics
+from firmavex.desktop.controller import DesktopController
+from firmavex.desktop.window import MainWindow
+
+
+@pytest.fixture
+def recorder(qtbot, tmp_path, monkeypatch):
+    log_path = tmp_path / "qt-diagnostics.jsonl"
+    monkeypatch.setenv(qt_diagnostics.ENVIRONMENT_VARIABLE, str(log_path))
+    instance = qt_diagnostics.install_qt_diagnostics_from_environment(
+        QApplication.instance()
+    )
+    assert instance is not None
+    yield instance, log_path
+    instance.close()
+
+
+def _records(path: Path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def test_diagnostics_are_disabled_without_an_explicit_log_path(qtbot, monkeypatch):
+    monkeypatch.delenv(qt_diagnostics.ENVIRONMENT_VARIABLE, raising=False)
+    assert qt_diagnostics.install_qt_diagnostics_from_environment(
+        QApplication.instance()
+    ) is None
+    assert qt_diagnostics.active_qt_diagnostics() is None
+
+
+def test_qt_events_capture_lifecycle_and_mouse_without_user_content(
+    qtbot, recorder
+):
+    diagnostics, log_path = recorder
+    root = QWidget()
+    root.setWindowTitle("/private/person/firmware.elf")
+    root.setObjectName("PRIVATE_WINDOW_NAME")
+    button = QPushButton("SECRET_WIDGET_TEXT", root)
+    button.setGeometry(0, 0, 140, 50)
+    input_widget = QLineEdit(root)
+    input_widget.setGeometry(0, 60, 140, 30)
+    qtbot.addWidget(root)
+    root.show()
+    qtbot.waitUntil(root.isVisible)
+    qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
+    QCoreApplication.sendEvent(input_widget, QEvent(QEvent.Type.FocusIn))
+    QCoreApplication.sendEvent(input_widget, QEvent(QEvent.Type.FocusOut))
+    QApplication.processEvents()
+
+    diagnostics.close()
+    text = log_path.read_text(encoding="utf-8")
+    records = _records(log_path)
+    events = {entry.get("event") for entry in records if entry["record_type"] == "qt_event"}
+    assert {"show", "focus_in", "focus_out", "mouse_press", "mouse_release"} <= events
+    assert all("timestamp" in entry and "elapsed_ms" in entry for entry in records)
+    assert "/private/person/firmware.elf" not in text
+    assert "PRIVATE_WINDOW_NAME" not in text
+    assert "SECRET_WIDGET_TEXT" not in text
+
+
+def test_backend_window_transition_records_modal_visibility_and_activation(
+    qtbot, recorder, tmp_path
+):
+    diagnostics, log_path = recorder
+    window = MainWindow(data_root=tmp_path / "application data")
+    qtbot.addWidget(window)
+    window.show()
+    window.show_backends()
+    backend = window._universal_window
+    assert backend is not None
+    qtbot.waitUntil(backend.isVisible)
+    assert backend.windowModality() == Qt.WindowModality.WindowModal
+    backend.close()
+    qtbot.waitUntil(lambda: not backend.isVisible())
+    QApplication.processEvents()
+    assert window.isVisible() and window.isEnabled()
+
+    diagnostics.close()
+    records = _records(log_path)
+    backend_events = [
+        entry for entry in records
+        if entry["record_type"] == "qt_event"
+        and entry.get("receiver_class") == "UniversalWindow"
+    ]
+    assert any(
+        entry.get("event") == "show"
+        and entry.get("receiver", {}).get("modality") == "WindowModal"
+        for entry in backend_events
+    )
+    assert any(entry.get("event") == "hide" for entry in backend_events)
+    assert all("modal_widget" in entry and "active_window_class" in entry
+               for entry in backend_events)
+    window.close()
+
+
+def test_progress_burst_keeps_event_loop_live_and_records_queue_metrics(
+    qtbot, recorder, tmp_path
+):
+    diagnostics, log_path = recorder
+    private_marker = "/private/person/firmware-image.elf"
+    event_count = 128
+
+    class BurstSupervisor:
+        def execute(self, command, payload, *, cancel_event, event_callback):
+            for _ in range(event_count):
+                event_callback({
+                    "kind": "progress",
+                    "payload": {"type": "synthetic_progress", "detail": private_marker},
+                })
+            return {
+                "success": True,
+                "native_execution": "experimental",
+                "tools": {"identities": {}},
+            }
+
+    controller = DesktopController(_supervisor_factory=BurstSupervisor)
+    window = MainWindow(controller, data_root=tmp_path / "application data")
+    qtbot.addWidget(window)
+    window.show()
+    heartbeat_ticks = []
+    timer = QTimer()
+    timer.setInterval(10)
+    timer.timeout.connect(lambda: heartbeat_ticks.append(True))
+    timer.start()
+
+    assert controller.start("doctor", {})
+    qtbot.waitUntil(lambda: not controller.busy, timeout=5_000)
+    qtbot.waitUntil(
+        lambda: any(
+            item["record_type"] == "event_loop_heartbeat"
+            for item in _records(log_path)
+        ),
+        timeout=3_000,
+    )
+    timer.stop()
+    diagnostics.close()
+
+    heartbeat = next(
+        item for item in _records(log_path)
+        if item["record_type"] == "event_loop_heartbeat"
+    )
+    assert heartbeat_ticks
+    assert heartbeat["progress_emitted"] == event_count
+    assert heartbeat["progress_delivered"] == event_count
+    assert heartbeat["progress_pending"] == 0
+    assert heartbeat["progress_queue_delay_max_ms"] >= 0
+    assert heartbeat["progress_handler_max_ms"] >= 0
+    assert private_marker not in log_path.read_text(encoding="utf-8")
+    window.close()
+
+
+def test_diagnostic_log_rotates_with_one_bounded_backup(
+    qtbot, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(qt_diagnostics, "MAX_LOG_BYTES", 2_048)
+    log_path = tmp_path / "rotating.jsonl"
+    diagnostics = qt_diagnostics.install_qt_diagnostics(
+        QApplication.instance(), log_path
+    )
+    widget = QWidget()
+    qtbot.addWidget(widget)
+    for _ in range(20):
+        QCoreApplication.sendEvent(widget, QEvent(QEvent.Type.FocusIn))
+    diagnostics.close()
+
+    backup_path = Path(str(log_path) + ".1")
+    assert log_path.stat().st_size <= 2_048
+    assert backup_path.exists()
+    assert backup_path.stat().st_size <= 2_048

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import threading
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -18,6 +19,7 @@ from PySide6.QtCore import QObject, QThread, Qt, Signal, Slot
 from firmavex.product.errors import ProductError
 from firmavex.product.protocol import COMMANDS, decode_command, encode_command
 from firmavex.product.supervisor import Supervisor
+from .qt_diagnostics import active_qt_diagnostics
 
 
 # An accidentally destroyed view must not destroy a still-running QThread.
@@ -65,7 +67,7 @@ def _error_record(exc: BaseException) -> dict[str, Any]:
 
 
 class _ExecutionThread(QThread):
-    progress = Signal(dict)
+    progress = Signal(dict, object)
 
     def __init__(
         self,
@@ -95,7 +97,9 @@ class _ExecutionThread(QThread):
                 snapshot = copy.deepcopy(message)
                 if self.synthetic:
                     _reject_real_test_labels(snapshot)
-                self.progress.emit(snapshot)
+                diagnostics = active_qt_diagnostics()
+                emitted_ns = diagnostics.progress_emitted() if diagnostics is not None else 0
+                self.progress.emit(snapshot, emitted_ns)
 
             final = supervisor.execute(
                 self.command,
@@ -209,9 +213,19 @@ class DesktopController(QObject):
             return False
         return True
 
-    @Slot(dict)
-    def _forward_event(self, message: dict[str, Any]) -> None:
-        self.event.emit(message)
+    @Slot(dict, object)
+    def _forward_event(self, message: dict[str, Any], emitted_ns: int) -> None:
+        diagnostics = active_qt_diagnostics()
+        if diagnostics is None or emitted_ns == 0:
+            self.event.emit(message)
+            return
+        started_ns = time.monotonic_ns()
+        try:
+            self.event.emit(message)
+        finally:
+            diagnostics.progress_delivered(
+                emitted_ns, started_ns, time.monotonic_ns() - started_ns
+            )
 
     @Slot()
     def _finished(self) -> None:

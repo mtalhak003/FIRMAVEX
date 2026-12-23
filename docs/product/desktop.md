@@ -129,6 +129,29 @@ registered evidence remains in the archive. Diagnostic transport previews are
 explicitly bounded/labeled; scientific counts and vectors are never truncated.
 Infrastructure/observation failure stops dispatch and cannot become a safe result.
 
+### Opt-in Qt diagnostics for WSLg
+
+For a local investigation of focus, modality, input delivery, or apparent GUI
+stalls, launch the desktop from an Ubuntu/WSLg terminal with an explicit log
+destination:
+
+```bash
+FIRMAVEX_QT_DIAGNOSTICS_FILE="$HOME/firmavex-qt-diagnostics.jsonl" firmavex-desktop
+```
+
+The variable is unset by default, so ordinary launches do not collect Qt
+diagnostics. The JSONL log records UTC/monotonic timestamps, a one-second GUI
+event-loop heartbeat, selected window/focus/modal/visibility/enabled events,
+and mouse press/release delivery. Heartbeat records include worker progress
+event counts, queued-event delay, and synchronous GUI-handler durations. It
+does not record widget text, window titles, mouse coordinates, firmware data,
+or user paths. Keep the log local and review it before sharing.
+
+The active log is limited to 1 MiB with one 1 MiB rotated backup at the same
+destination (the backup suffix is `.1`). This instrumentation is for diagnosis,
+not a behavior fix or acceptance test; automated/offscreen checks do not replace
+interactive WSLg reproduction and retesting.
+
 Use **Open run folder** to inspect results without executing firmware. Unfinished
 archives have no assumed completion. **Mark interrupted run recovered** requires
 explicit confirmation and preserves unknown accounting. **Restart as a new run**
