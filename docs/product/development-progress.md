@@ -2558,3 +2558,16 @@ remains NOT RUN: a recreated Cloud container is not independently reviewed host
 evidence. Main, PR #15, frozen research/original evidence, runtime pins, admission,
 signing and namespace policy remain unchanged. The MEDIUM concurrent-parent-
 replacement limitation remains unresolved; no CI dispatch or release occurs.
+
+## 2026-12-24 — Batch 56.1: modal-window investigation (Issue #19)
+
+The [WSLg retest record](desktop.md#batch-561-investigation-of-issue-19)
+dates this entry. Building on Batch 56, opt-in diagnostics now capture close
+decisions and Qt surface state. Offscreen tests exercise deferred closure,
+modal reuse, navigation and supervised exports with simulated directory choices.
+WindowModal, execution exclusion and cleanup remain unchanged.
+
+Both WSLg export manifests verified. The operator reported responsive navigation
+after export on Wayland and XCB. Rotation limits reconstruction of the original
+incident. Its cause, verification cancellation and extended single-instance
+Wayland behavior remain open. Linux beta acceptance remains **NO-GO**.

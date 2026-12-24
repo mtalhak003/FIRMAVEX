@@ -1196,7 +1196,13 @@ class UniversalWindow(QMainWindow):
             self.job_state_label.setText(self._terminal_job_state[0])
 
     def closeEvent(self, event: QCloseEvent):
-        if not self.controller.shutdown():
+        from .qt_diagnostics import active_qt_diagnostics
+
+        ready = self.controller.shutdown()
+        diagnostics = active_qt_diagnostics()
+        if diagnostics is not None:
+            diagnostics.backend_close(accepted=ready, busy=self.busy)
+        if not ready:
             self._closing = True
             self.status_label.setText("Closing after cancellation, persistence and process-tree cleanup…")
             self._refresh()

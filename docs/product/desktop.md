@@ -198,3 +198,106 @@ failures, application usability testing on WSLg/native displays, and signed
 installers with license-compliant runtime dependency management. Retain unsupported
 platform gates until qualified. Add project/result history navigation, improved
 report presentation, and crash/cancellation soak tests before a v1.0 claim.
+
+### Batch 56.1 investigation of Issue #19
+
+Linux beta acceptance remains **NO-GO**. On Ubuntu
+24.04 WSL2/WSLg with PySide6 6.11.1, the operator reported reopening a Verilog
+run, verifying the waveform and exporting both reports before a close attempt
+left the backend inaccessible, absent from Alt+Tab, and the main window blocked.
+The reported process state was Sl+. The earlier XCB suspension is separate.
+
+The initial and recovery manifests verified (10/10 and 2/2). The initial
+Wayland log ends at 10:11:06.901 UTC. Only the recovery bundle covers recovery.
+Reading the rotated file before the active file gives the following timeline
+for 2026-12-24 UTC across 2,353 rotated and 1,321 current records.
+
+- 10:22:55.226 opens mid-session with UniversalWindow already visible, enabled
+  and WindowModal. Activation at .229 and button focus at .251 recur with
+  repeated deactivation and focus loss. From 10:24:36.618 to 10:28:38.491
+  focus stays absent. No recorded mouse press reaches the app before recovery.
+- 10:30:03.234 backend activation and .246 button focus precede deactivation
+  at 10:30:05.877 and focus loss at .885. At .894 QWindow and UniversalWindow
+  hide and the modal snapshot clears. This fits the reported Alt+F4. The
+  recorder did not identify keys, close delivery, acceptance or surface exposure.
+- 10:30:05.953 MainWindow activates, then button focus returns at .958.
+  At 10:30:07.412 mouse presses resume and QListWidget gains focus at .414.
+  The current file begins at 10:30:07.871 and continues through 10:31:51.589.
+- Across 537 heartbeats maximum excess delay was 150.777 ms. All showed
+  16 emitted, 16 delivered and zero pending. These counters cannot prove
+  controller idleness. Neither the original close nor the export sequence
+  can be reconstructed from the retained interval.
+
+MainWindow owns and reuses one WindowModal backend. SetupWizard accepts before
+opening it. Returning to ARM or setup closes the idle backend. Directory
+pickers are backend-parented and cancellation dispatches nothing. An idle
+close accepts and normally hides the widget. Busy shutdown requests cancellation,
+ignores close and retries on controller idle after thread cleanup. Reopening
+clears the deferred-close flag. Main shutdown also waits for backend cleanup.
+No retained evidence distinguishes a missed close, a deferred close or a
+surface/activation problem in Qt or WSLg. No lifecycle change is justified.
+
+Opt-in diagnostics now record close requests, spontaneous delivery, backend
+shutdown decisions, blocking/unblocking, exposure events and Qt surface
+visibility, exposure and activation. Heartbeats sample the modal widget and
+modal window. Child activation duplicates are suppressed to conserve history.
+Qt exposure does not prove physical visibility.
+
+#### WSLg post-export retests on 2026-12-24
+
+Both platforms retained verification reports. All 15 backend export checksums
+matched on each platform. The Wayland diagnostic manifest verified 3/3 files,
+the final XCB manifest 2/2 and the intermediate XCB snapshot 2/2. Session
+lengths below use the last elapsed counter. Rotation retained only the last
+part of each session. All times are UTC.
+
+- **Wayland** reached about 7 min 22 s. Both retained backend decisions
+  (10:46:56.215 and 10:47:08.632) recorded `accepted=true`, `busy=false`.
+  The first was followed by unblocking, backend hide and a mouse press with
+  no modal widget. The second is the last record.
+- **XCB** reached 47 min 05 s. The controlled close at 12:04:30.675 recorded
+  `accepted=true`, `busy=false`. Unblocking and backend hide followed, then
+  a mouse press at 12:04:32.574 with no modal widget.
+
+The operator reported responsive physical navigation after export on both
+platforms and a previous automated run of 131 passes. Qt delivery records
+alone cannot establish what the operator saw or clicked. Earlier Wayland
+sessions overlapped with an older instance. Extended single-instance Wayland
+testing and confirmation of cancellation during verification remain open.
+The original inaccessible modal window remains unexplained. Keep Issue #19
+open and Linux beta acceptance at **NO-GO**.
+
+#### Interactive WSLg retest
+
+Confirm no other FIRMAVEX instance is running. From the checkout in an
+interactive Ubuntu WSLg terminal, activate the GUI environment first.
+Use a disposable saved Verilog run with a listed VCD, outside acceptance storage.
+
+```bash
+out=$(mktemp -d "$HOME/firmavex-modal-retest-XXXXXX")
+echo "$out"
+mkdir "$out/wayland" "$out/xcb"
+QT_QPA_PLATFORM=wayland FIRMAVEX_QT_DIAGNOSTICS_FILE="$out/wayland.jsonl" python3 -m firmavex.desktop.app
+# After completing the Wayland procedure and exiting, repeat under XWayland.
+QT_QPA_PLATFORM=xcb FIRMAVEX_QT_DIAGNOSTICS_FILE="$out/xcb.jsonl" python3 -m firmavex.desktop.app
+```
+
+1. For each launch record the display arrangement, scaling and UTC action
+   times. Open Verilog from the main window. Close via the title-bar X and
+   physically click two main navigation rows. Repeat three times.
+2. Leave the session running for at least ten minutes with focus switches.
+   Reopen Verilog, use **Open saved run…**, then **Verify folder…** on the
+   same folder. Confirm the VCD hash match. Cancel each export picker once,
+   then complete verification export followed by full report export to the
+   platform's new output directory. Check verification.txt and REPORT.md.
+3. Wait for idle, click X once, then click main navigation. Repeat through
+   the setup wizard. Separately close during a long verification. Confirm
+   cancellation and cleanup finish before reopening or admitting another job.
+4. On failure record the exact UTC time, Alt+Tab inventory and physical click
+   results. From a second terminal capture process state with
+   `ps -eo pid,stat,comm`. Preserve both log generations before recovery.
+   With the backend targeted try Alt+F4 once, record the time and retry
+   navigation. After exit retain both generations again and checksum copies.
+   Compare close delivery, backend_close, hide, unblocking and modal heartbeats.
+   A busy refusal requires checking the later idle retry. Record any stopped
+   process separately. Successful offscreen runs cannot qualify either path.

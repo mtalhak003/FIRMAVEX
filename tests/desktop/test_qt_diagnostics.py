@@ -78,6 +78,7 @@ def test_backend_window_transition_records_modal_visibility_and_activation(
     assert backend is not None
     qtbot.waitUntil(backend.isVisible)
     assert backend.windowModality() == Qt.WindowModality.WindowModal
+    diagnostics._heartbeat()
     backend.close()
     qtbot.waitUntil(lambda: not backend.isVisible())
     QApplication.processEvents()
@@ -85,6 +86,10 @@ def test_backend_window_transition_records_modal_visibility_and_activation(
 
     diagnostics.close()
     records = _records(log_path)
+    assert any(r.get("modal_surface") and r["modal_widget"]["class"] == "UniversalWindow"
+               for r in records)
+    assert any(r["record_type"] == "backend_close" and r["accepted"] and not r["busy"]
+               for r in records)
     backend_events = [
         entry for entry in records
         if entry["record_type"] == "qt_event"
@@ -95,6 +100,7 @@ def test_backend_window_transition_records_modal_visibility_and_activation(
         and entry.get("receiver", {}).get("modality") == "WindowModal"
         for entry in backend_events
     )
+    assert any(entry["event"] == "close" and entry["surface"] is not None for entry in backend_events)
     assert any(entry.get("event") == "hide" for entry in backend_events)
     assert all("modal_widget" in entry and "active_window_class" in entry
                for entry in backend_events)
