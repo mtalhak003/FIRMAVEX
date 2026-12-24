@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
-      - run: sudo apt-get update && sudo apt-get install -y iverilog gcc-riscv64-unknown-elf qemu-system-misc qemu-system-arm gdb-multiarch
+      - run: sudo apt-get update && sudo apt-get install -y iverilog gcc-riscv64-unknown-elf qemu-system-misc qemu-system-arm gdb-multiarch libegl1 libgl1 libopengl0 libxkbcommon-x11-0 libxcb-cursor0
       - run: sudo ln -s /usr/bin/gdb-multiarch /usr/local/bin/arm-none-eabi-gdb
       - shell: bash
         run: |
