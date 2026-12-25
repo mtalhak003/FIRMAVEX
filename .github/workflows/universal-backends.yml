@@ -28,11 +28,12 @@ jobs:
       - name: Independent real examples and reports
         run: |
           python -m firmavex.backends.cli prepare-example riscv32-virt --output "$RUNNER_TEMP/rv-build"
-          python -m firmavex.backends.cli execute riscv32-virt "$RUNNER_TEMP/rv-build/firmware.elf" --values 2 1 --output "$RUNNER_TEMP/rv-run"
-          python -m firmavex.backends.cli reproduce "$RUNNER_TEMP/rv-run" --output "$RUNNER_TEMP/rv-replay"
+          # Only the ELF built here from repository sources and its replay use project trust.
+          python -m firmavex.backends.cli execute riscv32-virt "$RUNNER_TEMP/rv-build/firmware.elf" --values 2 1 --output "$RUNNER_TEMP/rv-run" --trust trusted_project
+          python -m firmavex.backends.cli reproduce "$RUNNER_TEMP/rv-run" --output "$RUNNER_TEMP/rv-replay" --trust trusted_project
           python -m firmavex.backends.cli export "$RUNNER_TEMP/rv-run" --output "$RUNNER_TEMP/rv-report"
           python -m firmavex.backends.cli prepare-example verilog-icarus --output "$RUNNER_TEMP/hdl-build"
-          python -m firmavex.backends.cli execute verilog-icarus "$RUNNER_TEMP/hdl-build/counter.v" --output "$RUNNER_TEMP/hdl-run"
+          python -m firmavex.backends.cli execute verilog-icarus "$RUNNER_TEMP/hdl-build/counter.v" --output "$RUNNER_TEMP/hdl-run" --trust trusted_example
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
