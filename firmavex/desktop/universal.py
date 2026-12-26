@@ -400,6 +400,15 @@ class UniversalWindow(QMainWindow):
         self.export_button = self._button("Export report, logs and waveforms…", self.export)
         exports.addWidget(self.reproduce_button)
         exports.addWidget(self.export_button)
+        self.summary_buttons = {}
+        for extension in ("html", "pdf"):
+            button = self._button(extension.upper() + "…",
+                                  lambda checked=False, ext=extension: self.save_summary(ext))
+            button.setAccessibleName("Save " + extension.upper() + " summary of selected result")
+            button.setToolTip("Local snapshot with outcome, target, timing, environment and input hash "
+                              "when available. No paths, logs, input values or source. No re-verification.")
+            self.summary_buttons[extension] = button
+            exports.addWidget(button)
         layout.addLayout(exports)
         self.export_feedback_label = QLabel('Export creates a fresh report folder; opening or exporting saved evidence does not execute a target.')
         self.export_feedback_label.setTextFormat(Qt.TextFormat.PlainText)
@@ -910,6 +919,30 @@ class UniversalWindow(QMainWindow):
             destination = Path(parent) / ("firmavex-backend-export-" + uuid4().hex[:12])
             self._start("backend_export", {"run_dir": str(self.active_run), "output_dir": str(destination)}, output=destination)
 
+    def save_summary(self, extension):
+        if self.busy or self._closing or self.active_run is None or self.record is None:
+            return
+        from .share_report import export_summary
+
+        run, record = self.active_run, self.record
+        parent = QFileDialog.getExistingDirectory(
+            self, "Choose a folder outside the saved run for a new " + extension.upper() + " summary")
+        # A native picker can dispatch events before returning. Only export the
+        # selection the user saw, and never after a close or new job.
+        if (not parent or self.busy or self._closing or self.active_run != run
+                or self.record is not record):
+            return
+        destination = Path(parent) / ("firmavex-summary-" + uuid4().hex[:12] + "." + extension)
+        try:
+            saved = export_summary(record, run, destination)
+        except (ValueError, OSError, RuntimeError):
+            self.export_feedback_label.setText(
+                "Summary export failed. Select a completed backend result and choose a writable "
+                "local folder outside the run. Do not share a partial file.")
+            return
+        self.export_feedback_label.setText(
+            "Saved local summary without re-verification. Review before sharing: " + display_text(saved, 1000))
+
     @Slot(dict)
     def _progress(self, envelope):
         payload = envelope.get('payload', {})
@@ -1208,6 +1241,9 @@ class UniversalWindow(QMainWindow):
             self.cancel_button.setEnabled(False)
         self.reproduce_button.setEnabled(idle and self.active_run is not None and self.record is not None and self.record.get("status") in {"passed", "triggered"} and self.trust_box.isChecked())
         self.export_button.setEnabled(idle and self.active_run is not None and self.record is not None)
+        for button in self.summary_buttons.values():
+            button.setEnabled(idle and self.active_run is not None and self.record is not None
+                              and self.record.get("status") != "incomplete")
         self.progress_bar.setRange(0, 0 if self.busy else 1)
         self.progress_bar.setValue(0 if self.busy or self._terminal_job_state is None else 1)
         self.progress_bar.setFormat('Finished' if self._terminal_job_state and self._terminal_job_state[1] else 'Stopped' if self._terminal_job_state else 'Idle')

@@ -1054,3 +1054,53 @@ def test_verification_rows_remain_reachable_in_small_backend_window(view, qtbot)
     QApplication.processEvents()
     assert table.viewport().height() >= table.rowHeight(0)
     assert window.cancel_button.isVisible()
+
+
+@pytest.mark.parametrize('extension', ['html', 'pdf'])
+def test_summary_buttons_save_only_selected_result(view, tmp_path, monkeypatch, extension):
+    window, controller = view
+    button = window.summary_buttons[extension]
+    assert not button.isEnabled()
+    root = tmp_path / 'saved'
+    root.mkdir()
+    window.active_run = root
+    window.record = {'schema_version': 1, 'status': 'passed', 'evidence': {
+        'admission': {'profile': {'id': 'verilog-icarus'}},
+        'measurement_mode': 'synthetic_test'}}
+    window._refresh()
+    assert button.isEnabled() and extension.upper() in button.accessibleName()
+    picker = 'firmavex.desktop.universal.QFileDialog.getExistingDirectory'
+    monkeypatch.setattr(picker, lambda *args: '')
+    initial = window.export_feedback_label.text()
+    button.click()
+    assert window.export_feedback_label.text() == initial
+    monkeypatch.setattr(picker, lambda *args: str(root))
+    button.click()
+    assert 'failed' in window.export_feedback_label.text()
+    assert not list(root.iterdir())
+    monkeypatch.setattr(picker, lambda *args: str(tmp_path))
+    button.click()
+    saved, = tmp_path.glob('firmavex-summary-*.' + extension)
+    assert str(saved) in window.export_feedback_label.text()
+    assert saved.read_bytes().startswith(b'%PDF-' if extension == 'pdf' else b'<!doctype html>')
+    assert not list(root.iterdir()) and controller.calls == []
+    window._start('backend_check', {})
+    assert not button.isEnabled()
+    window.save_summary(extension)
+    assert list(tmp_path.glob('firmavex-summary-*')) == [saved]
+
+
+def test_summary_aborts_if_selection_changes_during_folder_picker(view, tmp_path, monkeypatch):
+    window, controller = view
+    window.active_run = tmp_path
+    window.record = {'status': 'passed'}
+    window._refresh()
+    before = window.export_feedback_label.text()
+
+    def change(*args):
+        window.record = {'status': 'triggered'}
+        return str(tmp_path)
+
+    monkeypatch.setattr('firmavex.desktop.universal.QFileDialog.getExistingDirectory', change)
+    window.summary_buttons['html'].click()
+    assert not controller.calls and window.export_feedback_label.text() == before

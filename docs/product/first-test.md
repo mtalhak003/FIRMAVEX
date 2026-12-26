@@ -96,6 +96,14 @@ read the guide, cancel setup afterward to leave your previous review intact.
   select the snapshot and choose **Open configuration**. This loads the saved
   input even if the original file changed. Check runtime readiness and review
   trust again before running.
+- **Share a short summary.** In the Backends workspace, open the intended
+  result, check its target and outcome, then choose **HTML…** or **PDF…**.
+  Choose a local folder outside the run. Open the new file offline and review
+  it before sending it yourself. The summary includes the recorded verdict,
+  timing, system, measurement and input checksum when available. It omits
+  paths, logs, source and input values. A timestamp or hash can still identify
+  a run. Export neither uploads data nor repeats verification. Use **Verify
+  folder…** separately to check saved bytes.
 - **Keep a report.** With the intended result open, choose **Export report &
   evidence** for ARM or **Export report, logs and waveforms…** for RV32 or
   Verilog. Choose a writable parent folder outside the project and run folders.
