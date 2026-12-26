@@ -57,6 +57,10 @@ local testing is offline after the required tools and Python packages are instal
 The bundled ARM/RV32 firmware images require no ARM/RISC-V compiler. Verilog
 simulation requires Icarus, which compiles the supported testbench.
 
+[Run your first test](docs/product/first-test.md) walks through the three
+examples and their expected results. Choose **Guide to your first test
+(optional)** in setup for a short preview. Replay it from **Welcome**.
+
 In first-launch setup, choose ARM, RV32 or Verilog. ARM checks its runtime before
 preparing the built-in project. RV32/Verilog review opens their workspace without
 requiring ARM tools or approving a runtime: check the selected runtime there,

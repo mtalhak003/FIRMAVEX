@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 
 from PySide6.QtCore import Qt, Slot
-from PySide6.QtWidgets import (QWizard, QWizardPage, QVBoxLayout, QLabel,
+from PySide6.QtWidgets import (QWizard, QWizardPage, QVBoxLayout, QHBoxLayout, QLabel,
                               QPushButton, QCheckBox, QComboBox, QScrollArea, QWidget)
 
 from firmavex.product.setup_guidance import instructions
@@ -20,6 +20,113 @@ _BACKENDS = (
     ('verilog-icarus', 'Verilog / Icarus — testbench simulation'),
 )
 _BACKEND_IDS = {profile for profile, _ in _BACKENDS}
+
+
+_ARM_OBSERVE = (
+    'In Project & configuration, choose Validate firmware & tools. After validation passes, '
+    'open Testing & progress, enter 2, 1 and choose Observe this input once.'
+)
+_BACKEND_START = (
+    'Review the prerequisites, then choose Open selected workspace. Select Check runtime '
+    'readiness. Once the tools are available, choose Prepare independent example.'
+)
+_BACKEND_REVIEW = (
+    'In Saved job history, use Open selected to review a result without running it. '
+    'To repeat a supported run, review trust again and choose Reproduce saved observation. '
+    'Use Export report, logs and waveforms… to save a copy. Check paths and logs before sharing.'
+)
+_FIRST_TEST = {
+    _ARM: (
+        'Choose Check existing runtime on the next setup page. After it passes, keep the '
+        'built-in example checked and choose Finish setup. The example needs no compiler.',
+        _ARM_OBSERVE,
+        'Expect “configured failure observed”. The example deliberately triggers on 2, 1. '
+        'Choose Reproduce exact triggering vector to repeat it. Try 2, 0 once instead '
+        'to see “configured failure not observed”.',
+        'In Results & reproduction, use Open run folder… to review a saved run without '
+        'running it. Choose Export report & evidence to save a copy. '
+        'Check paths and logs before sharing.',
+    ),
+    'riscv32-virt': (
+        _BACKEND_START,
+        'Check the RV32 firmware path and keep the inputs at 2, 1. Review the example and '
+        'tools. Only if you trust both, tick the trust box and choose Run selected method.',
+        'Expect “triggered” in Summary. The example deliberately triggers on 2, 1. '
+        'Change the inputs to 2, 0, review trust again and run to see “passed”. '
+        'This describes only that input.',
+        _BACKEND_REVIEW,
+    ),
+    'verilog-icarus': (
+        _BACKEND_START,
+        'Review the Verilog counter testbench and the Icarus tools. Only if you trust both, '
+        'tick the trust box and choose Run selected method.',
+        'Expect “passed” in Summary when the counter reaches three. A missing verdict '
+        'can produce “invalid_output” even if the simulator exits normally. '
+        'Use Verify folder… on the saved run to check waveform.vcd.',
+        _BACKEND_REVIEW,
+    ),
+}
+
+
+class FirstTestGuide(QWidget):
+    """Optional offline preview. Navigation never advances setup or dispatches work."""
+
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.start = QPushButton('Guide to your first test (optional)')
+        layout.addWidget(self.start)
+        self.panel = QWidget()
+        layout.addWidget(self.panel)
+        details = QVBoxLayout(self.panel)
+        details.setContentsMargins(0, 0, 0, 0)
+        self.tip = QLabel()
+        self.tip.setWordWrap(True)
+        self.tip.setTextFormat(Qt.PlainText)
+        self.tip.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+        details.addWidget(self.tip)
+        controls = QHBoxLayout()
+        self.back = QPushButton('Previous tip')
+        self.advance = QPushButton('Next tip')
+        self.skip = QPushButton('Skip guide')
+        for button in (self.back, self.advance, self.skip):
+            controls.addWidget(button)
+        details.addLayout(controls)
+        self.panel.hide()
+        self.start.clicked.connect(self.begin)
+        self.back.clicked.connect(lambda: self._show_tip(self.index - 1))
+        self.advance.clicked.connect(lambda: self._show_tip(self.index + 1))
+        self.skip.clicked.connect(self.dismiss)
+
+    def select(self, profile):
+        self.steps = _FIRST_TEST.get(profile, ())
+        self.start.setEnabled(bool(self.steps))
+        if not self.panel.isHidden():
+            self._show_tip(0)
+
+    @Slot()
+    def begin(self):
+        self.start.hide()
+        self.panel.show()
+        self._show_tip(0)
+        self.advance.setFocus()
+
+    def _show_tip(self, index):
+        if index >= len(self.steps):
+            self.dismiss()
+            return
+        self.index = index
+        self.tip.setText(f'Example preview · {index + 1} of {len(self.steps)}\n{self.steps[index]}')
+        self.back.setEnabled(index > 0)
+        self.advance.setText('Finish guide' if index == len(self.steps) - 1 else 'Next tip')
+        self.advance.setAccessibleDescription(self.tip.text())
+
+    @Slot()
+    def dismiss(self):
+        self.panel.hide()
+        self.start.show()
+        self.start.setFocus()
 
 
 class RuntimePage(QWizardPage):
@@ -95,17 +202,27 @@ class SetupWizard(QWizard):
         self.setOption(QWizard.NoBackButtonOnStartPage)
         intro = QWizardPage()
         intro.setTitle('1. Choose a testing method and review compatibility')
-        layout = QVBoxLayout(intro)
+        # Keep compatibility warnings readable when the guide expands at large fonts.
+        outer = QVBoxLayout(intro)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        content = QWidget()
+        scroll.setWidget(content)
+        outer.addWidget(scroll)
+        layout = QVBoxLayout(content)
         self.backend_combo = QComboBox()
         self.backend_combo.setAccessibleName('First-launch testing method and target')
         for profile, label in _BACKENDS:
             self.backend_combo.addItem(label, profile)
         layout.addWidget(QLabel('Which testing method would you like to use first?'))
         layout.addWidget(self.backend_combo)
+        self.guide = FirstTestGuide()
+        layout.addWidget(self.guide)
         text = QLabel('ARM setup checks QEMU/GDB and can prepare the compiler-free Cortex-M3 ELF example on QEMU mps2-an385. RV32 and Verilog open their separate workspace after this review; their own runtime checks remain mandatory. HDL simulation is a separate testing method.\n\nRaw BIN, arbitrary boards/peripherals, VHDL and physical hardware are not supported.\n\nReviewing setup never runs a target. You explicitly check tools, prepare a trusted example and start testing in the selected workspace.\n\nCurrent installers are unsigned/unnotarized development candidates.')
         text.setWordWrap(True)
         text.setTextInteractionFlags(Qt.TextSelectableByMouse)
         layout.addWidget(text)
+        layout.addStretch()
         self.addPage(intro)
         self.runtime = RuntimePage(self)
         self.addPage(self.runtime)
@@ -148,6 +265,7 @@ class SetupWizard(QWizard):
         self.pending_check = False
         self.runtime.generations.clear()
         self.runtime.consent.setChecked(False)
+        self.guide.select(self.selected_profile)
         arm = self.selected_profile == _ARM
         self.example.setChecked(arm)
         self.example.setVisible(arm)
@@ -156,7 +274,11 @@ class SetupWizard(QWizard):
             status = 'Check ARM QEMU/GDB readiness here. Setup checks do not execute firmware.'
             extra = ''
             self.final_page.setTitle('3. Create a compiler-free ARM example project')
-            self.final_label.setText('Finish to open a verified example project. Then choose Start testing.\n\nAfter the configured condition is observed, reproduce the exact input and export its report. Results stay in your user-owned project directory.\n\nA completed test does not establish hardware validation or prove firmware safe.')
+            self.final_label.setText(
+                'Leave the example checked to open it after setup. ' + _ARM_OBSERVE +
+                '\n\nAfter the configured condition is observed, reproduce the exact input and export its report. '
+                'Results stay in your user-owned project directory.\n\n'
+                'A completed test does not establish hardware validation or prove firmware safe.')
         else:
             self.runtime.setTitle('2. Review selected runtime prerequisites — no checks run')
             if self.selected_profile == 'riscv32-virt':
