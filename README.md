@@ -33,6 +33,11 @@ contracts from ARM search; see the [capability guide](docs/product/unified-deskt
 
 ## Install and launch
 
+For a supervised Linux trial using a downloaded demo, follow the
+[Beta 0.1 package and acceptance guide](docs/product/linux-beta-acceptance.md).
+It covers ZIP integrity, a new offline environment, the six trusted cases and
+the outstanding release checks.
+
 From a reviewed product checkout on Ubuntu 24.04+/WSL2 with Python 3.11 or newer.
 Use a new virtual-environment directory; choose another name if the path below
 already exists:

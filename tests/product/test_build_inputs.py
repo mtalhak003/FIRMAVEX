@@ -174,3 +174,37 @@ def test_replication_readiness_ci_does_not_launch_a_second_experiment_or_collect
     assert 'continue-on-error' not in section and 'benchmark run' not in section
     assert 'source-check' not in section and 'provenance --tools' not in section
     assert 'evidence/' not in section and 'path: ${{ github.workspace }}' not in section
+
+
+def test_linux_desktop_lock_matches_only_the_reviewed_runtime_wheels():
+    def requirements(name):
+        source = (ROOT / 'packaging' / name).read_text(encoding='utf-8')
+        return [line for line in source.replace('\\\n', '').splitlines()
+                if line and not line.startswith('#')]
+
+    names = {'pyelftools', 'PySide6', 'PySide6_Addons', 'PySide6_Essentials', 'shiboken6'}
+    desktop = requirements('linux-desktop-requirements.lock')
+    assert {line.split('==')[0] for line in desktop} == names
+    assert len(desktop) == len(names)
+    assert set(desktop) <= set(requirements('build-requirements.lock'))
+
+
+def test_linux_demo_round_trip_uses_this_upload_and_fresh_locked_install():
+    job = _product_job('linux-real-firmware')
+    assert 'tests/product/test_verify_linux_demo.py' in _product_job('product-unit')
+    assert 'id: demo_upload' in job
+    assert job.index('[[ "$ARTIFACT_ID" =~ ^[0-9]+$') < job.index(
+        'artifact-ids: ${{ steps.demo_upload.outputs.artifact-id }}')
+    assert 'ARCHIVE_SHA256: ${{ steps.demo_upload.outputs.artifact-digest }}' in job
+    checks = job.split('      - name: Check downloaded payloads and run the installed Linux demo', 1)[1]
+    steps = [
+        'diff --no-dereference --brief --recursive "$RUNNER_TEMP/firmavex-offline-demo" "$payload"',
+        'sha256sum --check --strict SHA256SUMS', 'python -m venv "$trial/venv"',
+        '--only-binary=:all: --require-hashes -r packaging/linux-desktop-requirements.lock',
+        'cd "$trial"', '--no-index --no-deps --no-compile "$payload"/*.whl',
+        'firmavex-desktop" --smoke-test', 'firmavex-demo" preflight',
+        'firmavex-demo" run --output "$trial/demo"', 'firmavex-demo" verify "$trial/demo"',
+    ]
+    for step in steps:
+        assert step in checks
+        checks = checks.split(step, 1)[1]

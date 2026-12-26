@@ -139,6 +139,15 @@ destination:
 FIRMAVEX_QT_DIAGNOSTICS_FILE="$HOME/firmavex-qt-diagnostics.jsonl" firmavex-desktop
 ```
 
+For the current close and verification controls, see the
+[Linux desktop retest](linux-beta-acceptance.md#desktop-retest). The opt-in log
+includes a random session ID on each record, shared across rotations for one
+launch. A `backend_verification` record distinguishes dispatch, the first
+cancellation request and the terminal result or error. Only recognized outcomes
+are recorded. A cancellation request can race with completion. Check the result
+before treating the operation as cancelled. Visibility, activation, blocking and
+enabled changes propagated to child widgets are suppressed to retain more history.
+
 The variable is unset by default, so ordinary launches do not collect Qt
 diagnostics. The JSONL log records UTC/monotonic timestamps, a one-second GUI
 event-loop heartbeat, selected window/focus/modal/visibility/enabled events,

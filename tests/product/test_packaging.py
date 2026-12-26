@@ -97,6 +97,8 @@ def test_sdist_contains_build_inputs_and_product_tests(distributions):
     assert "docs/product/batch55-acceptance-ledger.json" in names
     assert "docs/security/execution-threat-model.md" in names
     assert "tools/isolation_feasibility.py" in names
+    assert "packaging/linux-desktop-requirements.lock" in names
+    assert "tools/windows_candidate_closure.py" not in names
     assert "packaging/dependency-review.json" in names
     assert "tests/product/test_packaging.py" in names
     assert "firmavex/product/offline_demo.py" in names
@@ -232,3 +234,20 @@ print(json.dumps({'static_preparation': 'passed', 'guest_executions': 0,
                       str(installed), str(working / 'compiler-free demo inputs')], cwd=working)
     assert json.loads(completed.stdout) == {'static_preparation': 'passed',
         'guest_executions': 0, 'qt_imported': False, 'compiler_required': False}
+
+
+def test_demo_checker_accepts_real_distribution_names_and_checksum_order(distributions, tmp_path):
+    """Local packaging compatibility only. No CI origin or install is inferred."""
+    from tools.verify_linux_demo import verify
+
+    _, wheel, source = distributions
+    guide = REPOSITORY / 'docs/product/batch49-offline-linux-demo.md'
+    path = tmp_path / 'local-demo.zip'
+    checksums = []
+    with zipfile.ZipFile(path, 'x', compression=zipfile.ZIP_DEFLATED) as package:
+        for name, payload in ((wheel.name, wheel), (source.name, source), ('README.md', guide)):
+            package.write(payload, name)
+            checksums.append(f'{hashlib.sha256(payload.read_bytes()).hexdigest()}  {name}\n')
+        package.writestr('SHA256SUMS', ''.join(checksums))
+    result = verify(path, expected_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    assert result['status'] == 'integrity_matched', result
