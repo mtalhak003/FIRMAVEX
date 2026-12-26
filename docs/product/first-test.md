@@ -122,3 +122,7 @@ read the guide, cancel setup afterward to leave your previous review intact.
   **Cancel and clean up** in the backend workspace. Wait for cleanup, keep
   partial records and check the final status before starting a fresh test.
   A cancellation request or a full progress bar alone cannot establish success.
+
+To share a reviewed example with another Linux user, follow the
+[project and evidence transfer walkthrough](portable-project.md). It keeps
+the examples' local firmware, private paths and project histories separate.
