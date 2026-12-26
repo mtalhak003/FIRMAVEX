@@ -52,6 +52,11 @@ python -m pip install '.[desktop]'
 firmavex-desktop
 ```
 
+On Debian 13 you can install `qemu-system-riscv` in place of
+`qemu-system-misc` for RV32. Keep `gdb-multiarch`. The
+[Linux runtime review](docs/product/linux-runtime-review.md) lists the
+required tools and open redistribution checks.
+
 Use a Linux graphical desktop or WSLg. Installation downloads require a network;
 local testing is offline after the required tools and Python packages are installed.
 The bundled ARM/RV32 firmware images require no ARM/RISC-V compiler. Verilog

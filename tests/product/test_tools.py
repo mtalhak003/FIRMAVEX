@@ -1,6 +1,7 @@
 import hashlib
 from pathlib import Path
 import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -42,10 +43,40 @@ def test_identity_rejects_mid_read_mutation(tmp_path, monkeypatch):
 
 
 def test_missing_dependency_has_structured_error(monkeypatch):
-    monkeypatch.setattr(tools.shutil, "which", lambda name: None)
+    monkeypatch.setattr(tools.shutil, "which", lambda name, *, path=None: None)
     with pytest.raises(ProductError) as caught:
         tools.discover()
     assert caught.value.category == "missing_dependency"
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux ARM runtime search path")
+@pytest.mark.parametrize("entry", ["", ".", "relative/bin"])
+@pytest.mark.parametrize("name", ["qemu-system-arm", "arm-none-eabi-gdb", "gdb-multiarch", "gdb", "arm-none-eabi-gcc"])
+def test_implicit_linux_tool_search_ignores_working_directory(tmp_path, monkeypatch, entry, name):
+    monkeypatch.chdir(tmp_path)
+    local = tmp_path / entry / name
+    local.parent.mkdir(parents=True, exist_ok=True)
+    local.write_text("fixture only")
+    local.chmod(0o755)
+    trusted = tmp_path / "trusted tools"
+    trusted.mkdir()
+    for tool in ("qemu-system-arm", name if "gdb" in name else "gdb", "arm-none-eabi-gcc"):
+        if tool == name:
+            continue
+        path = trusted / tool
+        path.write_text("fixture only")
+        path.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{entry}:{trusted}")
+    monkeypatch.setattr(tools, "_probe", lambda *args: pytest.fail("Unexpected tool probe"))
+    with pytest.raises(ProductError, match="Required tool not found"):
+        tools.discover(require_compiler=True, _managed=False)
+    (trusted / name).write_text("fixture only")
+    (trusted / name).chmod(0o755)
+    assert tools._resolve(name, None) == str(trusted / name)
+    monkeypatch.setenv("PATH", entry)
+    with pytest.raises(ProductError, match="Required tool not found"):
+        tools._resolve(name, None)
+    assert tools._resolve(name, str(local)) == str(local)
 
 
 @pytest.fixture
@@ -56,7 +87,7 @@ def fake_tool_probes(tmp_path, monkeypatch):
         path.write_text("executable")
         path.chmod(0o755)
         paths[name] = str(path)
-    monkeypatch.setattr(tools.shutil, "which", lambda name: paths.get(name))
+    monkeypatch.setattr(tools.shutil, "which", lambda name, *, path=None: paths.get(name))
     calls = []
     def run(command, **kwargs):
         calls.append(command)

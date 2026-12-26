@@ -252,6 +252,15 @@ def test_installation_guidance_is_offline_metadata(system, profile):
     assert "does not bundle" in result["redistribution"]
 
 
+def test_linux_rv32_guidance_offers_direct_debian_package():
+    linux = tools.installation_guidance("riscv32-virt", system="Linux")
+    assert linux["command"] == "sudo apt-get install qemu-system-misc gdb-multiarch"
+    assert "Debian 13" in linux["instructions"]
+    assert "qemu-system-riscv" in linux["instructions"]
+    for profile, system in [("verilog-icarus", "Linux"), ("cortex-m3-mps2", "Linux"), ("riscv32-virt", "Darwin")]:
+        assert "qemu-system-riscv" not in tools.installation_guidance(profile, system=system)["instructions"]
+
+
 def test_vendor_snapshot_preserves_backend_tools_and_subtools(tmp_path):
     from firmavex.product import runtime_setup
     vendor = tmp_path / "vendor"
