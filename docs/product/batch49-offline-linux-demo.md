@@ -24,23 +24,31 @@ results. It is not a standalone desktop installer. Download an artifact from the
 exact reviewed commit's successful product run; do not treat a different run's
 artifact as equivalent.
 
-After extracting the trusted CI artifact into a separate folder:
+From a separately reviewed checkout of the matching revision, check the ZIP
+before extracting it. Use the SHA-256 reported for that artifact by Actions.
+Keep the ZIP outside the checkout in a private folder. Stop on any failure.
 
 ```sh
-sha256sum -c SHA256SUMS
-# Use an existing trusted Python environment with dependencies already installed:
-python -m pip install --no-index --no-deps --force-reinstall ./firmavex_desktop-0.3.0.dev2-py3-none-any.whl
+python3 -B -m tools.verify_linux_demo --archive "$DEMO_ZIP" --archive-sha256 "$ACTIONS_SHA256"
+```
+
+For a fresh environment, the reviewed checkout includes
+`packaging/linux-desktop-requirements.lock`. The dependency wheels are acquired
+separately. Follow `docs/product/linux-beta-acceptance.md` in that checkout for
+the complete offline installation procedure. If using a dedicated trusted
+environment that already contains the dependencies and no FIRMAVEX installation,
+run these commands in the newly extracted directory.
+
+```sh
+sha256sum --check --strict SHA256SUMS
+PIP_CONFIG_FILE=/dev/null python -m pip --isolated install --no-index --no-deps ./firmavex_desktop-0.3.0.dev2-py3-none-any.whl
+python -m pip check
 firmavex-demo --help
 ```
 
-Use a dedicated trusted Python environment. `--force-reinstall` replaces this
-application package even if an older build reports the same development version.
-Saved projects and results must remain outside the environment/package directory.
-The manual install command deliberately performs no dependency downloads. For a
-fresh environment, provide an independently reviewed offline wheelhouse for
-dependencies; they are not silently vendored here. A local checksum inventory
-detects byte changes, not publisher authenticity or signing trust. Neither this
-Python package nor the desktop installer is newly signed by this batch.
+Keep saved projects and results outside the environment and package directory.
+Checksums detect byte changes. They do not establish publisher authenticity or
+grant permission to redistribute dependencies.
 
 ## Preflight, run and verify
 

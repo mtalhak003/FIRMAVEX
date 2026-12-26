@@ -1,0 +1,162 @@
+# Beta 0.1 Linux trial
+
+**Public release remains blocked.** This procedure is for a supervised trial
+with trusted tools and bundled examples on x86-64 Linux. The Python package
+version remains `0.3.0.dev2`. Beta 0.1 is a release target. No installer,
+runtime pack, security boundary or native Windows or macOS support is implied.
+
+## Identify the package
+
+Use a reviewed checkout and the **same revision** of a successful
+[product workflow](../../.github/workflows/product.yml). Record the repository,
+full commit, run ID, artifact ID and upload ZIP SHA-256 independently of the
+download. A pull request run may test a merge revision. Confirm the actual
+revision before comparing. Select `firmavex-offline-linux-demo-<commit>`.
+A locally built replacement cannot establish the identity of a CI download.
+
+From the reviewed checkout, set `DEMO_ZIP` to the absolute path of a stable
+private copy outside the checkout and `ACTIONS_SHA256` to the independent
+64-character lowercase digest. Run this check **before extracting anything**.
+
+```bash
+python3 -B -m tools.verify_linux_demo \
+  --archive "$DEMO_ZIP" --archive-sha256 "$ACTIONS_SHA256"
+```
+
+Require exit 0 and `integrity_matched`. The read-only checker compares the
+outer digest, the four flat member names, bounded ZIP structure, CRCs and the
+exact three-line GNU checksum inventory. It expects a wheel and source archive
+for this checkout's version plus README.md and SHA256SUMS. The
+[existing ZIP limits](batch43-artifact-integrity.md) apply, including rejection
+of ZIP64. An unsupported archive must stay blocked for review. The check does
+not authenticate the publisher, inspect the contents of nested distributions,
+or provide an atomic snapshot. Use only a trusted, stable directory without
+concurrent writers.
+
+## Install into a new environment
+
+Use CPython 3.11 or 3.12. Prepare the trusted external Linux tools and Qt host
+libraries from the [source setup](../../README.md#install-and-launch).
+The dependency lock is an exact subset of the build lock. It includes
+pyelftools, PySide6, Essentials, Addons and Shiboken. On a connected machine
+matching the destination platform and Python version, choose a fresh private
+`WHEELHOUSE` and run the following from the reviewed checkout.
+
+```bash
+python3 -m pip download --only-binary=:all: --require-hashes \
+  -r packaging/linux-desktop-requirements.lock --dest "$WHEELHOUSE"
+```
+
+Transfer the wheelhouse separately if needed. Do not distribute it without
+the applicable component and license review. The ZIP contains no dependency
+wheels or runtime tools. Once the earlier check passes, run the following in
+Bash from the reviewed checkout on the trial machine. Use an absolute local
+`WHEELHOUSE` path. Keep the printed directory for inspection even on failure.
+
+```bash
+(
+  set -euo pipefail
+  unset PYTHONPATH PYTHONHOME
+  export PIP_CONFIG_FILE=/dev/null PIP_DISABLE_PIP_VERSION_CHECK=1
+  trial=$(mktemp -d "$HOME/firmavex-trial.XXXXXX")
+  echo "$trial"
+  python3 -B -m tools.verify_linux_demo --archive "$DEMO_ZIP" --archive-sha256 "$ACTIONS_SHA256"
+  mkdir "$trial/package"
+  python3 -B -m zipfile -e "$DEMO_ZIP" "$trial/package"
+  (cd "$trial/package" && sha256sum --check --strict SHA256SUMS)
+  python3 -m venv "$trial/venv"
+  py="$trial/venv/bin/python"
+  "$py" -m pip --isolated install --no-index --only-binary=:all: --require-hashes \
+    --find-links "$WHEELHOUSE" -r packaging/linux-desktop-requirements.lock
+  cd "$trial"
+  "$py" -m pip --isolated install --no-index --no-deps --no-compile "$trial/package"/*.whl
+  "$py" -m pip --isolated check
+  "$py" -I -B -c 'import firmavex, pathlib, sys; assert pathlib.Path(firmavex.__file__).is_relative_to(sys.prefix); print(firmavex.__file__)'
+  "$trial/venv/bin/firmavex-demo" preflight
+  "$trial/venv/bin/firmavex-demo" run --output "$trial/demo"
+  "$trial/venv/bin/firmavex-demo" verify "$trial/demo"
+)
+```
+
+Compare all six results against the [trusted case table](batch55-linux-beta-acceptance.md#trusted-cases-and-retained-outcomes).
+The missing-verdict HDL case must return `invalid_output`. Verification should
+report six cases and no firmware dispatch. Preserve partial results on failure.
+Never rerun into an existing destination. For rollback, retain the previous
+environment, projects and archives independently. Switch back to its launcher
+only for compatible data. Retire the new environment separately after saving
+reports and reviewing the trial. No automatic migration or cleanup occurs.
+
+## Desktop retest
+
+Launch the new environment's `bin/firmavex-desktop` from outside the checkout
+in an interactive Linux session. Follow the [GUI walkthrough](batch49-offline-linux-demo.md#gui-walkthrough)
+and [single-instance WSLg procedure](desktop.md#interactive-wslg-retest) where
+applicable. Keep one fresh diagnostic file per launch and preserve both
+generations. Use disposable copies of trial data for any negative tests.
+
+- Pick a saved Verilog run with a listed VCD. **Verify folder…** should show
+  the correct folder, per-file outcome and freshness. Scroll to the artifact
+  table on a short screen. Export verification and full reports to new folders.
+- **Close workspace** or Ctrl+W returns to the main window when idle. During
+  work the footer keeps **Cancel and clean up** available. A title-bar close
+  requests cancellation and defers closure until the controller is idle.
+  Do not start another job or terminate the worker during cleanup.
+- For a long verification, check the log in session order. Look for
+  `started`, `cancel_requested` and `result` with outcome `cancelled`.
+  A result of `verified` means completion won the race. A worker error or
+  missing record cannot establish successful cancellation. For deferred
+  closure, also check the initial busy refusal and later idle acceptance,
+  parent navigation, explicit reopening and unchanged saved bytes.
+- Record the platform, display and scaling, exact artifact, operator actions
+  and UTC times. Review logs and reports for private paths before sharing.
+
+## Remove the trial application
+
+Close the desktop after all workers finish. Set `trial` to the exact private
+trial directory printed during installation. Use this only for the disposable
+virtual environment created above. Inspect the package location first. Keep
+the original download, reports, evidence and any earlier installation.
+
+```bash
+"$trial/venv/bin/python" -m pip --isolated show firmavex-desktop
+```
+
+The location must be inside this trial's venv. Record hashes of the demo
+before removal and confirm that its files remain unchanged. Run this once
+in Bash, after saving a separate backup of your work.
+
+```bash
+(
+  set -euo pipefail
+  cd "$trial"
+  py="$PWD/venv/bin/python"
+  audit=$(mktemp -d "$PWD/removal-check.XXXXXX")
+  find demo -type f -print0 | sort -z | xargs -0 sha256sum > "$audit/retained.sha256"
+  test -s "$audit/retained.sha256"
+  "$py" -m pip --isolated uninstall firmavex-desktop
+  "$py" -I -B -c 'import importlib.util; assert importlib.util.find_spec("firmavex") is None'
+  test -z "$(find "$PWD/venv/bin" -name 'firmavex*' -print -quit)"
+  "$py" -m pip --isolated check
+  sha256sum --check --strict --quiet "$audit/retained.sha256"
+)
+```
+
+This removes the trial application and its launchers. Python, dependency
+wheels, the virtual environment, external runtime tools, settings and user
+data remain. Use a new environment for the next trial.
+
+## Release decision
+
+The [Issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) retest remains outstanding.
+The original inaccessible modal has no confirmed cause. Automated Qt checks
+do not establish physical navigation, an extended single-instance Wayland
+session or human cancellation during verification. [Issue #18](https://github.com/mtalhak003/FIRMAVEX/issues/18)
+still requires exact-artifact evidence and review. CI compares unpacked bytes
+with its local build and reports the upload digest. This is distinct from an
+independent check of the outer ZIP. Retain both records.
+
+The [release policy](release-policy.md) and [component review](../../packaging/dependency-review.json)
+still require a clean reviewed revision, applicable native and installation
+evidence, redistribution and signing decisions and explicit approval. A
+trusted wheel trial supplies no clean-OS installer or hostile-input assurance.
+Separate research replication and frozen results are outside this decision.

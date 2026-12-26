@@ -10,8 +10,10 @@ import os
 from pathlib import Path
 import threading
 import time
+from uuid import uuid4
 
 from PySide6.QtCore import QEvent, QObject, QTimer
+from PySide6.QtGui import QWindow
 from PySide6.QtWidgets import QApplication, QWidget
 
 
@@ -21,6 +23,10 @@ BACKUP_COUNT = 1
 HEARTBEAT_INTERVAL_MS = 1_000
 
 _EVENT_NAMES = {
+    QEvent.Type.Close: "close",
+    QEvent.Type.Expose: "expose",
+    QEvent.Type.WindowBlocked: "window_blocked",
+    QEvent.Type.WindowUnblocked: "window_unblocked",
     QEvent.Type.ApplicationStateChange: "application_state_change",
     QEvent.Type.WindowActivate: "window_activate",
     QEvent.Type.WindowDeactivate: "window_deactivate",
@@ -49,12 +55,23 @@ def _widget_state(widget: QWidget | None) -> dict | None:
     }
 
 
+def _surface_state(handle: QWindow | None) -> dict | None:
+    if handle is None:
+        return None
+    return {
+        "visibility": handle.visibility().name,
+        "exposed": handle.isExposed(),
+        "active": handle.isActive(),
+    }
+
+
 class QtDiagnostics(QObject):
     """Record selected Qt lifecycle events and aggregate worker progress timing."""
 
     def __init__(self, application: QApplication, log_path: Path):
         super().__init__(application)
         self.application = application
+        self._session_id = uuid4().hex
         self._started_ns = time.monotonic_ns()
         self._last_heartbeat_ns = self._started_ns
         self._closed = False
@@ -88,9 +105,20 @@ class QtDiagnostics(QObject):
             "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
             "elapsed_ms": round((time.monotonic_ns() - self._started_ns) / 1_000_000, 3),
             "record_type": record_type,
+            "session_id": self._session_id,
             **values,
         }
         self._logger.info(json.dumps(record, separators=(",", ":"), sort_keys=True))
+
+    def backend_close(self, *, accepted: bool, busy: bool) -> None:
+        self._write("backend_close", {"accepted": accepted, "busy": busy})
+
+    def verification_event(self, phase: str, status: object = None) -> None:
+        # Never log a worker-supplied string without checking the fixed vocabulary.
+        outcome = status if type(status) is str and status in {
+            "cancelled", "verified", "failed", "unavailable"
+        } else None
+        self._write("backend_verification", {"phase": phase, "outcome": outcome})
 
     def eventFilter(self, receiver: QObject, event: QEvent) -> bool:
         name = _EVENT_NAMES.get(event.type())
@@ -98,6 +126,11 @@ class QtDiagnostics(QObject):
             return False
 
         widget = receiver if isinstance(receiver, QWidget) else None
+        # State changes propagate to every child and can rotate away the incident.
+        if (widget is not None and not widget.isWindow()
+                and name in {"window_activate", "window_deactivate", "window_blocked",
+                             "window_unblocked", "enabled_change", "show", "hide"}):
+            return False
         window = widget.window() if widget is not None else self.application.activeWindow()
         focus = self.application.focusWidget()
         modal = self.application.activeModalWidget()
@@ -105,6 +138,9 @@ class QtDiagnostics(QObject):
             "qt_event",
             {
                 "event": name,
+                "spontaneous": event.spontaneous(),
+                "surface": _surface_state(receiver if isinstance(receiver, QWindow)
+                                          else widget.windowHandle() if widget is not None else None),
                 "receiver_class": type(receiver).__name__,
                 "window": _widget_state(window),
                 "receiver": _widget_state(widget),
@@ -164,6 +200,8 @@ class QtDiagnostics(QObject):
             {
                 "interval_ms": HEARTBEAT_INTERVAL_MS,
                 "delay_ms": round(max(0, now_ns - self._last_heartbeat_ns - interval_ns) / 1_000_000, 3),
+                "modal_widget": _widget_state(self.application.activeModalWidget()),
+                "modal_surface": _surface_state(self.application.modalWindow()),
                 **progress,
             },
         )

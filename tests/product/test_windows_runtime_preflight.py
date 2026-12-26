@@ -995,9 +995,10 @@ def test_additional_windows_reserved_names_are_refused_before_filesystem_access(
 
 
 @pytest.mark.parametrize('value', ['COM0.exe', 'COM10.exe'])
-def test_ordinary_nonreserved_device_like_names_remain_lexically_supported(value):
+def test_ordinary_nonreserved_device_like_names_remain_lexically_supported(value, tmp_path):
     assert not PureWindowsPath(value).is_reserved()
-    base = Path.cwd() / 'ordinary-preflight-base'
+    # The checkout itself may be a forbidden preflight input.
+    base = tmp_path / 'ordinary-preflight-base'
     assert preflight._lexical_path(value, base) == base / value
 
 

@@ -57,7 +57,7 @@ jobs:
           tests/product/test_benchmark_scan.py tests/product/test_benchmark_checkout.py tests/product/test_demo_archive_paths.py
           tests/product/test_benchmark_replication.py tests/product/test_replication_records.py tests/product/test_replication_provenance.py
           tests/product/test_windows_runtime_inventory.py
-          tests/product/test_artifact_member_integrity.py
+          tests/product/test_artifact_member_integrity.py tests/product/test_verify_linux_demo.py
           tests/product/test_config.py
           tests/product/test_protocol.py
           tests/product/test_worker.py
@@ -166,6 +166,10 @@ jobs:
           "$RUNNER_TEMP/firmavex-venv/bin/python" -m tools.check_build_inputs
           # Existing research tests still resolve this executable name.
           ln -s "$(command -v gdb-multiarch)" "$RUNNER_TEMP/firmavex-venv/bin/arm-none-eabi-gdb"
+      - name: Cache the locked Python wheels for the offline desktop trial
+        run: |
+          python -m pip download --only-binary=:all: --require-hashes \
+            -r packaging/linux-desktop-requirements.lock --dest "$RUNNER_TEMP/desktop-wheels"
       - name: Probe selected runtime capabilities
         run: |
           "$RUNNER_TEMP/firmavex-venv/bin/firmavex" doctor
@@ -250,6 +254,7 @@ jobs:
           sha256sum -- *.whl *.tar.gz README.md > SHA256SUMS
           sha256sum --check SHA256SUMS
       - name: Retain offline Linux demo package
+        id: demo_upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: firmavex-offline-linux-demo-${{ github.sha }}
@@ -258,6 +263,56 @@ jobs:
           retention-days: 14
       - name: Whitespace check
         run: git diff --check
+      - name: Record and require a specific Linux demo upload
+        shell: bash
+        env:
+          ARTIFACT_ID: ${{ steps.demo_upload.outputs.artifact-id }}
+          ARCHIVE_SHA256: ${{ steps.demo_upload.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ && "$ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          printf 'Linux demo for `%s` · artifact `%s` · upload ZIP SHA-256 `%s`\n' \
+            "$GITHUB_SHA" "$ARTIFACT_ID" "$ARCHIVE_SHA256" >> "$GITHUB_STEP_SUMMARY"
+      - name: Download this run's Linux demo for installed acceptance
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          artifact-ids: ${{ steps.demo_upload.outputs.artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/downloaded-demo
+      - name: Check downloaded payloads and run the installed Linux demo
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          # The action returns unpacked files. Compare against this build before
+          # using the manifest or installing anything from the download.
+          payload="$RUNNER_TEMP/downloaded-demo"
+          diff --no-dereference --brief --recursive "$RUNNER_TEMP/firmavex-offline-demo" "$payload"
+          (cd "$payload" && sha256sum --check --strict SHA256SUMS)
+          trial=$(mktemp -d "$RUNNER_TEMP/installed-demo.XXXXXX")
+          unset PYTHONHOME PYTHONPATH
+          export PIP_CONFIG_FILE=/dev/null PIP_DISABLE_PIP_VERSION_CHECK=1
+          python -m venv "$trial/venv"
+          py="$trial/venv/bin/python"
+          "$py" -m pip --isolated install --no-index --find-links "$RUNNER_TEMP/desktop-wheels" \
+            --only-binary=:all: --require-hashes -r packaging/linux-desktop-requirements.lock
+          cd "$trial"
+          "$py" -m pip --isolated install --no-index --no-deps --no-compile "$payload"/*.whl
+          "$py" -m pip --isolated check
+          "$py" -I -B -c 'import firmavex, pathlib, sys; assert pathlib.Path(firmavex.__file__).is_relative_to(sys.prefix)'
+          "$trial/venv/bin/firmavex-desktop" --smoke-test
+          "$trial/venv/bin/firmavex-demo" preflight
+          "$trial/venv/bin/firmavex-demo" run --output "$trial/demo"
+          "$trial/venv/bin/firmavex-demo" verify "$trial/demo"
+          # Uninstall only the newly installed trial distribution. Preserve all
+          # project, report and evidence bytes outside its virtual environment.
+          find demo -type f -print0 | sort -z | xargs -0 sha256sum > retained.sha256
+          test -s retained.sha256
+          "$py" -m pip --isolated uninstall -y firmavex-desktop
+          "$py" -I -B -c 'import importlib.util; assert importlib.util.find_spec("firmavex") is None'
+          test -z "$(find "$trial/venv/bin" -name 'firmavex*' -print -quit)"
+          "$py" -m pip --isolated check
+          sha256sum --check --strict --quiet retained.sha256
       - name: Publish bounded native timeout diagnostics
         if: always()
         run: python tools/product_ci_tests.py --report-diagnostics

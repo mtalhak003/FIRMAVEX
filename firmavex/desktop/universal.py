@@ -41,12 +41,21 @@ _LABELS = {
 
 
 def _preview(record: dict, *, session_only=False) -> str:
-    text = json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False)
-    if len(text) > 65536:
-        note = ('all bounded artifact rows remain in Verify evidence; no verification report was saved.'
-                if session_only else 'the complete record remains on disk.')
-        return text[:65536] + '\n[Display truncated; ' + note + ']'
-    return text
+    # Most of a large artifact list never reaches the viewport. Stop encoding
+    # after its visible prefix instead of retaining a second full JSON string.
+    encoder = json.JSONEncoder(indent=2, sort_keys=True, ensure_ascii=False)
+    parts = []
+    remaining = 65536
+    for chunk in encoder.iterencode(record):
+        if len(chunk) > remaining:
+            parts.append(chunk[:remaining])
+            note = ('all bounded artifact rows remain in Verify evidence; no verification report was saved.'
+                    if session_only else 'the complete record remains on disk.')
+            parts.append('\n[Display truncated; ' + note + ']')
+            break
+        parts.append(chunk)
+        remaining -= len(chunk)
+    return ''.join(parts)
 
 
 class UniversalWindow(QMainWindow):
@@ -102,7 +111,12 @@ class UniversalWindow(QMainWindow):
 
     def _build(self):
         body = QWidget()
-        self.setCentralWidget(body)
+        # Keep review controls reachable on short screens and with large fonts.
+        self.workspace_scroll = QScrollArea()
+        self.workspace_scroll.setWidgetResizable(True)
+        self.workspace_scroll.setAccessibleName("Backend setup and saved evidence")
+        self.workspace_scroll.setWidget(body)
+        self.setCentralWidget(self.workspace_scroll)
         layout = QVBoxLayout(body)
         self.notice = QLabel(
             "Local emulation and HDL simulation • trusted projects only • no hardware validation. "
@@ -206,10 +220,7 @@ class UniversalWindow(QMainWindow):
         for button in (self.check_button, self.setup_button, self.example_button, self.arm_button):
             actions.addWidget(button)
         layout.addLayout(actions)
-        execution_actions = QHBoxLayout()
-        execution_actions.addWidget(self.run_button)
-        execution_actions.addWidget(self.cancel_button)
-        layout.addLayout(execution_actions)
+        layout.addWidget(self.run_button)
         self.workflow_hint = QLabel()
         self.workflow_hint.setTextFormat(Qt.TextFormat.PlainText)
         self.workflow_hint.setWordWrap(True)
@@ -226,6 +237,8 @@ class UniversalWindow(QMainWindow):
         self.job_state_label.setAccessibleName('Current supervised operation state')
         layout.addWidget(self.job_state_label)
         split = QSplitter()
+        split.setChildrenCollapsible(False)
+        split.setMinimumHeight(18 * self.fontMetrics().height())
         history_panel = QWidget()
         history_layout = QVBoxLayout(history_panel)
         history_layout.addWidget(QLabel("Saved job history — reopen without execution"))
@@ -344,8 +357,12 @@ class UniversalWindow(QMainWindow):
         comparison_layout.addWidget(self.comparison_view)
         self.comparison_panel = comparison_panel
         self.tabs.addTab(comparison_panel, 'Compare saved runs')
-        self.verification_panel = QWidget()
-        verification_layout = QVBoxLayout(self.verification_panel)
+        self.verification_panel = QScrollArea()
+        self.verification_panel.setWidgetResizable(True)
+        self.verification_panel.setAccessibleName('Verification details and artifact checks')
+        verification_body = QWidget()
+        self.verification_panel.setWidget(verification_body)
+        verification_layout = QVBoxLayout(verification_body)
         self.verification_target = QLabel('No verification folder selected')
         self.verification_target.setTextFormat(Qt.TextFormat.PlainText)
         self.verification_target.setWordWrap(True)
@@ -377,6 +394,9 @@ class UniversalWindow(QMainWindow):
         self.verification_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.verification_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.verification_table.setAccessibleName('Per-artifact evidence verification results')
+        self.verification_table.setMinimumHeight(
+            self.verification_table.horizontalHeader().sizeHint().height()
+            + 3 * self.verification_table.verticalHeader().defaultSectionSize())
         verification_layout.addWidget(self.verification_table)
         self.tabs.addTab(self.verification_panel, 'Verify evidence')
         self.summary_view.setPlaceholderText('Prepare a trusted example or open a saved run to review its outcome here.')
@@ -389,6 +409,15 @@ class UniversalWindow(QMainWindow):
         self.export_button = self._button("Export report, logs and waveforms…", self.export)
         exports.addWidget(self.reproduce_button)
         exports.addWidget(self.export_button)
+        self.summary_buttons = {}
+        for extension in ("html", "pdf"):
+            button = self._button(extension.upper() + "…",
+                                  lambda checked=False, ext=extension: self.save_summary(ext))
+            button.setAccessibleName("Save " + extension.upper() + " summary of selected result")
+            button.setToolTip("Local snapshot with outcome, target, timing, environment and input hash "
+                              "when available. No paths, logs, input values or source. No re-verification.")
+            self.summary_buttons[extension] = button
+            exports.addWidget(button)
         layout.addLayout(exports)
         self.export_feedback_label = QLabel('Export creates a fresh report folder; opening or exporting saved evidence does not execute a target.')
         self.export_feedback_label.setTextFormat(Qt.TextFormat.PlainText)
@@ -400,6 +429,11 @@ class UniversalWindow(QMainWindow):
         self.status_label.setTextFormat(Qt.TextFormat.PlainText)
         self.status_label.setWordWrap(True)
         self.statusBar().addWidget(self.status_label, 1)
+        self.statusBar().addPermanentWidget(self.cancel_button)
+        self.close_button = self._button("Close workspace", self.close)
+        self.close_button.setShortcut("Ctrl+W")
+        self.close_button.setToolTip("Return to the main window after the active operation finishes.")
+        self.statusBar().addPermanentWidget(self.close_button)
 
     @Slot()
     def _profile_changed(self):
@@ -569,17 +603,6 @@ class UniversalWindow(QMainWindow):
         self.job_state_label.setText(labels.get(command, 'Running supervised operation') + '…')
         if command == 'backend_export':
             self.export_feedback_label.setText('Export in progress. Waiting for the worker to confirm the destination and files.')
-        if command == 'backend_verify':
-            self._verification_session = {'provenance': {
-                'archive': payload['run_dir'], 'started_at': datetime.now(timezone.utc).isoformat(),
-                'scope': 'Unavailable until worker completion'}}
-            self.verification_provenance.setText('Verification in progress. Freshness: unknown.')
-            self.verification_table.setRowCount(0)
-            self.verification_target.setText('Verification folder: ' + display_text(payload.get('run_dir', 'unavailable'), 500))
-            self.verification_label.setText('Inspecting archive; artifact count is not known yet. Cancel stops verification without changing saved files.')
-            self.verification_progress.setRange(0, 0)
-            self.verification_progress.setTextVisible(False)
-            self.tabs.setCurrentWidget(self.verification_panel)
         if command == 'backend_compare':
             self.comparison_view.setRowCount(0)
             self.comparison_scope.setText('Comparison in progress. Previous values cleared; cancellation does not produce a comparison.')
@@ -612,6 +635,21 @@ class UniversalWindow(QMainWindow):
                 self.status_label.setText('Operation not started. Retry after the worker is idle; the previous saved result remains selected.')
             self._refresh()
             return False
+        # Only replace the last session after admission. Protocol validation
+        # can emit a synchronous error and return False without starting a job.
+        if command == 'backend_verify':
+            self._verification_session = {'provenance': {
+                'archive': payload['run_dir'], 'started_at': datetime.now(timezone.utc).isoformat(),
+                'scope': 'Unavailable until worker completion'}}
+            self.verification_provenance.setText('Verification in progress. Freshness: unknown.')
+            self.verification_table.setRowCount(0)
+            self.verification_target.setText('Verification folder: ' + display_text(payload.get('run_dir', 'unavailable'), 500))
+            self.verification_label.setText('Inspecting archive; artifact count is not known yet. Cancel stops verification without changing saved files.')
+            self.verification_progress.setRange(0, 0)
+            self.verification_progress.setTextVisible(False)
+            self.tabs.setCurrentWidget(self.verification_panel)
+            self.verification_panel.verticalScrollBar().setValue(0)
+            self.workspace_scroll.ensureWidgetVisible(self.tabs, 0, 6)
         return True
 
     @Slot()
@@ -890,6 +928,30 @@ class UniversalWindow(QMainWindow):
             destination = Path(parent) / ("firmavex-backend-export-" + uuid4().hex[:12])
             self._start("backend_export", {"run_dir": str(self.active_run), "output_dir": str(destination)}, output=destination)
 
+    def save_summary(self, extension):
+        if self.busy or self._closing or self.active_run is None or self.record is None:
+            return
+        from .share_report import export_summary
+
+        run, record = self.active_run, self.record
+        parent = QFileDialog.getExistingDirectory(
+            self, "Choose a folder outside the saved run for a new " + extension.upper() + " summary")
+        # A native picker can dispatch events before returning. Only export the
+        # selection the user saw, and never after a close or new job.
+        if (not parent or self.busy or self._closing or self.active_run != run
+                or self.record is not record):
+            return
+        destination = Path(parent) / ("firmavex-summary-" + uuid4().hex[:12] + "." + extension)
+        try:
+            saved = export_summary(record, run, destination)
+        except (ValueError, OSError, RuntimeError):
+            self.export_feedback_label.setText(
+                "Summary export failed. Select a completed backend result and choose a writable "
+                "local folder outside the run. Do not share a partial file.")
+            return
+        self.export_feedback_label.setText(
+            "Saved local summary without re-verification. Review before sharing: " + display_text(saved, 1000))
+
     @Slot(dict)
     def _progress(self, envelope):
         payload = envelope.get('payload', {})
@@ -1089,7 +1151,7 @@ class UniversalWindow(QMainWindow):
             self._refresh()
             return
         if command in {'backend_check', 'backend_prepare', 'backend_export', 'backend_history', 'backend_compare', 'backend_verify', 'backend_verification_review', 'backend_preflight', 'backend_configurations', 'backend_inspect'}:
-            if command == 'backend_verify':
+            if command == 'backend_verify' and self.busy:
                 for index in range(self.verification_table.rowCount()):
                     state = self.verification_table.item(index, 1)
                     if state.text() in {'pending', 'checking'}:
@@ -1182,11 +1244,15 @@ class UniversalWindow(QMainWindow):
 
         self.freshness_button.setEnabled(idle and self._verification_session is not None)
         self.verification_export_button.setEnabled(idle and self._verification_session is not None)
+        self.close_button.setEnabled(idle)
         self.cancel_button.setEnabled(self.busy and not self._closing)
         if self._cancellation_requested:
             self.cancel_button.setEnabled(False)
         self.reproduce_button.setEnabled(idle and self.active_run is not None and self.record is not None and self.record.get("status") in {"passed", "triggered"} and self.trust_box.isChecked())
         self.export_button.setEnabled(idle and self.active_run is not None and self.record is not None)
+        for button in self.summary_buttons.values():
+            button.setEnabled(idle and self.active_run is not None and self.record is not None
+                              and self.record.get("status") != "incomplete")
         self.progress_bar.setRange(0, 0 if self.busy else 1)
         self.progress_bar.setValue(0 if self.busy or self._terminal_job_state is None else 1)
         self.progress_bar.setFormat('Finished' if self._terminal_job_state and self._terminal_job_state[1] else 'Stopped' if self._terminal_job_state else 'Idle')
@@ -1195,11 +1261,23 @@ class UniversalWindow(QMainWindow):
         elif not self.busy and self._terminal_job_state is not None:
             self.job_state_label.setText(self._terminal_job_state[0])
 
+    def restore_if_minimized(self):
+        if self.isMinimized():
+            self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
+
     def closeEvent(self, event: QCloseEvent):
-        if not self.controller.shutdown():
+        from .qt_diagnostics import active_qt_diagnostics
+
+        ready = self.controller.shutdown()
+        diagnostics = active_qt_diagnostics()
+        if diagnostics is not None:
+            diagnostics.backend_close(accepted=ready, busy=self.busy)
+        if not ready:
             self._closing = True
             self.status_label.setText("Closing after cancellation, persistence and process-tree cleanup…")
             self._refresh()
             event.ignore()
             return
+        # XCB can reapply a minimized state on remap if we hide it first.
+        self.restore_if_minimized()
         event.accept()

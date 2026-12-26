@@ -1,0 +1,76 @@
+# FIRMAVEX Beta 0.1 status
+
+**Public release blocked.** Product version `0.3.0.dev2`. The target is a
+trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
+[PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23) ·
+[Product CI](https://github.com/mtalhak003/FIRMAVEX/actions/workflows/product.yml) ·
+[GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
+[Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
+
+## Resume from GitHub
+
+Use the prepared environment and the latest verified tip of
+`fix/batch56-1-modal-window`. Its reviewed baseline was
+`a4f2fec37b874e30d02b5fe9e5dbd56363853bcb`. Check for newer work before
+editing. Use [AGENTS.md](AGENTS.md) and the commands below. If the PR moved,
+inspect its base, head, and other active work before choosing a successor.
+Remote pull refs establish revision identity only. Check Actions for the exact
+head and tested merge revision, investigate failing jobs and record their links.
+Never treat a missing run as green. Do not merge or publish.
+
+```bash
+source /workspace/firmavex-env/activate
+cd /workspace/FIRMAVEX
+git status -sb -- . ':!evidence'
+git fetch origin --no-tags
+git ls-remote origin 'refs/heads/*' 'refs/pull/*/merge' refs/pull/23/head
+git log -5 --oneline
+git worktree list
+python -m pip check
+python -m tools.check_build_inputs
+export FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1 PYTEST_QT_API=pyside6
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider tests/product tests/backends tests/desktop
+python -B -m pytest -q -ra -p no:cacheprovider tests --ignore=tests/product --ignore=tests/backends --ignore=tests/desktop
+git diff --check -- . ':!evidence'
+```
+
+## Evidence and next actions
+
+| Batch | Verified locally | Outstanding |
+| --- | --- | --- |
+| 56.2 | `6b46f78` fixes a reproducible retained minimized modal, preserves verification on refusal and covers cancellation, cleanup and navigation. | Confirm recovery on the original WSLg desktop. The original incident's cause remains unconfirmed. |
+| 57 | [Earlier trial](docs/product/development-progress.md#2026-12-25--linux-trial-work-after-batch-561) includes 12 scripted XCB cycles and 15 matching export hashes. | Perform the [interactive retest](docs/product/linux-beta-acceptance.md#desktop-retest) on one launch, including the long verification, operator notes and scaling. |
+| 58 | `ca30b30` checks the Linux archive, locked dependencies and CI download. Existing Linux venv trial matched all 143 installed files. | Verify the actual GitHub artifact independently and test a fresh host, removal and data retention. |
+| 59 | Six [trusted cases](docs/product/batch55-linux-beta-acceptance.md#trusted-cases-and-retained-outcomes) matched with separately installed tools. Empty PATH blocked preflight. | Complete integrated runtime setup and clean-host checks. |
+| 60 | Bundled examples and repeat CLI runs exist. | Validate first-use and repeat testing from the installed UI. |
+| 61 | Existing evidence and verification exports passed local checks. | Standalone HTML and PDF sharing and installed viewer checks. |
+| 62 | The CLI verified 117 read-only files without a worker, rejected four changed copies. | Cross-host portable project and evidence round trip and compatibility tests. |
+| 63 | [Existing measurements](docs/product/batch53-benchmarking.md) cover trusted workloads. | Measure desktop and package cost, compare targeted changes. |
+| 64 | Hash-locked runtime subset, ZIP inventory tests, preflight isolation in `fc9dcd3`. | Complete security, license, source and dependency review. |
+| 65 | No candidate designated. | Required green CI, original downloaded bytes and digest, clear distribution and acceptance gates. |
+| 66 | No release approval. | Owner review of the exact candidate. |
+
+## Daily validation
+
+**2026-12-25** · [Local rehearsal and hashes](docs/product/development-progress.md#2026-12-25--linux-trial-work-after-batch-561)
+on the baseline plus the original 21 files. Required-tool suites above passed
+3,991 tests with 21 platform skips and 1,392 research tests with no skips.
+Zero failures or errors. Twenty skips require native Windows features or
+explicit Windows candidate workflows, one requires a macOS path alias.
+The local ZIP digest came from the local build. Do not reuse it as a CI digest.
+
+**2026-12-26** · PR #23 and the branch still matched the baseline before editing.
+Reviewed the original patch (SHA-256
+`1c6ed14fb408acc19763c776f827c91fe00947638481da4753b5e12a925c6ea2`).
+Four minimized-window cases failed before the fix. Each Qt selection below
+passed 123 tests. Packaging and preflight passed 308. No failures, errors or
+skips in these three selections. Rechecked the local ZIP with Python's ZIP
+reader for both verification and extraction, then checked all three hashes.
+The cloud Git transport exposes no issue or check-run details. Live issue
+state and required GitHub CI conclusions remain unverified.
+
+```bash
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py tests/desktop/test_universal.py tests/desktop/test_window.py tests/desktop/test_qt_diagnostics.py
+QT_QPA_PLATFORM=xcb xvfb-run -a python -B -m pytest -q -ra -p no:cacheprovider tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py tests/desktop/test_universal.py tests/desktop/test_window.py tests/desktop/test_qt_diagnostics.py
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider tests/product/test_verify_linux_demo.py tests/product/test_build_inputs.py tests/product/test_packaging.py tests/product/test_windows_preflight_validation.py tests/product/test_windows_runtime_preflight.py
+```

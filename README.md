@@ -33,6 +33,11 @@ contracts from ARM search; see the [capability guide](docs/product/unified-deskt
 
 ## Install and launch
 
+For a supervised Linux trial using a downloaded demo, follow the
+[Beta 0.1 package and acceptance guide](docs/product/linux-beta-acceptance.md).
+It covers ZIP integrity, a new offline environment, the six trusted cases and
+the outstanding release checks.
+
 From a reviewed product checkout on Ubuntu 24.04+/WSL2 with Python 3.11 or newer.
 Use a new virtual-environment directory; choose another name if the path below
 already exists:
@@ -47,10 +52,19 @@ python -m pip install '.[desktop]'
 firmavex-desktop
 ```
 
+On Debian 13 you can install `qemu-system-riscv` in place of
+`qemu-system-misc` for RV32. Keep `gdb-multiarch`. The
+[Linux runtime review](docs/product/linux-runtime-review.md) lists the
+required tools and open redistribution checks.
+
 Use a Linux graphical desktop or WSLg. Installation downloads require a network;
 local testing is offline after the required tools and Python packages are installed.
 The bundled ARM/RV32 firmware images require no ARM/RISC-V compiler. Verilog
 simulation requires Icarus, which compiles the supported testbench.
+
+[Run your first test](docs/product/first-test.md) walks through the three
+examples and their expected results. Choose **Guide to your first test
+(optional)** in setup for a short preview. Replay it from **Welcome**.
 
 In first-launch setup, choose ARM, RV32 or Verilog. ARM checks its runtime before
 preparing the built-in project. RV32/Verilog review opens their workspace without

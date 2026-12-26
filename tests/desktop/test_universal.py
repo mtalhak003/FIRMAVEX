@@ -330,13 +330,17 @@ def test_large_session_verification_preview_does_not_claim_a_saved_report(view):
     assert window.verification_table.rowCount() == 256
 
 
-def test_verification_with_real_supervised_worker_preserves_views_and_evidence(qtbot, tmp_path):
+def test_verification_with_real_supervised_worker_preserves_views_and_evidence(qtbot, tmp_path, monkeypatch):
     """Real worker transport and file checks; saved measurement stays synthetic."""
     import hashlib
     import json
-    window = UniversalWindow(data_root=tmp_path / 'supervised verification')
-    qtbot.addWidget(window)
-    window.show()
+    from PySide6.QtWidgets import QApplication
+    from firmavex.desktop.window import MainWindow
+    main = MainWindow(data_root=tmp_path / 'supervised verification')
+    qtbot.addWidget(main)
+    main.show()
+    assert main.open_backend('verilog-icarus')
+    window = main._universal_window
     root = window.data_root / 'runs' / 'saved'
     root.mkdir(parents=True)
     data = b'synthetic retained waveform'
@@ -349,10 +353,14 @@ def test_verification_with_real_supervised_worker_preserves_views_and_evidence(q
     before = {p.name: p.read_bytes() for p in root.iterdir()}
     window.refresh_history()
     window.history.setCurrentItem(window.history.item(0))
-    window.result_view.setPlainText('Original evidence view')
-    window.log_view.setPlainText('Original execution log')
-    window.comparison_view.setRowCount(1)
     try:
+        window.inspect(root)
+        qtbot.waitUntil(lambda: not window.busy, timeout=20000)
+        assert window.active_run == root and window.record['status'] == 'passed'
+        window.history.setCurrentItem(window.history.item(0))
+        window.result_view.setPlainText('Original evidence view')
+        window.log_view.setPlainText('Original execution log')
+        window.comparison_view.setRowCount(1)
         window.verify_selected()
         qtbot.waitUntil(lambda: not window.busy, timeout=20000)
         assert window.verification_table.rowCount() == 1
@@ -362,14 +370,26 @@ def test_verification_with_real_supervised_worker_preserves_views_and_evidence(q
         window.check_verification_changes()
         qtbot.waitUntil(lambda: not window.busy, timeout=20000)
         assert 'no_observed_metadata_changes' in window.verification_provenance.text()
-        window._start('backend_verification_review', {'session': window._verification_session,
-                      'output_dir': str(tmp_path / 'verification report')})
+        picker = 'firmavex.desktop.universal.QFileDialog.getExistingDirectory'
+        monkeypatch.setattr(picker, lambda *args: '')
+        window.export_verification_report()
+        assert not window.busy
+        monkeypatch.setattr(picker, lambda *args: str(tmp_path))
+        window.export_verification_report()
         qtbot.waitUntil(lambda: not window.busy, timeout=20000)
-        assert (tmp_path / 'verification report' / 'verification.txt').is_file()
+        assert list(tmp_path.glob('firmavex-verification-*/verification.txt'))
         assert window.result_view.toPlainText() == 'Original evidence view'
         assert window.log_view.toPlainText() == 'Original execution log'
         assert window.comparison_view.rowCount() == 1
         assert not window.trust_box.isChecked()
+        monkeypatch.setattr(picker, lambda *args: '')
+        window.export()
+        assert not window.busy and QApplication.activeModalWidget() is window
+        monkeypatch.setattr(picker, lambda *args: str(tmp_path))
+        window.export()
+        qtbot.waitUntil(lambda: not window.busy, timeout=20000)
+        assert list(tmp_path.glob('firmavex-backend-export-*/REPORT.md')), window.operation_view.toPlainText()
+        assert window.close() and QApplication.activeModalWidget() is None
         assert {p.name: p.read_bytes() for p in root.iterdir()} == before
     finally:
         if window.busy:
@@ -962,3 +982,155 @@ def test_rv_result_inspection_does_not_infer_cause_from_legacy_error_prose(view)
     assert 'Recorded cause: unavailable' in shown and 'Recorded cause: Timeout' not in shown
     assert 'Assertion cause: not established' in shown and '\x1b' not in shown
     assert not controller.calls
+
+
+def test_modal_reuse_after_worker_cleanup_and_main_navigation(qtbot, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QApplication
+    from firmavex.desktop.window import MainWindow
+
+    worker = Controller()
+    monkeypatch.setattr("firmavex.desktop.universal.DesktopController", lambda parent: worker)
+    main = MainWindow(Controller(), data_root=tmp_path)
+    qtbot.addWidget(main)
+    main.show()
+    assert main.open_backend("verilog-icarus")
+    child = main._universal_window
+    child.inspect(tmp_path / "saved")
+    assert not child.close() and worker.cancelled
+    assert QApplication.activeModalWidget() is child
+    assert not main.open_backend("riscv32-virt")
+    assert len(worker.calls) == 1
+    worker.finish(error={"category": "cancelled", "message": "cleanup complete"})
+    qtbot.waitUntil(lambda: not child.isVisible())
+    for row in (1, 0, 1):
+        assert QApplication.activeModalWidget() is None
+        assert main.open_backend("verilog-icarus")
+        assert main._universal_window is child and child.controller is worker
+        assert not child._closing and not child.busy
+        assert QApplication.activeModalWidget() is child
+        assert child.close()
+        assert QApplication.activeModalWidget() is None
+        nav = main.navigation
+        qtbot.mouseClick(nav.viewport(), Qt.LeftButton, pos=nav.visualItemRect(nav.item(row)).center())
+        assert nav.currentRow() == row
+    main.close()
+
+
+@pytest.mark.parametrize('report_error', [False, True])
+def test_rejected_verification_keeps_last_completed_session(view, monkeypatch, report_error):
+    window, controller = view
+    window._start('backend_verify', {'run_dir': '/old'})
+    controller.finish({'status': 'verified', 'provenance': {'archive': '/old'},
+                       'items': [{'name': 'old.vcd', 'state': 'hash_match'}],
+                       'completed': 1, 'total': 1})
+    session = window._verification_session
+
+    def reject(*args):
+        if report_error:
+            controller.error.emit({'category': 'protocol_error', 'message': 'Dispatch refused'})
+        return False
+
+    monkeypatch.setattr(controller, 'start', reject)
+    assert not window._start('backend_verify', {'run_dir': '/new'})
+    assert window._verification_session is session
+    assert '/old' in window.verification_target.text()
+    assert window.verification_table.item(0, 0).text() == 'old.vcd'
+    assert window.verification_progress.maximum() == window.verification_progress.value() == 1
+    assert window.verification_export_button.isEnabled()
+    assert 'refused' in window.status_label.text() or 'not started' in window.status_label.text()
+
+
+def test_verification_rows_remain_reachable_in_small_backend_window(view, qtbot):
+    window, controller = view
+    select(window, 'verilog-icarus')
+    window.resize(760, 580)
+    window._start('backend_verify', {'run_dir': '/saved/' + 'long folder name/' * 12})
+    controller.finish({'status': 'verified', 'provenance': {'archive': '/saved'},
+                       'items': [{'name': 'trace.vcd', 'state': 'hash_match'}],
+                       'completed': 1, 'total': 1})
+    table = window.verification_table
+    qtbot.waitUntil(table.isVisible)
+    from PySide6.QtWidgets import QApplication
+    QApplication.processEvents()
+    assert table.viewport().height() >= table.rowHeight(0)
+    assert window.cancel_button.isVisible()
+
+
+@pytest.mark.parametrize('extension', ['html', 'pdf'])
+def test_summary_buttons_save_only_selected_result(view, tmp_path, monkeypatch, extension):
+    window, controller = view
+    button = window.summary_buttons[extension]
+    assert not button.isEnabled()
+    root = tmp_path / 'saved'
+    root.mkdir()
+    window.active_run = root
+    window.record = {'schema_version': 1, 'status': 'passed', 'evidence': {
+        'admission': {'profile': {'id': 'verilog-icarus'}},
+        'measurement_mode': 'synthetic_test'}}
+    window._refresh()
+    assert button.isEnabled() and extension.upper() in button.accessibleName()
+    picker = 'firmavex.desktop.universal.QFileDialog.getExistingDirectory'
+    monkeypatch.setattr(picker, lambda *args: '')
+    initial = window.export_feedback_label.text()
+    button.click()
+    assert window.export_feedback_label.text() == initial
+    monkeypatch.setattr(picker, lambda *args: str(root))
+    button.click()
+    assert 'failed' in window.export_feedback_label.text()
+    assert not list(root.iterdir())
+    monkeypatch.setattr(picker, lambda *args: str(tmp_path))
+    button.click()
+    saved, = tmp_path.glob('firmavex-summary-*.' + extension)
+    assert str(saved) in window.export_feedback_label.text()
+    assert saved.read_bytes().startswith(b'%PDF-' if extension == 'pdf' else b'<!doctype html>')
+    assert not list(root.iterdir()) and controller.calls == []
+    window._start('backend_check', {})
+    assert not button.isEnabled()
+    window.save_summary(extension)
+    assert list(tmp_path.glob('firmavex-summary-*')) == [saved]
+
+
+def test_summary_aborts_if_selection_changes_during_folder_picker(view, tmp_path, monkeypatch):
+    window, controller = view
+    window.active_run = tmp_path
+    window.record = {'status': 'passed'}
+    window._refresh()
+    before = window.export_feedback_label.text()
+
+    def change(*args):
+        window.record = {'status': 'triggered'}
+        return str(tmp_path)
+
+    monkeypatch.setattr('firmavex.desktop.universal.QFileDialog.getExistingDirectory', change)
+    window.summary_buttons['html'].click()
+    assert not controller.calls and window.export_feedback_label.text() == before
+
+
+@pytest.mark.parametrize('session_only', [True, False])
+def test_large_preview_stops_before_encoding_hidden_rows(session_only):
+    import json
+    from firmavex.desktop.universal import _preview
+
+    prefix = {'artifacts': ['α' * 33000, 'β' * 33000]}
+    expected = json.dumps(prefix, indent=2, sort_keys=True, ensure_ascii=False)[:65536]
+    # A later non-serializable sentinel makes an eager traversal fail.
+    prefix['artifacts'].append(object())
+    text = _preview(prefix, session_only=session_only)
+    assert text.startswith(expected + '\n[Display truncated; ')
+    assert ('no verification report was saved' in text) == session_only
+    assert ('remains on disk' in text) != session_only
+
+
+@pytest.mark.parametrize('length', [65535, 65536, 65537])
+def test_preview_exact_limit_and_unicode_match_existing_json(length):
+    import json
+    from firmavex.desktop.universal import _preview
+
+    value = {'α': ''}
+    padding = len(json.dumps(value, indent=2, ensure_ascii=False))
+    value['α'] = '🙂' * (length - padding)
+    expected = json.dumps(value, indent=2, ensure_ascii=False)
+    actual = _preview(value)
+    assert len(expected) == length
+    assert actual[:65536] == expected[:65536]
+    assert ('Display truncated' in actual) == (length > 65536)
