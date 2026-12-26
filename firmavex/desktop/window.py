@@ -189,6 +189,7 @@ class MainWindow(QMainWindow):
             # A retained view closed after cancellation may now be opened again.
             self._universal_window._closing = False
             self._universal_window._refresh()
+        self._universal_window.restore_if_minimized()
         self._universal_window.show()
         self._universal_window.raise_()
         self._universal_window.activateWindow()

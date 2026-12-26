@@ -181,3 +181,24 @@ def test_diagnostic_log_rotates_with_one_bounded_backup(
     assert log_path.stat().st_size <= 2_048
     assert backup_path.exists()
     assert backup_path.stat().st_size <= 2_048
+
+
+def test_verification_diagnostics_do_not_echo_worker_text(recorder):
+    diagnostics, log_path = recorder
+    diagnostics.verification_event("result", "/private/unexpected-status")
+    assert _records(log_path)[-1]["outcome"] is None
+    assert "/private" not in log_path.read_text(encoding="utf-8")
+
+
+def test_modal_blocking_events_preserve_window_decisions_without_child_fanout(qtbot, recorder):
+    diagnostics, log_path = recorder
+    root = QWidget()
+    qtbot.addWidget(root)
+    child = QPushButton(root)
+    for kind in (QEvent.Type.WindowBlocked, QEvent.Type.WindowUnblocked):
+        QCoreApplication.sendEvent(root, QEvent(kind))
+        QCoreApplication.sendEvent(child, QEvent(kind))
+    diagnostics.close()
+    events = [(r["event"], r["receiver_class"]) for r in _records(log_path)
+              if r.get("event") in {"window_blocked", "window_unblocked"}]
+    assert events == [("window_blocked", "QWidget"), ("window_unblocked", "QWidget")]

@@ -1014,3 +1014,43 @@ def test_modal_reuse_after_worker_cleanup_and_main_navigation(qtbot, tmp_path, m
         qtbot.mouseClick(nav.viewport(), Qt.LeftButton, pos=nav.visualItemRect(nav.item(row)).center())
         assert nav.currentRow() == row
     main.close()
+
+
+@pytest.mark.parametrize('report_error', [False, True])
+def test_rejected_verification_keeps_last_completed_session(view, monkeypatch, report_error):
+    window, controller = view
+    window._start('backend_verify', {'run_dir': '/old'})
+    controller.finish({'status': 'verified', 'provenance': {'archive': '/old'},
+                       'items': [{'name': 'old.vcd', 'state': 'hash_match'}],
+                       'completed': 1, 'total': 1})
+    session = window._verification_session
+
+    def reject(*args):
+        if report_error:
+            controller.error.emit({'category': 'protocol_error', 'message': 'Dispatch refused'})
+        return False
+
+    monkeypatch.setattr(controller, 'start', reject)
+    assert not window._start('backend_verify', {'run_dir': '/new'})
+    assert window._verification_session is session
+    assert '/old' in window.verification_target.text()
+    assert window.verification_table.item(0, 0).text() == 'old.vcd'
+    assert window.verification_progress.maximum() == window.verification_progress.value() == 1
+    assert window.verification_export_button.isEnabled()
+    assert 'refused' in window.status_label.text() or 'not started' in window.status_label.text()
+
+
+def test_verification_rows_remain_reachable_in_small_backend_window(view, qtbot):
+    window, controller = view
+    select(window, 'verilog-icarus')
+    window.resize(760, 580)
+    window._start('backend_verify', {'run_dir': '/saved/' + 'long folder name/' * 12})
+    controller.finish({'status': 'verified', 'provenance': {'archive': '/saved'},
+                       'items': [{'name': 'trace.vcd', 'state': 'hash_match'}],
+                       'completed': 1, 'total': 1})
+    table = window.verification_table
+    qtbot.waitUntil(table.isVisible)
+    from PySide6.QtWidgets import QApplication
+    QApplication.processEvents()
+    assert table.viewport().height() >= table.rowHeight(0)
+    assert window.cancel_button.isVisible()
