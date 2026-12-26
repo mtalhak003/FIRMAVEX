@@ -1104,3 +1104,33 @@ def test_summary_aborts_if_selection_changes_during_folder_picker(view, tmp_path
     monkeypatch.setattr('firmavex.desktop.universal.QFileDialog.getExistingDirectory', change)
     window.summary_buttons['html'].click()
     assert not controller.calls and window.export_feedback_label.text() == before
+
+
+@pytest.mark.parametrize('session_only', [True, False])
+def test_large_preview_stops_before_encoding_hidden_rows(session_only):
+    import json
+    from firmavex.desktop.universal import _preview
+
+    prefix = {'artifacts': ['α' * 33000, 'β' * 33000]}
+    expected = json.dumps(prefix, indent=2, sort_keys=True, ensure_ascii=False)[:65536]
+    # A later non-serializable sentinel makes an eager traversal fail.
+    prefix['artifacts'].append(object())
+    text = _preview(prefix, session_only=session_only)
+    assert text.startswith(expected + '\n[Display truncated; ')
+    assert ('no verification report was saved' in text) == session_only
+    assert ('remains on disk' in text) != session_only
+
+
+@pytest.mark.parametrize('length', [65535, 65536, 65537])
+def test_preview_exact_limit_and_unicode_match_existing_json(length):
+    import json
+    from firmavex.desktop.universal import _preview
+
+    value = {'α': ''}
+    padding = len(json.dumps(value, indent=2, ensure_ascii=False))
+    value['α'] = '🙂' * (length - padding)
+    expected = json.dumps(value, indent=2, ensure_ascii=False)
+    actual = _preview(value)
+    assert len(expected) == length
+    assert actual[:65536] == expected[:65536]
+    assert ('Display truncated' in actual) == (length > 65536)

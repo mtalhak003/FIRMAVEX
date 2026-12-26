@@ -41,12 +41,21 @@ _LABELS = {
 
 
 def _preview(record: dict, *, session_only=False) -> str:
-    text = json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False)
-    if len(text) > 65536:
-        note = ('all bounded artifact rows remain in Verify evidence; no verification report was saved.'
-                if session_only else 'the complete record remains on disk.')
-        return text[:65536] + '\n[Display truncated; ' + note + ']'
-    return text
+    # Most of a large artifact list never reaches the viewport. Stop encoding
+    # after its visible prefix instead of retaining a second full JSON string.
+    encoder = json.JSONEncoder(indent=2, sort_keys=True, ensure_ascii=False)
+    parts = []
+    remaining = 65536
+    for chunk in encoder.iterencode(record):
+        if len(chunk) > remaining:
+            parts.append(chunk[:remaining])
+            note = ('all bounded artifact rows remain in Verify evidence; no verification report was saved.'
+                    if session_only else 'the complete record remains on disk.')
+            parts.append('\n[Display truncated; ' + note + ']')
+            break
+        parts.append(chunk)
+        remaining -= len(chunk)
+    return ''.join(parts)
 
 
 class UniversalWindow(QMainWindow):
