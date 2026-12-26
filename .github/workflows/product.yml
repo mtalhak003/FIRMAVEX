@@ -304,6 +304,15 @@ jobs:
           "$trial/venv/bin/firmavex-demo" preflight
           "$trial/venv/bin/firmavex-demo" run --output "$trial/demo"
           "$trial/venv/bin/firmavex-demo" verify "$trial/demo"
+          # Uninstall only the newly installed trial distribution. Preserve all
+          # project, report and evidence bytes outside its virtual environment.
+          find demo -type f -print0 | sort -z | xargs -0 sha256sum > retained.sha256
+          test -s retained.sha256
+          "$py" -m pip --isolated uninstall -y firmavex-desktop
+          "$py" -I -B -c 'import importlib.util; assert importlib.util.find_spec("firmavex") is None'
+          test -z "$(find "$trial/venv/bin" -name 'firmavex*' -print -quit)"
+          "$py" -m pip --isolated check
+          sha256sum --check --strict --quiet retained.sha256
       - name: Publish bounded native timeout diagnostics
         if: always()
         run: python tools/product_ci_tests.py --report-diagnostics

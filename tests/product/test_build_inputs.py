@@ -204,6 +204,10 @@ def test_linux_demo_round_trip_uses_this_upload_and_fresh_locked_install():
         'cd "$trial"', '--no-index --no-deps --no-compile "$payload"/*.whl',
         'firmavex-desktop" --smoke-test', 'firmavex-demo" preflight',
         'firmavex-demo" run --output "$trial/demo"', 'firmavex-demo" verify "$trial/demo"',
+        'find demo -type f -print0 | sort -z | xargs -0 sha256sum > retained.sha256',
+        'test -s retained.sha256', '"$py" -m pip --isolated uninstall -y firmavex-desktop',
+        'importlib.util.find_spec("firmavex") is None', 'find "$trial/venv/bin"',
+        '"$py" -m pip --isolated check', 'sha256sum --check --strict --quiet retained.sha256',
     ]
     for step in steps:
         assert step in checks

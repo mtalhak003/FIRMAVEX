@@ -110,9 +110,44 @@ generations. Use disposable copies of trial data for any negative tests.
 - Record the platform, display and scaling, exact artifact, operator actions
   and UTC times. Review logs and reports for private paths before sharing.
 
+## Remove the trial application
+
+Close the desktop after all workers finish. Set `trial` to the exact private
+trial directory printed during installation. Use this only for the disposable
+virtual environment created above. Inspect the package location first. Keep
+the original download, reports, evidence and any earlier installation.
+
+```bash
+"$trial/venv/bin/python" -m pip --isolated show firmavex-desktop
+```
+
+The location must be inside this trial's venv. Record hashes of the demo
+before removal and confirm that its files remain unchanged. Run this once
+in Bash, after saving a separate backup of your work.
+
+```bash
+(
+  set -euo pipefail
+  cd "$trial"
+  py="$PWD/venv/bin/python"
+  audit=$(mktemp -d "$PWD/removal-check.XXXXXX")
+  find demo -type f -print0 | sort -z | xargs -0 sha256sum > "$audit/retained.sha256"
+  test -s "$audit/retained.sha256"
+  "$py" -m pip --isolated uninstall firmavex-desktop
+  "$py" -I -B -c 'import importlib.util; assert importlib.util.find_spec("firmavex") is None'
+  test -z "$(find "$PWD/venv/bin" -name 'firmavex*' -print -quit)"
+  "$py" -m pip --isolated check
+  sha256sum --check --strict --quiet "$audit/retained.sha256"
+)
+```
+
+This removes the trial application and its launchers. Python, dependency
+wheels, the virtual environment, external runtime tools, settings and user
+data remain. Use a new environment for the next trial.
+
 ## Release decision
 
-[Issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) remains open.
+The [Issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) retest remains outstanding.
 The original inaccessible modal has no confirmed cause. Automated Qt checks
 do not establish physical navigation, an extended single-instance Wayland
 session or human cancellation during verification. [Issue #18](https://github.com/mtalhak003/FIRMAVEX/issues/18)
