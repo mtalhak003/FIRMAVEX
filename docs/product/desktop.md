@@ -302,7 +302,18 @@ QT_QPA_PLATFORM=xcb FIRMAVEX_QT_DIAGNOSTICS_FILE="$out/xcb.jsonl" python3 -m fir
 3. Wait for idle, click X once, then click main navigation. Repeat through
    the setup wizard. Separately close during a long verification. Confirm
    cancellation and cleanup finish before reopening or admitting another job.
-4. On failure record the exact UTC time, Alt+Tab inventory and physical click
+4. Check minimized-window recovery while idle. Start with the Verilog
+   workspace in a normal window, minimize it and use the desktop switcher
+   to restore it. Close the workspace and click two main navigation rows.
+   Reopen Verilog in the same session. Confirm the workspace is visible,
+   accepts a click and can be closed again. Repeat starting maximized.
+   If the desktop offers a **Close** command on the minimized window's
+   taskbar entry, repeat both cases closing it there before reopening.
+   Record each starting state, close method, reopened state and navigation
+   result separately. Mark unavailable controls as untested. A blocked main
+   window while a modal workspace is open is expected. A workspace that
+   stays inaccessible or a blocked owner after idle close needs investigation.
+5. On failure record the exact UTC time, Alt+Tab inventory and physical click
    results. From a second terminal capture process state with
    `ps -eo pid,stat,comm`. Preserve both log generations before recovery.
    With the backend targeted try Alt+F4 once, record the time and retry

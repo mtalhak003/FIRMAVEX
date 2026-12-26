@@ -7,6 +7,27 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-26 · Batch 56.2 handoff
+
+The next step is the [interactive WSLg retest](docs/product/desktop.md#interactive-wslg-retest).
+Step 4 now covers normal and maximized workspaces, including close while
+minimized where supported. Record Wayland and XCB separately. The cloud
+desktop could not accept input. No physical result or root cause for the
+original incident is claimed. Keep 56.2 open until the operator evidence is reviewed.
+
+PR #23 and its source branch both reached `2563fba0ac06402e6d58e11e1307ecee2f8429ec`.
+The required-tool offscreen product, backend and desktop command below completed
+on that unchanged revision with **4,067 passed, 21 skipped, 0 failed, 0 errors**
+in 612.02 seconds. Twenty skips require Windows or a Windows candidate workflow,
+one requires a macOS alias. GitHub check conclusions remain unverified.
+
+The earlier overlapping run had 4,046 passes, 21 skips, two Icarus deadline
+failures and eight fixture errors after the Git revision changed mid-benchmark.
+The unchanged benchmark selection passed nine tests. The isolated HDL selection
+passed seven with 92 deselected. No deadlines or integrity checks were weakened.
+Keep the checkout still and avoid competing builds during timed tests.
+The handoff itself changes only documentation and reuses the completed run.
+
 ## Resume from GitHub
 
 Use the prepared environment and the latest verified tip of
