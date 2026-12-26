@@ -28,7 +28,7 @@ raise SystemExit(worker.main())
 """
 
 
-@pytest.mark.parametrize('action', ['cancel', 'backend_close', 'main_close'])
+@pytest.mark.parametrize('action', ['cancel', 'backend_close', 'minimized_close', 'main_close'])
 def test_cancel_active_verification_waits_for_worker_cleanup(qtbot, tmp_path, monkeypatch, action):
     root = tmp_path / 'private-synthetic-archive'
     saved(root)
@@ -60,6 +60,11 @@ def test_cancel_active_verification_waits_for_worker_cleanup(qtbot, tmp_path, mo
                         timeout=20000)
         assert table.item(0, 1).text() == 'hash_match'
         assert len(workers) == 1 and workers[0].returncode is None
+        if action == 'minimized_close':
+            # The owner stays blocked until the deferred close releases the modal.
+            child.showMinimized()
+            qtbot.waitUntil(child.isMinimized)
+            assert child.busy and QApplication.activeModalWidget() is child
         if action == 'cancel':
             child.cancel_button.click()
         else:
@@ -90,6 +95,9 @@ def test_cancel_active_verification_waits_for_worker_cleanup(qtbot, tmp_path, mo
             assert nav.currentRow() == 1
             assert main.open_backend('verilog-icarus')
             assert main._universal_window is child and child.verify_folder_button.isEnabled()
+            if action == 'minimized_close':
+                qtbot.waitUntil(lambda: child.windowHandle().isExposed() and not child.isMinimized())
+                assert QApplication.activeModalWidget() is child
             assert child._verification_session == session and len(workers) == 1
             child.verify_folder_button.click()
             qtbot.waitUntil(lambda: not child.busy, timeout=20000)

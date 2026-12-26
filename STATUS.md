@@ -7,6 +7,23 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-26 · Batch 56.2 regression update
+
+Added a minimized workspace close during active verification to
+`tests/desktop/test_verification_close.py` on base `7e8c606`. The worker
+cancelled and exited before reuse. Main navigation responded, the workspace
+reopened visibly, repeat verification passed and the saved bytes did not change.
+Each command passed **4 tests, 0 failed, 0 errors, 0 skipped**.
+
+```bash
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider tests/desktop/test_verification_close.py --tb=short
+QT_QPA_PLATFORM=xcb xvfb-run -a python -B -m pytest -q -ra -p no:cacheprovider tests/desktop/test_verification_close.py --tb=short
+```
+
+Only the regression test and this log changed. No full rerun while the batch
+remains open. WSLg is absent here. The operator retest below remains the next
+step. GitHub checks and shared quota counts were unavailable.
+
 ## 2026-12-26 · Batch 56.2 handoff
 
 The next step is the [interactive WSLg retest](docs/product/desktop.md#interactive-wslg-retest).
