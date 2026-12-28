@@ -313,7 +313,17 @@ QT_QPA_PLATFORM=xcb FIRMAVEX_QT_DIAGNOSTICS_FILE="$out/xcb.jsonl" python3 -m fir
    result separately. Mark unavailable controls as untested. A blocked main
    window while a modal workspace is open is expected. A workspace that
    stays inaccessible or a blocked owner after idle close needs investigation.
-5. On failure record the exact UTC time, Alt+Tab inventory and physical click
+5. From Verilog, click **Runtime setup / repair…**, select ARM, advance
+   to the runtime page and click **Check existing runtime**. If available,
+   minimize the wizard during the check and restore it from the desktop
+   switcher. Confirm that only one wizard is visible. Click **Cancel**
+   while the check is still running. Once cleanup finishes, click two main
+   navigation rows and reopen Verilog. Record whether each click worked.
+   If the check finished before cancellation, mark cancellation untested.
+   At the end of the session, repeat and request main-window closure during
+   cancellation if the desktop permits it. Confirm that the application exits
+   after cleanup without reopening setup. Record unavailable actions separately.
+6. On failure record the exact UTC time, Alt+Tab inventory and physical click
    results. From a second terminal capture process state with
    `ps -eo pid,stat,comm`. Preserve both log generations before recovery.
    With the backend targeted try Alt+F4 once, record the time and retry

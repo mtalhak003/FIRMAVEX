@@ -7,6 +7,22 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-28 · Batch 56.2 · Setup retest and CI handoff
+
+Step 5 of the [interactive retest](docs/product/desktop.md#interactive-wslg-retest)
+now covers setup restoration, cancellation, navigation and shutdown. Check
+each display backend separately. This cloud host lacks WSLg.
+
+At `8afd2447c1563de29020c1a047132008ff916677` the test merge was
+`57d4b7163a05ddb63049bc084c0c89bb21c7a650`. Nine checks passed including
+[backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52362605749)
+and all six desktop jobs. The [Linux job](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52362605790/job/161958141862)
+uploaded the demo but its download step could not find the artifact ID.
+The run API subsequently listed artifact `18078633023`. Installed acceptance
+was skipped and GitHub denied a failed-job retry with HTTP 403.
+Check the new PR head independently. This follow-up changes documentation
+only. The 22-test selections below apply to the unchanged application code.
+
 ## 2026-12-28 · Batch 56.2 · Setup cancellation during main shutdown
 
 All ten checks passed on starting head `b3acdfc9ccfe0f7f161f8db946153afdfdba7ccc`
