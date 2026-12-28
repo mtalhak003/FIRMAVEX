@@ -1,10 +1,60 @@
 """Restore a retained modal backend without dropping its previous window state."""
 
 import pytest
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QTimer, Qt
+from PySide6.QtWidgets import QApplication, QFileDialog
 
 from firmavex.desktop.window import MainWindow
+
+
+@pytest.mark.parametrize("mode", [QFileDialog.FileMode.ExistingFile, QFileDialog.FileMode.Directory])
+def test_workspace_close_releases_nested_picker(qtbot, tmp_path, mode):
+    main = MainWindow(data_root=tmp_path / "app")
+    qtbot.addWidget(main)
+    main.show()
+    assert main.open_backend("verilog-icarus")
+    child = main._universal_window
+    picker = QFileDialog(child, "Choose input", str(tmp_path))
+    picker.setOption(QFileDialog.Option.DontUseNativeDialog)
+    picker.setFileMode(mode)
+    observed = {}
+
+    def close_workspace():
+        try:
+            observed["active"] = QApplication.activeModalWidget() is picker
+            observed["closed"] = child.close()
+            observed["still_visible"] = picker.isVisible()
+        finally:
+            # Always exit the nested event loop, even when the regression returns.
+            if picker.isVisible():
+                picker.reject()
+
+    QTimer.singleShot(0, close_workspace)
+    assert picker.exec() == QFileDialog.DialogCode.Rejected
+    assert observed == {"active": True, "closed": True, "still_visible": False}
+    assert not child.isVisible() and QApplication.activeModalWidget() is None
+    nav = main.navigation
+    qtbot.mouseClick(nav.viewport(), Qt.LeftButton, pos=nav.visualItemRect(nav.item(1)).center())
+    assert main.pages.currentIndex() == 1
+    assert main.open_backend("verilog-icarus")
+    assert main._universal_window is child and QApplication.activeModalWidget() is child
+    assert child.close() and QApplication.activeModalWidget() is None
+
+
+def test_workspace_close_leaves_main_window_picker_alone(qtbot, tmp_path):
+    main = MainWindow(data_root=tmp_path / "app")
+    qtbot.addWidget(main)
+    main.show()
+    assert main.open_backend("verilog-icarus")
+    picker = QFileDialog(main, "Choose project", str(tmp_path))
+    picker.setOption(QFileDialog.Option.DontUseNativeDialog)
+    picker.open()
+    try:
+        assert QApplication.activeModalWidget() is picker
+        assert main._universal_window.close()
+        assert picker.isVisible() and QApplication.activeModalWidget() is picker
+    finally:
+        picker.reject()
 
 
 @pytest.mark.parametrize("close_first", [False, True], ids=["visible", "closed"])

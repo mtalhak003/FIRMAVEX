@@ -7,6 +7,41 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-28 · Batch 56.2 · Close with an open file dialog
+
+Starting head `2f0a6b444d793f86ab6ebedbf0a9b4685044691a` matched the tree of
+test merge `b6b85093bc20866fd31b1d9123692bf724ae10b3`. All ten checks passed
+on that revision, including Windows and the installed Linux demo
+([Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52261879615),
+[backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52261879579)).
+
+A Qt file or directory picker could remain modal after its workspace accepted
+a close. The workspace was hidden but the main window stayed blocked. The
+source picker reproduced this offscreen and on XCB under Xvfb. In the first
+six new offscreen cases, five failed before the fix and the unrelated picker
+control passed. After the fix, all six passed. A repeat XCB source selection
+returned after close without the fallback timer having to reject the picker.
+
+An accepted close now rejects only visible modal file dialogs owned directly
+by the workspace. Late file choices cannot change the source, read a diagnostic
+or submit a revision after close and reuse. Two additional cases cover profile
+changes while picking a file. Tests exercise Qt's own nested dialog loop and
+simulate late results. They do not certify native WSLg dialogs.
+
+Both commands below passed **111 tests each, 0 failures, 0 errors, 0 skips**
+on Linux with Python 3.12 and PySide6 6.11.1. Whitespace checks passed.
+
+```bash
+export PYTEST_QT_API=pyside6
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_modal_restore.py tests/desktop/test_universal.py tests/desktop/test_verification_close.py tests/desktop/test_qt_diagnostics.py
+QT_QPA_PLATFORM=xcb xvfb-run -a python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_modal_restore.py tests/desktop/test_universal.py tests/desktop/test_verification_close.py tests/desktop/test_qt_diagnostics.py
+```
+
+Check [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23) for CI on
+the new head. Keep 56.2 open for the [interactive WSLg retest](docs/product/desktop.md#interactive-wslg-retest)
+with Wayland and XCB. The original incident remains unconfirmed. No full
+local rerun while this batch is open.
+
 ## 2026-12-28 · Batch 56.2 · Desktop CI and folder picker regression
 
 At `eb79de90ffbfeb7ee0ae8f9b6e6d1ed08b2e5ecc` the [backend checks](https://github.com/mtalhak003/FIRMAVEX/actions/runs/51977917726)

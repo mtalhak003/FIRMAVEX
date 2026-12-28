@@ -571,15 +571,16 @@ class UniversalWindow(QMainWindow):
             self._local_error(exc)
 
     def import_revision(self):
-        if self.busy or self._saved_configuration is None:
+        saved = self._saved_configuration
+        if self.busy or saved is None:
             return
-        path, _ = QFileDialog.getOpenFileName(self, 'Import a new build into a separate immutable revision')
-        if not path:
+        path = self._choose_file('Import a new build into a separate immutable revision')
+        if not path or self._saved_configuration is not saved:
             return
-        request = dict(self._saved_configuration['request'], source=path)
+        request = dict(saved['request'], source=path)
         self._start('backend_configurations', {'action': 'revise', 'root': str(self.data_root / 'configurations'),
             'name': self.configuration_name.text(), 'request': request,
-            'configuration': self._saved_configuration['configuration']})
+            'configuration': saved['configuration']})
 
     def _fresh(self, category):
         root = (self._associated_history if category == 'runs' and self._associated_history is not None else self.data_root / category)
@@ -719,20 +720,28 @@ class UniversalWindow(QMainWindow):
     @Slot()
     def pick_source(self):
         filters = {"cortex-m3-mps2": "ARM project (*.json)", "riscv32-virt": "RV32 ELF (*.elf)", "verilog-icarus": "Verilog testbench (*.v *.sv)"}
-        path, _ = QFileDialog.getOpenFileName(self, "Select trusted project input", "", filters[self.profile])
-        if path:
+        profile = self.profile
+        path = self._choose_file("Select trusted project input", filters[profile])
+        if path and self.profile == profile:
             self.source_edit.setText(path)
 
     def _choose_directory(self, title):
+        return self._choose_path(lambda: QFileDialog.getExistingDirectory(self, title))
+
+    def _choose_file(self, title, filters="", *, allow_busy=False):
+        return self._choose_path(lambda: QFileDialog.getOpenFileName(self, title, "", filters)[0],
+                                 allow_busy=allow_busy)
+
+    def _choose_path(self, picker, *, allow_busy=False):
         # A native dialog can dispatch events while this call is suspended.
         # The retained workspace may even be visible again by the time it returns.
-        if self.busy or self._closing:
+        if self._closing or (self.busy and not allow_busy):
             return ""
         generation = self._close_generation
-        directory = QFileDialog.getExistingDirectory(self, title)
-        if generation != self._close_generation or self.busy or self._closing:
+        path = picker()
+        if generation != self._close_generation or self._closing or (self.busy and not allow_busy):
             return ""
-        return directory
+        return path
 
     @Slot()
     def pick_run(self):
@@ -761,8 +770,8 @@ class UniversalWindow(QMainWindow):
             self._start('backend_history', {'run_dirs': paths})
 
     def pick_diagnostic_artifact(self):
-        path, _ = QFileDialog.getOpenFileName(self, 'Inspect retained log or VCD without execution', '',
-                                             'Diagnostic artifacts (*.log *.txt *.out *.err *.vcd)')
+        path = self._choose_file('Inspect retained log or VCD without execution',
+                                 'Diagnostic artifacts (*.log *.txt *.out *.err *.vcd)', allow_busy=True)
         if path:
             self.artifact_view.setPlainText(inspect_artifact(path))
             self.tabs.setCurrentWidget(self.artifact_view)
@@ -1288,6 +1297,11 @@ class UniversalWindow(QMainWindow):
             self._refresh()
             event.ignore()
             return
+        # Closing the retained window alone can leave a picker's nested event
+        # loop blocking the main window. Never dismiss another window's dialog.
+        for picker in self.findChildren(QFileDialog, options=Qt.FindDirectChildrenOnly):
+            if picker.isModal() and picker.isVisible():
+                picker.reject()
         # XCB can reapply a minimized state on remap if we hide it first.
         self.restore_if_minimized()
         event.accept()

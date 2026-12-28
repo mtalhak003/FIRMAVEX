@@ -849,6 +849,58 @@ def test_configuration_revision_dialog_cancellation_and_preflight_preserve_resul
     assert window._saved_configuration['identity'] == saved['identity']
 
 
+@pytest.mark.parametrize('action,change', [
+    ('pick_source', 'reopen'), ('pick_diagnostic_artifact', 'reopen'), ('import_revision', 'reopen'),
+    ('pick_source', 'switch_profile'), ('import_revision', 'switch_profile'),
+])
+def test_late_file_choice_cannot_change_workspace(view, tmp_path, monkeypatch, action, change):
+    from firmavex.backends.api import Request, request_to_dict
+    from firmavex.product.workspace import save
+
+    window, controller = view
+    source = tmp_path / 'original.v'
+    source.write_text('module testbench; endmodule')
+    saved = save(tmp_path / 'configs', 'original', request_to_dict(Request('verilog-icarus', source)))
+    window._apply_configuration(saved)
+    original = window.source_edit.text()
+    inspected = []
+
+    def late_choice(owner, *args):
+        if change == 'reopen':
+            assert owner.close()
+            owner.show()
+        else:
+            select(owner, 'riscv32-virt')
+        return str(tmp_path / 'stale.v'), ''
+
+    def inspect(path):
+        inspected.append(path)
+        return 'Diagnostic'
+
+    monkeypatch.setattr('firmavex.desktop.universal.inspect_artifact', inspect)
+    picker = 'firmavex.desktop.universal.QFileDialog.getOpenFileName'
+    monkeypatch.setattr(picker, late_choice)
+    getattr(window, action)()
+    assert not controller.calls and not inspected
+    if change == 'switch_profile':
+        assert window.profile == 'riscv32-virt' and not window.source_edit.text()
+        assert window._saved_configuration is None
+        window._apply_configuration(saved)
+    assert window.source_edit.text() == original and window._saved_configuration is saved
+
+    fresh = str(tmp_path / 'fresh.v')
+    monkeypatch.setattr(picker, lambda *args: (fresh, ''))
+    getattr(window, action)()
+    if action == 'pick_source':
+        assert window.source_edit.text() == fresh
+    elif action == 'pick_diagnostic_artifact':
+        assert inspected == [fresh]
+    else:
+        (command, payload), = controller.calls
+        assert command == 'backend_configurations' and payload['action'] == 'revise'
+        assert payload['request']['source'] == fresh
+
+
 def test_arm_context_execution_uses_pinned_selection_and_project_history(view, tmp_path):
     window, controller = view
     project = tmp_path / 'arm'
