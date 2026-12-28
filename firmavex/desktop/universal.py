@@ -73,6 +73,7 @@ class UniversalWindow(QMainWindow):
         self._job: str | None = None
         self._output: Path | None = None
         self._closing = False
+        self._close_generation = 0
         self._ready = False
         self._example_source: str | None = None
         self._comparison_left: str | None = None
@@ -722,9 +723,20 @@ class UniversalWindow(QMainWindow):
         if path:
             self.source_edit.setText(path)
 
+    def _choose_directory(self, title):
+        # A native dialog can dispatch events while this call is suspended.
+        # The retained workspace may even be visible again by the time it returns.
+        if self.busy or self._closing:
+            return ""
+        generation = self._close_generation
+        directory = QFileDialog.getExistingDirectory(self, title)
+        if generation != self._close_generation or self.busy or self._closing:
+            return ""
+        return directory
+
     @Slot()
     def pick_run(self):
-        directory = QFileDialog.getExistingDirectory(self, "Open saved backend run without executing it")
+        directory = self._choose_directory("Open saved backend run without executing it")
         if directory:
             self.inspect(Path(directory))
 
@@ -765,7 +777,7 @@ class UniversalWindow(QMainWindow):
     def pick_comparison_left(self):
         if self.busy:
             return
-        folder = QFileDialog.getExistingDirectory(self, 'Choose left saved backend or standalone ARM run')
+        folder = self._choose_directory('Choose left saved backend or standalone ARM run')
         if folder:
             self._comparison_left = folder
             self.comparison_hint.setText('Left run: ' + display_text(folder, 200) + '. Choose another folder or select a right run.')
@@ -774,7 +786,7 @@ class UniversalWindow(QMainWindow):
     def pick_comparison_right(self):
         if self.busy or not self._comparison_left:
             return
-        folder = QFileDialog.getExistingDirectory(self, 'Choose right saved backend or standalone ARM run')
+        folder = self._choose_directory('Choose right saved backend or standalone ARM run')
         if folder:
             self._start('backend_compare', {'left': self._comparison_left, 'right': folder})
 
@@ -798,7 +810,7 @@ class UniversalWindow(QMainWindow):
     def verify_folder(self):
         if self.busy:
             return
-        folder = QFileDialog.getExistingDirectory(self, 'Verify saved evidence without execution')
+        folder = self._choose_directory('Verify saved evidence without execution')
         if folder:
             self._start('backend_verify', self._verification_payload(folder))
 
@@ -823,7 +835,7 @@ class UniversalWindow(QMainWindow):
     def export_verification_report(self):
         if self.busy or self._verification_session is None:
             return
-        parent = QFileDialog.getExistingDirectory(self, 'Choose a report parent outside original evidence storage')
+        parent = self._choose_directory('Choose a report parent outside original evidence storage')
         if parent:
             destination = Path(parent) / ('firmavex-verification-' + uuid4().hex[:12])
             self._start('backend_verification_review', {'session': self._verification_session, 'output_dir': str(destination)})
@@ -923,7 +935,7 @@ class UniversalWindow(QMainWindow):
     def export(self):
         if self.busy or self.active_run is None:
             return
-        parent = QFileDialog.getExistingDirectory(self, "Select parent for a fresh report, logs and waveform export")
+        parent = self._choose_directory("Select parent for a fresh report, logs and waveform export")
         if parent:
             destination = Path(parent) / ("firmavex-backend-export-" + uuid4().hex[:12])
             self._start("backend_export", {"run_dir": str(self.active_run), "output_dir": str(destination)}, output=destination)
@@ -934,12 +946,9 @@ class UniversalWindow(QMainWindow):
         from .share_report import export_summary
 
         run, record = self.active_run, self.record
-        parent = QFileDialog.getExistingDirectory(
-            self, "Choose a folder outside the saved run for a new " + extension.upper() + " summary")
-        # A native picker can dispatch events before returning. Only export the
-        # selection the user saw, and never after a close or new job.
-        if (not parent or self.busy or self._closing or self.active_run != run
-                or self.record is not record):
+        parent = self._choose_directory(
+            "Choose a folder outside the saved run for a new " + extension.upper() + " summary")
+        if not parent or self.active_run != run or self.record is not record:
             return
         destination = Path(parent) / ("firmavex-summary-" + uuid4().hex[:12] + "." + extension)
         try:
@@ -1268,6 +1277,7 @@ class UniversalWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent):
         from .qt_diagnostics import active_qt_diagnostics
 
+        self._close_generation += 1
         ready = self.controller.shutdown()
         diagnostics = active_qt_diagnostics()
         if diagnostics is not None:

@@ -7,6 +7,23 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-28 · Batch 56.2 · Close during folder selection
+
+Starting from PR #23 head `eb79de90ffbfeb7ee0ae8f9b6e6d1ed08b2e5ecc`,
+four new offscreen cases reproduced stale folder choices after a modal close,
+including reuse before the picker returned. Verification requested a worker
+or a PDF was written after close. The retained workspace now discards those
+choices. A fresh choice still works and the owner accepts navigation.
+
+With the fix, the command below passed **8 tests, 0 failed, 0 errors, 0 skipped**.
+The picker callback is simulated. This does not establish the original WSLg
+cause. Keep Batch 56.2 open for the [physical retest](docs/product/desktop.md#interactive-wslg-retest)
+on Wayland and XCB. No full rerun while this batch remains open.
+
+```bash
+QT_QPA_PLATFORM=offscreen PYTEST_QT_API=pyside6 python -B -m pytest -q -ra -p no:cacheprovider tests/desktop/test_modal_restore.py --tb=short
+```
+
 ## 2026-12-26 · Batch 56.2 regression update
 
 Added a minimized workspace close during active verification to
