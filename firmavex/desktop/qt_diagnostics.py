@@ -21,6 +21,7 @@ ENVIRONMENT_VARIABLE = "FIRMAVEX_QT_DIAGNOSTICS_FILE"
 MAX_LOG_BYTES = 1_048_576
 BACKUP_COUNT = 1
 HEARTBEAT_INTERVAL_MS = 1_000
+_KNOWN_PLATFORMS = {"wayland", "wayland-egl", "xcb", "offscreen", "minimal", "windows", "cocoa"}
 
 _EVENT_NAMES = {
     QEvent.Type.Close: "close",
@@ -71,6 +72,9 @@ class QtDiagnostics(QObject):
     def __init__(self, application: QApplication, log_path: Path):
         super().__init__(application)
         self.application = application
+        # Use the loaded plugin, never the requested platform or display address.
+        platform = application.platformName()
+        self._qt_platform = platform if platform in _KNOWN_PLATFORMS else "other"
         self._session_id = uuid4().hex
         self._started_ns = time.monotonic_ns()
         self._last_heartbeat_ns = self._started_ns
@@ -98,7 +102,7 @@ class QtDiagnostics(QObject):
         self.application.installEventFilter(self)
         self.application.aboutToQuit.connect(self.close)
         self._timer.start()
-        self._write("diagnostics_started", {"schema_version": 1})
+        self._write("diagnostics_started", {"schema_version": 1, "qt_platform": self._qt_platform})
 
     def _write(self, record_type: str, values: dict) -> None:
         record = {
@@ -195,12 +199,17 @@ class QtDiagnostics(QObject):
                     3,
                 ),
             }
+        modal = self.application.activeModalWidget()
+        modal_state = _widget_state(modal)
+        if modal_state is not None:
+            modal_state["minimized"] = modal.isMinimized()
         self._write(
             "event_loop_heartbeat",
             {
+                "qt_platform": self._qt_platform,
                 "interval_ms": HEARTBEAT_INTERVAL_MS,
                 "delay_ms": round(max(0, now_ns - self._last_heartbeat_ns - interval_ns) / 1_000_000, 3),
-                "modal_widget": _widget_state(self.application.activeModalWidget()),
+                "modal_widget": modal_state,
                 "modal_surface": _surface_state(self.application.modalWindow()),
                 **progress,
             },

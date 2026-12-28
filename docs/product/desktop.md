@@ -291,6 +291,12 @@ QT_QPA_PLATFORM=wayland FIRMAVEX_QT_DIAGNOSTICS_FILE="$out/wayland.jsonl" python
 QT_QPA_PLATFORM=xcb FIRMAVEX_QT_DIAGNOSTICS_FILE="$out/xcb.jsonl" python3 -m firmavex.desktop.app
 ```
 
+Check `qt_platform` in the startup record or a recent heartbeat for each
+session. Expect `wayland` or `wayland-egl` for Wayland and `xcb` for XWayland.
+If it differs, record the mismatch and leave the requested path unverified.
+When a modal widget is present, compare its heartbeat `minimized` flag with
+what you see before and after restoring it.
+
 1. For each launch record the display arrangement, scaling and UTC action
    times. Open Verilog from the main window. Close via the title-bar X and
    physically click two main navigation rows. Repeat three times.

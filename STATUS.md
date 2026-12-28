@@ -7,6 +7,31 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-28 · Batch 56.2 · Identify the active Qt display plugin
+
+Starting head `f3ba79900873b664e8168d9bb24daff55bba4353` passed all ten
+[Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52364720034)
+and [backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52364719525)
+checks, including the Linux demo download and installed run.
+
+Opt-in startup and heartbeat records now identify the Qt plugin that loaded.
+Unknown names become `other`. No display address or requested platform string
+is recorded. Heartbeats retain the active modal widget's minimized state
+after log rotation. Five new cases failed before the change. Each command
+below passed **27 tests, 0 failed, 0 errors, 0 skipped**. The live plugins
+tested were offscreen and XCB under Xvfb. Wayland names were simulated.
+
+```bash
+export PYTEST_QT_API=pyside6
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -p no:cacheprovider tests/desktop/test_qt_diagnostics.py tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py --tb=short
+QT_QPA_PLATFORM=xcb xvfb-run -a python -B -m pytest -q -p no:cacheprovider tests/desktop/test_qt_diagnostics.py tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py --tb=short
+```
+
+Verify the new head on [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23).
+For the [physical retest](docs/product/desktop.md#interactive-wslg-retest)
+check each session's `qt_platform` before interpreting modal state. WSLg
+is absent here, so the original freeze remains unconfirmed.
+
 ## 2026-12-28 · Batch 56.2 · Setup retest and CI handoff
 
 Step 5 of the [interactive retest](docs/product/desktop.md#interactive-wslg-retest)

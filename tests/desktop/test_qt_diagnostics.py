@@ -36,6 +36,50 @@ def test_diagnostics_are_disabled_without_an_explicit_log_path(qtbot, monkeypatc
     assert qt_diagnostics.active_qt_diagnostics() is None
 
 
+@pytest.mark.parametrize("platform", ["wayland", "xcb", "offscreen", "/private/plugin"])
+def test_diagnostics_use_only_known_active_platforms(qapp, tmp_path, monkeypatch, platform):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "private-request:display=secret")
+    monkeypatch.setattr(qapp, "platformName", lambda: platform)
+    path = tmp_path / "platform.jsonl"
+    diagnostics = qt_diagnostics.install_qt_diagnostics(qapp, path)
+    try:
+        diagnostics._heartbeat()
+    finally:
+        diagnostics.close()
+    records = _records(path)
+    expected = "other" if platform == "/private/plugin" else platform
+    for kind in ("diagnostics_started", "event_loop_heartbeat"):
+        assert any(row["record_type"] == kind and row["qt_platform"] == expected for row in records)
+    assert "private" not in path.read_text(encoding="utf-8")
+
+
+def test_modal_heartbeat_survives_rotation_and_tracks_restore(recorder, qtbot, tmp_path):
+    diagnostics, path = recorder
+    window = MainWindow(data_root=tmp_path / "app")
+    qtbot.addWidget(window)
+    window.show()
+    window.show_setup()
+    wizard = window._setup_wizard
+    try:
+        wizard.showMinimized()
+        qtbot.waitUntil(wizard.isMinimized)
+        diagnostics._handler.doRollover()
+        diagnostics._heartbeat()
+        minimized = _records(path)[-1]
+        window.show_setup()
+        qtbot.waitUntil(lambda: not wizard.isMinimized())
+        diagnostics._heartbeat()
+        restored = _records(path)[-1]
+        assert minimized["modal_widget"]["minimized"] is True
+        assert restored["modal_widget"]["minimized"] is False
+        assert minimized["session_id"] == restored["session_id"]
+        platform = QApplication.platformName()
+        expected = platform if platform in qt_diagnostics._KNOWN_PLATFORMS else "other"
+        assert minimized["qt_platform"] == restored["qt_platform"] == expected
+    finally:
+        wizard.reject()
+
+
 def test_qt_events_capture_lifecycle_and_mouse_without_user_content(
     qtbot, recorder
 ):
