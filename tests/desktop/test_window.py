@@ -297,6 +297,32 @@ def test_reopen_minimized_setup_restores_same_wizard(view, qtbot, maximized):
     assert QApplication.activeModalWidget() is None and not controller.calls
 
 
+def test_cancel_setup_from_backend_releases_owner_and_allows_reuse(view, qtbot):
+    window, controller = view
+    assert window.open_backend('verilog-icarus')
+    backend = window._universal_window
+    backend.setup_button.click()
+    wizard = window._setup_wizard
+    assert not backend.isVisible() and QApplication.activeModalWidget() is wizard
+
+    wizard.check()
+    wizard.reject()
+    assert controller.cancelled and wizard.pending_reject
+    assert QApplication.activeModalWidget() is wizard
+    assert not window.open_backend('verilog-icarus')
+    controller.finish(error={'category': 'cancelled', 'message': 'cancelled', 'details': {}})
+    qtbot.waitUntil(lambda: QApplication.activeModalWidget() is None)
+    assert window._setup_wizard is None and not (window.data_root / 'first-launch.json').exists()
+
+    nav = window.navigation
+    qtbot.mouseClick(nav.viewport(), Qt.LeftButton, pos=nav.visualItemRect(nav.item(1)).center())
+    assert window.pages.currentIndex() == 1
+    assert window.open_backend('verilog-icarus')
+    assert window._universal_window is backend and QApplication.activeModalWidget() is backend
+    assert backend.close() and QApplication.activeModalWidget() is None
+    assert [command for command, _ in controller.calls] == ['doctor']
+
+
 @pytest.mark.parametrize('checking', [False, True])
 def test_main_close_rejects_setup_after_cleanup(view, checking):
     window, controller = view
