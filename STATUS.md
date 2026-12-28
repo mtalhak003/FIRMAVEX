@@ -10,8 +10,8 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 ## 2026-12-28 · Batch 56.2 · Cancel setup from Verilog
 
 All ten checks passed on `005545dd187288caced797d31db9310047c5839e`
-([Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52286108818),
-[backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52286108781)).
+([Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52286108781),
+[backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52286108818)).
 The new regression follows Verilog into setup, cancels a synthetic runtime
 check and verifies that reopening waits for cleanup. Main navigation then
 works and the same workspace reopens. No setup completion marker is written.
@@ -23,7 +23,14 @@ QT_QPA_PLATFORM=offscreen python -B -m pytest -q -p no:cacheprovider tests/deskt
 QT_QPA_PLATFORM=xcb xvfb-run -a python -B -m pytest -q -p no:cacheprovider tests/desktop/test_window.py tests/desktop/test_setup_wizard.py -k setup --tb=short
 ```
 
-Verify the new PR head. The [WSLg retest](docs/product/desktop.md#interactive-wslg-retest)
+For head `1333243fa306499515b997999ffa9cec9d063321`, test merge
+`fcad55dc8c0185ae99c17328e112d797a96d33ef` matched the head tree.
+[Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52308708405)
+passed. [Backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52308708447)
+had two passes and one Linux job still installing packages at 14:03 UTC.
+Check the linked run for its final result.
+
+The [WSLg retest](docs/product/desktop.md#interactive-wslg-retest)
 remains open for the original physical input issue.
 
 ## 2026-12-28 · Batch 56.2 · Minimized setup wizard
