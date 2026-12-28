@@ -392,8 +392,7 @@ class SetupWizard(QWizard):
     @Slot()
     def idle(self):
         if self.pending_reject:
-            self.pending_reject = False
-            super().reject()
+            self.reject()
             return
         if self.pending_check:
             self.pending_check = False
@@ -434,8 +433,13 @@ class SetupWizard(QWizard):
         if self._completed:
             return
         if self.main_window.controller.busy:
+            if self.pending_reject:
+                return
             self.pending_reject = True
             self.main_window.controller.cancel()
             self.runtime.status.setText('Cancelling setup and waiting for owned process cleanup…')
             return
+        # MainWindow may dismiss us first during the same controller idle signal.
+        self.pending_reject = False
+        self.pending_check = False
         super().reject()

@@ -7,6 +7,31 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-28 · Batch 56.2 · Setup cancellation during main shutdown
+
+All ten checks passed on starting head `b3acdfc9ccfe0f7f161f8db946153afdfdba7ccc`
+([Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52310994414),
+[backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52310994400)).
+
+An XCB probe with a synthetic controller reproduced two problems. A setup
+request during a running check left the wizard minimized and modal. Cancelling
+the check then closing the main window emitted two wizard completion signals
+when cleanup finished. The existing wizard now restores without starting new
+work. Both close paths clear the pending cancellation before dismissing it.
+
+Both new tests failed before the fix. Each final command passed 22 tests with
+44 deselected and no failures, errors or skips. Whitespace checks passed.
+
+```bash
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -p no:cacheprovider tests/desktop/test_window.py tests/desktop/test_setup_wizard.py tests/desktop/test_first_test.py -k "setup or wizard" --tb=short
+QT_QPA_PLATFORM=xcb xvfb-run -a python -B -m pytest -q -p no:cacheprovider tests/desktop/test_window.py tests/desktop/test_setup_wizard.py tests/desktop/test_first_test.py -k "setup or wizard" --tb=short
+```
+
+Verify the new head on [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23).
+[Physical WSLg testing](docs/product/desktop.md#interactive-wslg-retest)
+remains necessary to confirm the original incident. No full local suite while
+Batch 56.2 remains open.
+
 ## 2026-12-28 · Batch 56.2 · Cancel setup from Verilog
 
 All ten checks passed on `005545dd187288caced797d31db9310047c5839e`
@@ -27,8 +52,7 @@ For head `1333243fa306499515b997999ffa9cec9d063321`, test merge
 `fcad55dc8c0185ae99c17328e112d797a96d33ef` matched the head tree.
 [Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52308708405)
 passed. [Backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52308708447)
-had two passes and one Linux job still installing packages at 14:03 UTC.
-Check the linked run for its final result.
+was cancelled after the Linux installation delay. The later head above passed.
 
 The [WSLg retest](docs/product/desktop.md#interactive-wslg-retest)
 remains open for the original physical input issue.

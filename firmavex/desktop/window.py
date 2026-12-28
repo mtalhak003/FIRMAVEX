@@ -970,9 +970,8 @@ class MainWindow(QMainWindow):
             self._local_operation(lambda: install(Path(path), digest.strip()), self._runtime_report)
 
     def show_setup(self):
-        if self.busy or self._closing:
+        if self._closing:
             return
-        from .setup_wizard import SetupWizard
         existing = getattr(self, '_setup_wizard', None)
         if existing is not None and existing.isVisible():
             if existing.isMinimized():
@@ -980,6 +979,9 @@ class MainWindow(QMainWindow):
             existing.raise_()
             existing.activateWindow()
             return
+        if self.busy:
+            return
+        from .setup_wizard import SetupWizard
         self._setup_wizard = SetupWizard(self)
         self._setup_wizard.setAttribute(Qt.WA_DeleteOnClose)
         self._setup_wizard.finished.connect(lambda: setattr(self, "_setup_wizard", None))

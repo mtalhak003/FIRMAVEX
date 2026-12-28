@@ -323,6 +323,39 @@ def test_cancel_setup_from_backend_releases_owner_and_allows_reuse(view, qtbot):
     assert [command for command, _ in controller.calls] == ['doctor']
 
 
+def test_setup_cancel_then_main_close_finishes_wizard_once(view):
+    window, controller = view
+    window.show_setup()
+    wizard = window._setup_wizard
+    results = []
+    wizard.finished.connect(results.append)
+    wizard.check()
+    wizard.reject()
+    assert controller.cancelled and not window.close()
+    assert not results and QApplication.activeModalWidget() is wizard
+    controller.finish(error={'category': 'cancelled', 'message': 'cancelled', 'details': {}})
+    assert results == [wizard.DialogCode.Rejected]
+    assert not window.isVisible() and QApplication.activeModalWidget() is None
+    assert window._setup_wizard is None and not (window.data_root / 'first-launch.json').exists()
+
+
+def test_reopen_busy_setup_restores_wizard_without_starting_another_check(view, qtbot):
+    window, controller = view
+    window.show_setup()
+    wizard = window._setup_wizard
+    wizard.check()
+    wizard.showMinimized()
+    assert wizard.isMinimized() and controller.busy
+    window.show_setup()
+    assert window._setup_wizard is wizard and not wizard.isMinimized()
+    qtbot.waitUntil(lambda: wizard.windowHandle().isExposed())
+    assert QApplication.activeModalWidget() is wizard and not wizard.runtime.check.isEnabled()
+    assert [command for command, _ in controller.calls] == ['doctor']
+    wizard.reject()
+    controller.finish(error={'category': 'cancelled', 'message': 'cancelled', 'details': {}})
+    assert QApplication.activeModalWidget() is None
+
+
 @pytest.mark.parametrize('checking', [False, True])
 def test_main_close_rejects_setup_after_cleanup(view, checking):
     window, controller = view
