@@ -975,7 +975,10 @@ class MainWindow(QMainWindow):
         from .setup_wizard import SetupWizard
         existing = getattr(self, '_setup_wizard', None)
         if existing is not None and existing.isVisible():
+            if existing.isMinimized():
+                existing.setWindowState(existing.windowState() & ~Qt.WindowMinimized)
             existing.raise_()
+            existing.activateWindow()
             return
         self._setup_wizard = SetupWizard(self)
         self._setup_wizard.setAttribute(Qt.WA_DeleteOnClose)

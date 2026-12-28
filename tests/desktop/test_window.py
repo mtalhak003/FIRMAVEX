@@ -281,6 +281,22 @@ def test_main_close_releases_saved_run_picker(view, tmp_path, monkeypatch):
     assert not window.isVisible() and QApplication.activeModalWidget() is None
 
 
+@pytest.mark.parametrize('maximized', [False, True])
+def test_reopen_minimized_setup_restores_same_wizard(view, qtbot, maximized):
+    window, controller = view
+    window.show_setup()
+    wizard = window._setup_wizard
+    state = Qt.WindowMaximized if maximized else Qt.WindowNoState
+    wizard.setWindowState(state | Qt.WindowMinimized)
+    assert wizard.isMinimized() and QApplication.activeModalWidget() is wizard
+    window.show_setup()
+    assert window._setup_wizard is wizard and not wizard.isMinimized()
+    qtbot.waitUntil(lambda: wizard.windowHandle().isExposed())
+    assert wizard.isMaximized() == maximized and QApplication.activeModalWidget() is wizard
+    wizard.reject()
+    assert QApplication.activeModalWidget() is None and not controller.calls
+
+
 @pytest.mark.parametrize('checking', [False, True])
 def test_main_close_rejects_setup_after_cleanup(view, checking):
     window, controller = view

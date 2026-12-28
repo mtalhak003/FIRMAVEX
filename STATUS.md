@@ -7,6 +7,26 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-28 · Batch 56.2 · Minimized setup wizard
+
+Starting head `bf192f39a7e6005b043fc4019f52a83c2df57aa8` passed all ten
+[Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52276267294)
+and [backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52276267284) checks.
+On XCB the wizard remained minimized and modal when setup was requested
+again. Both new offscreen cases failed before the fix. Reopening now restores
+the same wizard, preserving normal or maximized state. Dismissal releases
+the owner without worker dispatch.
+
+Each focused command passed 19 tests, 38 deselected, zero failed, errored
+or skipped. Whitespace checks passed. Verify the new head on PR #23.
+[Physical WSLg retesting](docs/product/desktop.md#interactive-wslg-retest)
+remains open for the original incident.
+
+```bash
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -p no:cacheprovider tests/desktop/test_window.py tests/desktop/test_setup_wizard.py -k setup --tb=short
+QT_QPA_PLATFORM=xcb xvfb-run -a python -B -m pytest -q -p no:cacheprovider tests/desktop/test_window.py tests/desktop/test_setup_wizard.py -k setup --tb=short
+```
+
 ## 2026-12-28 · Batch 56.2 · Main window shutdown
 
 All ten checks passed at starting head `1708187685417d2cb69de1d814e2242eb048f594`
