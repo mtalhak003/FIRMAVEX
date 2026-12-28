@@ -458,7 +458,7 @@ def test_real_regression_dashboard_verify_and_text_report(qtbot, tmp_path, monke
     from firmavex.backends.api import Request, request_to_dict
     from firmavex.backends.bundled import catalog
     from firmavex.desktop.universal import UniversalWindow
-    from firmavex.desktop import regression as regression_ui
+    from PySide6.QtWidgets import QFileDialog
     from firmavex.product import workspace
     _require(profile)
     source = tmp_path / ('firmware.elf' if profile == 'riscv32-virt' else 'testbench.v')
@@ -505,7 +505,7 @@ def test_real_regression_dashboard_verify_and_text_report(qtbot, tmp_path, monke
         panel.refresh_dashboard(); done()
         assert panel.sessions.rowCount() == 2
         report_parent = tmp_path / 'reports'; report_parent.mkdir()
-        monkeypatch.setattr(regression_ui.QFileDialog, 'getExistingDirectory', lambda *a: str(report_parent))
+        monkeypatch.setattr(QFileDialog, 'getExistingDirectory', lambda *a: str(report_parent))
         panel.export_report(); done()
         reports = list(report_parent.glob('*/regression.txt'))
         assert len(reports) == 1, panel.report.toPlainText()
@@ -517,7 +517,7 @@ def test_real_regression_dashboard_verify_and_text_report(qtbot, tmp_path, monke
         assert individual == (window.active_run, window.record, window.result_view.toPlainText(), window.result_context_label.text())
         # Actual worker rejection stays in the regression panel and leaves
         # evidence untouched, with actionable export recovery guidance.
-        monkeypatch.setattr(regression_ui.QFileDialog, 'getExistingDirectory', lambda *a: second['directory'])
+        monkeypatch.setattr(QFileDialog, 'getExistingDirectory', lambda *a: second['directory'])
         panel.export_report(); done()
         assert window.tabs.currentWidget() is panel
         assert 'new report folder outside original evidence' in panel.report.toPlainText()

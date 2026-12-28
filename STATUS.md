@@ -7,6 +7,38 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-28 · Batch 56.2 · Regression test set folder dialogs
+
+On `23b2daa09b7f665ee054eb796c8707cd4de68a38` all ten CI checks passed
+([Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52267099128),
+[backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52267099268)).
+Its test merge was `3d0e1834d9ffeac1b4353b59146b9d8c51c0ab6d`.
+
+Under XCB with Xvfb, closing the workspace during **Open regression results**
+left the panel's Qt directory dialog visible and modal. The probe needed a
+fallback rejection. With all four panel pickers owned by the workspace, the
+same probe returned idle with no active modal and no fallback. Late choices
+after close cannot start work. Report export also stops if either selected
+run changes. A refused inspection clears the pending previous-run selection.
+
+Seven new offscreen cases failed before the change and passed after it.
+The final tests include Qt dialogs, simulated late returns and fresh retries.
+The commands below passed **29 offscreen** and **31 XCB** tests respectively,
+each with zero failures, errors or skips. XCB includes the RV32 and Verilog
+worker round trips through verification, report export and error recovery.
+Whitespace checks passed.
+
+```bash
+export PYTEST_QT_API=pyside6 FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_regression_workflow.py tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py
+QT_QPA_PLATFORM=xcb xvfb-run -a python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_regression_workflow.py tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py tests/desktop/test_real_universal.py::test_real_regression_dashboard_verify_and_text_report
+```
+
+Verify [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23) checks against
+the new head. The [original WSLg incident](https://github.com/mtalhak003/FIRMAVEX/issues/19)
+still needs the [interactive Wayland and XCB retest](docs/product/desktop.md#interactive-wslg-retest).
+This host has no WSLg. Batch 56.2 remains open, so no full local rerun.
+
 ## 2026-12-28 · Batch 56.2 · Close with an open file dialog
 
 Starting head `2f0a6b444d793f86ab6ebedbf0a9b4685044691a` matched the tree of
