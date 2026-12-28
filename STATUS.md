@@ -7,6 +7,38 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-28 · Batch 56.2 · Desktop CI and folder picker regression
+
+At `eb79de90ffbfeb7ee0ae8f9b6e6d1ed08b2e5ecc` the [backend checks](https://github.com/mtalhak003/FIRMAVEX/actions/runs/51977917726)
+passed. All five [failed Product jobs](https://github.com/mtalhak003/FIRMAVEX/actions/runs/51977917721)
+identified the same PDF assertion in `test_read_standalone_redacted_snapshot`.
+The three Ubuntu jobs could not find the contiguous action label. The two
+Windows jobs extracted empty text. GitHub check annotations were available
+although downloading the raw logs was blocked.
+
+After `f15b2b462bfac14928d167ca38c2ac0f469331e4`, the desktop CI fix starts
+the instruction on a new line, points Windows offscreen Qt at system fonts
+and refuses PDF output if Qt resolves no font family. All original content
+and privacy assertions remain. With fontconfig restricted to
+`/usr/share/fonts/truetype/dejavu`, the original PDF assertion failed before
+the change and passed after it. A separate Linux process with an empty font
+directory reproduced empty extracted text before the change and refused the
+export without writing a file after it. Windows requires native CI confirmation.
+
+On the combined changes below **each command passed 133 tests with 0 failures,
+0 errors and 0 skips**. Linux, Python 3.12, PySide6 6.11.1. The checkout was
+clean before this work. Whitespace checks passed.
+
+```bash
+export PYTEST_QT_API=pyside6
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py tests/desktop/test_share_report.py tests/desktop/test_universal.py
+QT_QPA_PLATFORM=xcb xvfb-run -a python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py tests/desktop/test_share_report.py tests/desktop/test_universal.py
+```
+
+Check the [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23) head and
+its merge revision for the new Product and backend runs before retrying CI.
+The original WSLg acceptance gate remains open. Xvfb cannot certify it.
+
 ## 2026-12-28 · Batch 56.2 · Close during folder selection
 
 Starting from PR #23 head `eb79de90ffbfeb7ee0ae8f9b6e6d1ed08b2e5ecc`,

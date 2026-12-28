@@ -153,6 +153,17 @@ def test_refuse_alias_into_run(snapshot):
     assert not (run / "leak.html").exists()
 
 
+def test_no_resolved_font_refuses_blank_pdf(qapp, snapshot, monkeypatch):
+    from PySide6.QtGui import QFontInfo
+
+    run, record = snapshot
+    destination = run.parent / "no-font.pdf"
+    monkeypatch.setattr(QFontInfo, "family", lambda self: "")
+    with pytest.raises(RuntimeError, match="installed font"):
+        share_report.export_summary(record, run, destination)
+    assert not destination.exists()
+
+
 def test_render_failure_preserves_destination(snapshot, monkeypatch):
     run, record = snapshot
     destination = run.parent / "rejected.pdf"
