@@ -4,6 +4,7 @@ import threading
 import time
 import pytest
 from PySide6.QtCore import QObject, Signal, QTimer, Qt
+from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog
 from firmavex.desktop import window as ui
 from firmavex.product.config import ProductConfig
 from firmavex.product.errors import ProductError
@@ -249,6 +250,105 @@ def test_cancellation_and_close_wait_for_cleanup_without_blocking(view,qtbot):
     assert 'Closing after cancellation' in w.status_label.text()
     c.finish(error={'category':'cancelled','message':'cancelled synthetic test','details':{}})
     qtbot.waitUntil(lambda:not w.isVisible())
+
+
+def test_main_close_releases_saved_run_picker(view, tmp_path, monkeypatch):
+    window, controller = view
+    observed = {}
+
+    def pick(owner, title):
+        picker = QFileDialog(owner, title, str(tmp_path))
+        picker.setOption(QFileDialog.Option.DontUseNativeDialog)
+        picker.setFileMode(QFileDialog.FileMode.Directory)
+
+        def close_owner():
+            try:
+                observed['active'] = QApplication.activeModalWidget() is picker
+                observed['closed'] = window.close()
+                observed['dismissed'] = not picker.isVisible()
+            finally:
+                if picker.isVisible():
+                    picker.reject()  # Keep a failing test out of the nested loop.
+
+        QTimer.singleShot(0, close_owner)
+        assert picker.exec() == QFileDialog.DialogCode.Rejected
+        return str(tmp_path / 'late-selection')
+
+    monkeypatch.setattr(QFileDialog, 'getExistingDirectory', pick)
+    window._pick_run()
+    assert observed == {'active': True, 'closed': True, 'dismissed': True}
+    assert not controller.calls and window.active_run is None
+    assert not window.isVisible() and QApplication.activeModalWidget() is None
+
+
+@pytest.mark.parametrize('checking', [False, True])
+def test_main_close_rejects_setup_after_cleanup(view, checking):
+    window, controller = view
+    window.show_setup()
+    wizard = window._setup_wizard
+    assert QApplication.activeModalWidget() is wizard
+    if checking:
+        wizard.check()
+        assert controller.busy and not window.close()
+        assert controller.cancelled and window.isVisible() and wizard.isVisible()
+        controller.finish(error={'category': 'cancelled', 'message': 'cancelled', 'details': {}})
+    else:
+        assert window.close()
+    assert not window.isVisible() and QApplication.activeModalWidget() is None
+    assert window._setup_wizard is None
+    window.show_setup()  # A first-launch callback may already be queued.
+    assert window._setup_wizard is None
+    assert not (window.data_root / 'first-launch.json').exists()
+    assert [command for command, _ in controller.calls] == (['doctor'] if checking else [])
+
+
+@pytest.mark.parametrize('close_at', ['file', 'checksum'])
+def test_closed_main_ignores_late_runtime_pack_answers(view, tmp_path, monkeypatch, close_at):
+    window, controller = view
+    prompts = []
+    installs = []
+
+    def choose(*args):
+        if close_at == 'file':
+            assert window.close()
+        return str(tmp_path / 'runtime.zip'), ''
+
+    def confirm(*args):
+        prompts.append('checksum')
+        assert window.close()
+        return '0' * 64, True
+
+    monkeypatch.setattr(QFileDialog, 'getOpenFileName', choose)
+    monkeypatch.setattr(QInputDialog, 'getText', confirm)
+    monkeypatch.setattr('firmavex.product.runtime_pack.install', lambda *args: installs.append(args))
+    window.install_runtime_pack()
+    assert prompts == ([] if close_at == 'file' else ['checksum'])
+    assert not window.busy and not installs and not controller.calls
+
+
+@pytest.mark.parametrize('change', ['close', 'switch_run', 'start_job'])
+def test_export_ignores_outdated_folder_choice(view, tmp_path, monkeypatch, change):
+    window, controller = view
+    window.active_run = tmp_path / 'original'
+    window._last_export = tmp_path / 'earlier-report'
+    before = window.export_status.text()
+
+    def choose(*args):
+        if change == 'close':
+            assert window.close()
+        elif change == 'switch_run':
+            window.active_run = tmp_path / 'other'
+        else:
+            window.check_tools()
+            assert controller.busy
+        return str(tmp_path)
+
+    monkeypatch.setattr(QFileDialog, 'getExistingDirectory', choose)
+    window.export_result()
+    assert window.export_status.text() == before
+    assert window._last_export == tmp_path / 'earlier-report'
+    assert [command for command, _ in controller.calls] == (['doctor'] if change == 'start_job' else [])
+
 
 def test_failed_reproduction_cannot_point_to_previous_discovery(view,tmp_path):
     w,c=view; w.active_run=tmp_path/'old'; w.result_record={'measurement_mode':'synthetic_test','triggering_input':[2,1]}

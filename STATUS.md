@@ -7,6 +7,38 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-28 · Batch 56.2 · Main window shutdown
+
+All ten checks passed at starting head `1708187685417d2cb69de1d814e2242eb048f594`
+([Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52273980110),
+[backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52273980134)).
+Test merge `39f506dde290b9df2c4ce032bd50ff8e28ac3cff` matched the head tree.
+
+An XCB probe under Xvfb found that closing the main window could leave the
+saved-run picker or first-launch wizard active. After the fix neither dialog
+remained modal, and the picker returned without the probe's fallback. The
+main window marks shutdown before callbacks, waits for worker cleanup and
+rejects only its own visible modal dialogs. Late picker and checksum answers
+cannot start local work. Export ignores a changed run or newly busy window.
+
+The first five new offscreen cases failed before the change and passed after
+it. Three more cover export selection. Both focused commands below passed
+**83 tests each, 0 failures, 0 errors, 0 skips** on Linux. The XCB smoke
+test and whitespace check passed. Runtime installation was simulated.
+
+```bash
+export PYTEST_QT_API=pyside6
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_window.py tests/desktop/test_setup_wizard.py tests/desktop/test_first_test.py tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py tests/desktop/test_qt_diagnostics.py
+QT_QPA_PLATFORM=xcb xvfb-run -a python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_window.py tests/desktop/test_setup_wizard.py tests/desktop/test_first_test.py tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py tests/desktop/test_qt_diagnostics.py
+QT_QPA_PLATFORM=xcb xvfb-run -a timeout 10s python -B -m firmavex.desktop.app --smoke-test
+```
+
+Check [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23) on the new head.
+Keep [issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) open for
+the [interactive WSLg retest](docs/product/desktop.md#interactive-wslg-retest)
+on Wayland and XCB. WSLg is absent here. The original incident is unconfirmed
+and Batch 56.2 remains open, so no full local rerun.
+
 ## 2026-12-28 · Batch 56.2 · Regression test set folder dialogs
 
 On `23b2daa09b7f665ee054eb796c8707cd4de68a38` all ten CI checks passed

@@ -15,7 +15,7 @@ from uuid import uuid4
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, Qt, Signal, QUrl
 from PySide6.QtGui import QAction, QCloseEvent, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
+    QAbstractItemView, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog,
     QFormLayout, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
     QLineEdit, QListWidget, QMainWindow, QMessageBox, QPlainTextEdit,
     QProgressBar, QPushButton, QScrollArea, QSpinBox, QSplitter,
@@ -739,7 +739,7 @@ class MainWindow(QMainWindow):
             return False
 
     def _local_operation(self, operation, callback):
-        if self.busy:
+        if self.busy or self._closing:
             return False
         task = _ProjectTask(operation)
         self._local_task = task
@@ -850,13 +850,24 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self._error(exc.to_dict() if isinstance(exc, ProductError) else {"category": "project_error", "message": str(exc)})
 
+    def _choose_path(self, title, *, file_filter=None):
+        """Treat a choice arriving after shutdown or job start as cancelled."""
+        if self.busy or self._closing:
+            return ""
+        if file_filter is None:
+            path = QFileDialog.getExistingDirectory(self, title)
+        else:
+            path, _ = QFileDialog.getOpenFileName(self, title, "", file_filter)
+        return "" if self.busy or self._closing else path
+
     def import_firmware_revision(self):
         if self.busy or self.project is None:
             return
-        source, _ = QFileDialog.getOpenFileName(self, 'Select new Cortex-M3 ELF build; previous project stays unchanged', '', 'ELF firmware (*.elf);;All files (*)')
+        source = self._choose_path('Select new Cortex-M3 ELF build; previous project stays unchanged',
+                                   file_filter='ELF firmware (*.elf);;All files (*)')
         if not source:
             return
-        parent = QFileDialog.getExistingDirectory(self, 'Choose parent for a fresh revision project')
+        parent = self._choose_path('Choose parent for a fresh revision project')
         if not parent:
             return
         try:
@@ -879,19 +890,17 @@ class MainWindow(QMainWindow):
         return project, project.load_config()
 
     def _pick_open_project(self):
-        if self.busy:
-            return
-        directory = QFileDialog.getExistingDirectory(self, "Open FIRMAVEX project")
+        directory = self._choose_path("Open FIRMAVEX project")
         if directory:
             self.open_project(directory)
 
     def _pick_firmware(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Select compatible Cortex-M3 ELF", "", "ELF firmware (*.elf);;All files (*)")
+        path = self._choose_path("Select compatible Cortex-M3 ELF", file_filter="ELF firmware (*.elf);;All files (*)")
         if path:
             self.firmware_edit.setText(path)
 
     def _pick_project_parent(self):
-        directory = QFileDialog.getExistingDirectory(self, "Choose parent for a new project")
+        directory = self._choose_path("Choose parent for a new project")
         if directory:
             self.project_dir_edit.setText(str(Path(directory) / _fresh_name("project")))
 
@@ -953,7 +962,7 @@ class MainWindow(QMainWindow):
     def install_runtime_pack(self):
         from PySide6.QtWidgets import QInputDialog
         from firmavex.product.runtime_pack import install
-        path, _ = QFileDialog.getOpenFileName(self, "Select trusted runtime pack", "", "Runtime ZIP (*.zip)")
+        path = self._choose_path("Select trusted runtime pack", file_filter="Runtime ZIP (*.zip)")
         if not path:
             return
         digest, accepted = QInputDialog.getText(self, "Verify publisher checksum", "Paste the SHA-256 obtained separately from the trusted publisher. Installation executes tool capability probes. No official runtime pack is distributed yet.")
@@ -961,7 +970,7 @@ class MainWindow(QMainWindow):
             self._local_operation(lambda: install(Path(path), digest.strip()), self._runtime_report)
 
     def show_setup(self):
-        if self.busy:
+        if self.busy or self._closing:
             return
         from .setup_wizard import SetupWizard
         existing = getattr(self, '_setup_wizard', None)
@@ -1228,7 +1237,7 @@ class MainWindow(QMainWindow):
         return self._start("inspect", {"run_dir": str(selected)}, output=selected)
 
     def _pick_run(self):
-        directory = QFileDialog.getExistingDirectory(self, "Open saved product run")
+        directory = self._choose_path("Open saved product run")
         if directory:
             self.open_run(directory)
 
@@ -1254,14 +1263,15 @@ class MainWindow(QMainWindow):
     def export_result(self):
         if self.busy or self.active_run is None:
             return
-        parent = QFileDialog.getExistingDirectory(self, "Choose parent folder for a new report export")
-        if parent:
+        source = self.active_run
+        parent = self._choose_path("Choose parent folder for a new report export")
+        if parent and self.active_run == source:
             self._last_export = None
             self.export_status.setText('Checking a new export destination. No completed export is confirmed.')
             self._refresh_enabled()
             try:
                 output = _safe_root(Path(parent) / _fresh_name("firmavex-report"))
-                self._start("export", {"run_dir": str(self.active_run), "output_dir": str(output)}, output=output)
+                self._start("export", {"run_dir": str(source), "output_dir": str(output)}, output=output)
             except (ProductError, ValueError, OSError) as exc:
                 self.export_status.setText('Export did not complete: ' + str(exc) + '\nChoose a fresh writable parent folder; existing results remain unchanged.')
                 self._error(exc.to_dict() if isinstance(exc, ProductError) else {'category': 'export_error', 'message': str(exc)})
@@ -1306,22 +1316,27 @@ class MainWindow(QMainWindow):
             self._local_operation(lambda: self._new_result_directory("restart"), ready)
 
     def closeEvent(self, event: QCloseEvent):
+        # Set this even on an idle close. A native picker or a queued setup
+        # callback may return control after the main window has disappeared.
+        self._closing = True
         if self._universal_window is not None:
             self._universal_window.close()
             if self._universal_window.busy:
-                self._closing = True
                 self.status_label.setText("Closing after backend cancellation, persistence, and worker cleanup…")
                 event.ignore()
                 return
         if self.busy:
-            self._closing = True
             self.controller.shutdown()
             self.status_label.setText("Closing after cancellation, persistence, and worker cleanup…")
             self._refresh_enabled()
             event.ignore()
             return
         if not self.controller.shutdown():
-            self._closing = True
             event.ignore()
             return
+        # Hiding the owner alone does not exit a dialog's nested event loop.
+        # Let setup finish any cancellation before dismissing its window.
+        for dialog in self.findChildren(QDialog, options=Qt.FindDirectChildrenOnly):
+            if dialog.isModal() and dialog.isVisible():
+                dialog.reject()
         event.accept()
