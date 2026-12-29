@@ -655,16 +655,19 @@ class MainWindow(QMainWindow):
               self.mutations_spin.value())
 
     def _confirm_discard_editor(self, action):
-        if self._editor_values() != self._editor_snapshot:
-            choice = QMessageBox.question(
-                self, 'Discard unsaved editor changes?',
-                action + ' and discard the current unsaved editor changes? '
-                'Saved projects and test results are retained.',
-                QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
-            )
-            if choice != QMessageBox.Yes:
-                return False
-        return True
+        edits = self._editor_values()
+        if edits == self._editor_snapshot:
+            return True
+        project = self.project
+        choice = QMessageBox.question(
+            self, 'Discard unsaved editor changes?',
+            action + ' and discard the current unsaved editor changes? '
+            'Saved projects and test results are retained.',
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+        )
+        # A nested event loop can change the editor while the question is open.
+        return (choice == QMessageBox.Yes and not self._closing and not self.busy
+                and self.project is project and self._editor_values() == edits)
 
     def _clear_result_selection(self, export_message):
         """Forget only the displayed selection after a successful context change."""

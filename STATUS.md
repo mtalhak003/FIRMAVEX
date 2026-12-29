@@ -7,6 +7,32 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-29 · Batch 56.2 · Protect unsaved edits during confirmation
+
+Baseline `6e7ff8b30dbe8630d0df723b165c877d982abc3f` passed all ten checks
+([Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52506142244),
+[backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52506142214)).
+With a simulated late Yes, New Project reset the editor after shutdown,
+an intervening edit or a job start. The shared discard prompt now accepts
+Yes only while idle on the same project with unchanged editor values.
+
+Prepared Linux environment, branch `fix/batch56-1-modal-window`, with
+`PYTEST_QT_API=pyside6 FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1`.
+The initial five cases produced 3 failures, 2 passes and 56 deselections.
+After the fix and a sixth case for switching projects, 73 tests passed
+with no failures, errors or skips.
+
+```bash
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -p no:cacheprovider --tb=line tests/desktop/test_window.py -k discard_prompt
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_window.py tests/desktop/test_modal_restore.py
+```
+
+Clean starting tree. Changed `firmavex/desktop/window.py`,
+`tests/desktop/test_window.py` and this entry. Whitespace checks passed.
+Verify PR #23 at its current head. Issue #19 still needs the
+[interactive WSLg retest](docs/product/desktop.md#interactive-wslg-retest)
+on the original host. The tests above simulate dialog responses.
+
 ## 2026-12-29 · Batch 56.2 · Recovery and restart confirmations
 
 On `19d0560a800e015f91915762c4131ec4464624ee` all ten

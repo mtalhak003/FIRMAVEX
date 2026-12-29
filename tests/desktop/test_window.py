@@ -401,6 +401,36 @@ def test_closed_main_ignores_late_runtime_pack_answers(view, tmp_path, monkeypat
     assert not window.busy and not installs and not controller.calls
 
 
+@pytest.mark.parametrize('change', ['close', 'edit', 'switch_project', 'start_job', 'decline', 'confirm'])
+def test_new_project_rechecks_editor_after_discard_prompt(view, tmp_path, monkeypatch, change):
+    window, controller = view
+    original = adopt(window, tmp_path)
+    window.firmware_edit.setText('unsaved.elf')
+    before = window._editor_snapshot
+
+    def answer(owner, title, text, buttons, default):
+        assert owner is window and default == ui.QMessageBox.No
+        if change == 'close':
+            assert window.close()
+        elif change == 'edit':
+            window.firmware_edit.setText('newer.elf')
+        elif change == 'switch_project':
+            window.project = SyntheticProject(tmp_path / 'other', original.config)
+        elif change == 'start_job':
+            window.check_tools()
+            assert controller.busy
+        return ui.QMessageBox.No if change == 'decline' else ui.QMessageBox.Yes
+
+    monkeypatch.setattr(ui.QMessageBox, 'question', answer)
+    assert window.new_project() is (change == 'confirm')
+    if change == 'confirm':
+        assert not window.firmware_edit.text()
+        assert window._editor_snapshot == window._editor_values()
+    else:
+        assert window.firmware_edit.text() == ('newer.elf' if change == 'edit' else 'unsaved.elf')
+        assert window._editor_snapshot == before
+
+
 @pytest.mark.parametrize('action', ['recover', 'restart'])
 @pytest.mark.parametrize('change', ['already_closed', 'close', 'switch_run', 'decline', 'confirm'])
 def test_run_confirmation_stays_with_live_owner_and_selected_run(
