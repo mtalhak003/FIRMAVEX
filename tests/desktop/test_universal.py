@@ -674,6 +674,40 @@ def test_cancel_and_close_wait_for_worker_cleanup(view, qtbot):
     qtbot.waitUntil(lambda: not window.isVisible())
 
 
+@pytest.mark.parametrize("change", ["run", "record", "session"])
+def test_export_rejects_stale_folder_choice(view, tmp_path, monkeypatch, change):
+    window, controller = view
+    window.active_run = tmp_path / "original"
+    window.record = {"status": "passed", "evidence": {}}
+    window._verification_session = {"provenance": {"archive": str(window.active_run)}}
+    export = window.export_verification_report if change == "session" else window.export
+
+    def switch_selection(*args):
+        if change == "run":
+            window.active_run = tmp_path / "other"
+        elif change == "record":
+            window.record = dict(window.record)
+        else:
+            window._verification_session = dict(window._verification_session)
+        return str(tmp_path)
+
+    picker = "firmavex.desktop.universal.QFileDialog.getExistingDirectory"
+    monkeypatch.setattr(picker, switch_selection)
+    export()
+    assert not controller.calls and not window.busy
+
+    monkeypatch.setattr(picker, lambda *args: str(tmp_path))
+    export()
+    (command, payload), = controller.calls
+    assert Path(payload["output_dir"]).parent == tmp_path
+    if change == "session":
+        assert command == "backend_verification_review"
+        assert payload["session"] == window._verification_session
+    else:
+        assert command == "backend_export"
+        assert Path(payload["run_dir"]) == window.active_run
+
+
 def test_export_uses_a_fresh_directory_and_preserves_the_run(view, tmp_path, monkeypatch):
     window, controller = view
     window.active_run = Path("/owned/run")

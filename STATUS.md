@@ -7,6 +7,30 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-29 · Batch 56.2 · Keep exports tied to the chosen result
+
+Baseline `96a605525fdd9a2fe8c29d24f3c356fd9a240d8e` passed all ten checks
+([Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52508938046),
+[backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52508938068)).
+A simulated change of run, record or verification session during folder
+selection dispatched an export in all three cases. The workspace now
+ignores those folder choices. Tests confirm a fresh attempt still works.
+
+On `fix/batch56-1-modal-window`, prepared Linux environment with
+`PYTEST_QT_API=pyside6 FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1`:
+
+```bash
+# Before fix, new tests only (3 failed, 89 deselected)
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -p no:cacheprovider --tb=line tests/desktop/test_universal.py -k stale_folder_choice
+# After fix, including real Icarus (20 passed, 84 deselected, no failures, errors or skips)
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_universal.py tests/desktop/test_modal_restore.py tests/desktop/test_modal_icarus.py -k 'export or modal or folder or test_real_desktop_icarus_verify_export_close_and_reopen'
+```
+
+Clean starting tree. Changed `firmavex/desktop/universal.py`,
+`tests/desktop/test_universal.py` and this entry. Whitespace checks passed.
+Verify PR #23 at its current head. The original freeze still requires the
+[interactive WSLg retest](docs/product/desktop.md#interactive-wslg-retest).
+
 ## 2026-12-29 · Batch 56.2 · Protect unsaved edits during confirmation
 
 Baseline `6e7ff8b30dbe8630d0df723b165c877d982abc3f` passed all ten checks

@@ -842,12 +842,13 @@ class UniversalWindow(QMainWindow):
             self._start('backend_verification_review', {'session': self._verification_session})
 
     def export_verification_report(self):
-        if self.busy or self._verification_session is None:
+        session = self._verification_session
+        if self.busy or session is None:
             return
         parent = self._choose_directory('Choose a report parent outside original evidence storage')
-        if parent:
+        if parent and self._verification_session is session:
             destination = Path(parent) / ('firmavex-verification-' + uuid4().hex[:12])
-            self._start('backend_verification_review', {'session': self._verification_session, 'output_dir': str(destination)})
+            self._start('backend_verification_review', {'session': session, 'output_dir': str(destination)})
 
     def _verification_update(self, payload):
         if 'items' in payload:
@@ -942,12 +943,13 @@ class UniversalWindow(QMainWindow):
 
     @Slot()
     def export(self):
-        if self.busy or self.active_run is None:
+        run, record = self.active_run, self.record
+        if self.busy or run is None:
             return
         parent = self._choose_directory("Select parent for a fresh report, logs and waveform export")
-        if parent:
+        if parent and self.active_run == run and self.record is record:
             destination = Path(parent) / ("firmavex-backend-export-" + uuid4().hex[:12])
-            self._start("backend_export", {"run_dir": str(self.active_run), "output_dir": str(destination)}, output=destination)
+            self._start("backend_export", {"run_dir": str(run), "output_dir": str(destination)}, output=destination)
 
     def save_summary(self, extension):
         if self.busy or self._closing or self.active_run is None or self.record is None:
