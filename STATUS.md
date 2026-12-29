@@ -7,6 +7,48 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-29 · Batch 56.2 · Long Verilog sessions on Wayland and XCB
+
+Starting revision `922af8b29c2983db98f35b3af86d2112f6b3f2cb` passed all ten
+[Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52367797342)
+and [backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52367797333)
+checks. This change adds a regression test and instructions. No application
+code or CI selection changed.
+
+The [new test](tests/desktop/test_modal_icarus.py) ran in two separate sessions
+on Debian 13, Python 3.12.14, PySide6 6.11.1 and Icarus 12.0. Both used
+1440 × 1000 virtual displays. Each session ran the example, closed and
+reopened the modal workspace 14 times with two navigation clicks per cycle,
+reopened the saved run, verified the VCD, cancelled both export dialogs and
+then completed both exports. The verification report recorded a waveform
+hash match. All 15 exported hashes matched in each session and the original
+run files stayed byte-for-byte unchanged.
+
+| Qt plugin in the log | Display server | Elapsed | Retained heartbeats | Maximum timer delay |
+| --- | --- | ---: | ---: | ---: |
+| wayland | Weston 14.0.2 headless, desktop shell, Pixman | 603.95 s | 603 | 42.037 ms |
+| xcb | Xvfb with Xfwm 4.20.0, compositing off | 604.55 s | 603 | 11.371 ms |
+
+Each long run passed one test. The existing modal and verification selection
+passed 15 tests per display. The short offscreen run passed one test.
+No failures, errors or skips. Whitespace checks passed. With the corresponding
+display running, use the [session instructions](docs/product/desktop.md#automated-verilog-close-and-reopen-test)
+and these commands. Set `QT_QPA_PLATFORM` to `wayland` or `xcb` per session.
+
+```bash
+export PYTEST_QT_API=pyside6 FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1
+python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py
+FIRMAVEX_MODAL_SOAK=1 timeout 850s python -B -m pytest -q -s -p no:cacheprovider --tb=short tests/desktop/test_modal_icarus.py
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_modal_icarus.py
+```
+
+**Still open.** The tests drove Qt widgets and dialogs programmatically.
+Neither headless display reproduces Windows input routing or native WSLg
+window switching. The original loss of clicks did not recur in these runs.
+Review [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23) on its new
+head and complete the [physical retest](docs/product/desktop.md#interactive-wslg-retest)
+before closing [issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19).
+
 ## 2026-12-28 · Batch 56.2 · Identify the active Qt display plugin
 
 Starting head `f3ba79900873b664e8168d9bb24daff55bba4353` passed all ten

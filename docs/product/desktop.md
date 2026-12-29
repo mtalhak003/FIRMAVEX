@@ -276,6 +276,32 @@ testing and confirmation of cancellation during verification remain open.
 The original inaccessible modal window remains unexplained. Keep Issue #19
 open and Linux beta acceptance at **NO-GO**.
 
+#### Automated Verilog close and reopen test
+
+Use a development checkout with the GUI test dependencies, Icarus Verilog
+and VVP installed. Run one session at a time from a terminal connected to
+the display being tested. For a quick check omit `FIRMAVEX_MODAL_SOAK=1`.
+
+```bash
+export FIRMAVEX_REQUIRE_BACKENDS=1 PYTEST_QT_API=pyside6
+QT_QPA_PLATFORM=wayland FIRMAVEX_MODAL_SOAK=1 python -B -m pytest -q -s tests/desktop/test_modal_icarus.py
+QT_QPA_PLATFORM=xcb FIRMAVEX_MODAL_SOAK=1 python -B -m pytest -q -s tests/desktop/test_modal_icarus.py
+```
+
+The test runs the bundled Verilog example once in a temporary workspace.
+It closes and reopens the workspace three times, clicking two main navigation
+rows between visits. The long run adds ten one-minute waits with Qt processing
+events and repeats the navigation cycle after each wait. It prints the Qt
+plugin, retained heartbeat count, maximum heartbeat delay and export hash count.
+Heartbeat delay measures timer delivery, not physical click latency.
+
+The same session reopens the saved run, verifies the waveform, cancels each
+export picker and then saves both reports. It checks the verification text,
+every exported checksum and the original run bytes after one more reopen.
+The test drives Qt widgets and Qt folder dialogs programmatically. Native
+desktop pickers, physical input and WSLg window switching still require
+the hands-on procedure below.
+
 #### Interactive WSLg retest
 
 Confirm no other FIRMAVEX instance is running. From the checkout in an
