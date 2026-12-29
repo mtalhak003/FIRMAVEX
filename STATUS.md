@@ -7,6 +7,37 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-29 · Batch 56.2 · Recovery and restart confirmations
+
+On `19d0560a800e015f91915762c4131ec4464624ee` all ten
+[Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52502216472)
+and [backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52502216439)
+checks passed. On that baseline an offscreen Qt probe queued recovery after
+closing the main window. A timer found a visible modal QMessageBox with its
+owner hidden. The new synthetic-controller tests also showed that switching
+runs during confirmation could redirect recovery or restart to the other run.
+
+The main window now checks shutdown and busy state before and after the
+question and accepts approval only for the original run. The post-fix probe
+queued both actions after close and found no active dialog. No firmware ran.
+The worktree was clean before editing `firmavex/desktop/window.py`,
+`tests/desktop/test_window.py` and this status entry.
+
+Prepared Linux environment on `fix/batch56-1-modal-window` with
+`PYTEST_QT_API=pyside6 FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1`:
+
+```bash
+# Before the fix, with the new cases only (4 failed, 6 passed, 46 deselected)
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -p no:cacheprovider --tb=line tests/desktop/test_window.py -k run_confirmation
+# After the fix (67 passed, 0 failed, 0 errors, 0 skipped)
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_window.py tests/desktop/test_modal_restore.py
+```
+
+Whitespace checks passed. Check PR #23 on this commit before resuming.
+This separate modal bug does not establish the cause of issue #19. The
+[interactive WSLg retest](docs/product/desktop.md#interactive-wslg-retest)
+still needs the original host. Batch 56.2 remains open.
+
 ## 2026-12-29 · Batch 56.2 · Long Verilog sessions on Wayland and XCB
 
 Starting revision `922af8b29c2983db98f35b3af86d2112f6b3f2cb` passed all ten

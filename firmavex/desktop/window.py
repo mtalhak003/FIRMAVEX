@@ -1291,29 +1291,35 @@ class MainWindow(QMainWindow):
                 self.status_label.setText('The system file manager could not open the export. Use the displayed destination path.')
         return self._local_operation(lambda: checked_path(selected, directory=True), opened)
 
-    def recover_current_run(self):
-        if self.busy or self.active_run is None:
-            return
+    def _confirm_run_action(self, title, message):
+        source = self.active_run
+        if self._closing or self.busy or source is None:
+            return None
         choice = QMessageBox.question(
-            self, "Explicit interrupted-state recovery",
-            "This marks interrupted accounting without executing firmware. Unknown work remains unknown. "
-            "Completed records are retained. Continue?", QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+            self, title, message, QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
         )
-        if choice == QMessageBox.Yes:
-            self._start("recover", {"run_dir": str(self.active_run)})
+        # The modal event loop can dispatch shutdown or a selection change.
+        if choice != QMessageBox.Yes or self._closing or self.busy or self.active_run != source:
+            return None
+        return source
+
+    def recover_current_run(self):
+        source = self._confirm_run_action(
+            "Explicit interrupted-state recovery",
+            "This marks interrupted accounting without executing firmware. Unknown work remains unknown. "
+            "Completed records are retained. Continue?",
+        )
+        if source is not None:
+            self._start("recover", {"run_dir": str(source)})
 
     def restart_current_run(self):
-        if self.busy or self.active_run is None:
-            return
-        choice = QMessageBox.question(
-            self, "Restart in a separate new run",
+        source = self._confirm_run_action(
+            "Restart in a separate new run",
             "This restarts in a new run folder. Single-input observations repeat their requested vector; "
             "other runs restart the configured strategy from the beginning. "
             "Previously attempted firmware work can repeat. The old run is retained. Continue?",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
         )
-        if choice == QMessageBox.Yes:
-            source = self.active_run
+        if source is not None:
             budget = ((self.result_record or {}).get("accounting") or {}).get("execution_budget", self.budget_spin.value())
             def ready(output):
                 if self._start("restart", {"run_dir": str(source), "output_dir": str(output)}, output=output):

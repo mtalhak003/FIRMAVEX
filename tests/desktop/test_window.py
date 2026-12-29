@@ -401,6 +401,44 @@ def test_closed_main_ignores_late_runtime_pack_answers(view, tmp_path, monkeypat
     assert not window.busy and not installs and not controller.calls
 
 
+@pytest.mark.parametrize('action', ['recover', 'restart'])
+@pytest.mark.parametrize('change', ['already_closed', 'close', 'switch_run', 'decline', 'confirm'])
+def test_run_confirmation_stays_with_live_owner_and_selected_run(
+        view, tmp_path, monkeypatch, qtbot, action, change):
+    window, controller = view
+    source = tmp_path / 'original'
+    window.active_run = source
+    prompts = []
+    outputs = []
+
+    def answer(owner, title, text, buttons, default):
+        assert owner is window and default == ui.QMessageBox.No
+        prompts.append(title)
+        if change == 'close':
+            assert window.close()
+        elif change == 'switch_run':
+            window.active_run = tmp_path / 'other'
+        return ui.QMessageBox.No if change == 'decline' else ui.QMessageBox.Yes
+
+    def allocate(kind):
+        outputs.append(kind)
+        return tmp_path / 'new'
+
+    monkeypatch.setattr(ui.QMessageBox, 'question', answer)
+    monkeypatch.setattr(window, '_new_result_directory', allocate)
+    if change == 'already_closed':
+        assert window.close()
+    if action == 'recover':
+        window.recover_current_run()
+    else:
+        window.restart_current_run()
+    qtbot.waitUntil(lambda: window._local_task is None)
+    assert len(prompts) == (0 if change == 'already_closed' else 1)
+    assert outputs == (['restart'] if change == 'confirm' and action == 'restart' else [])
+    assert [(command, args['run_dir']) for command, args in controller.calls] == (
+        [(action, str(source))] if change == 'confirm' else [])
+
+
 @pytest.mark.parametrize('change', ['close', 'switch_run', 'start_job'])
 def test_export_ignores_outdated_folder_choice(view, tmp_path, monkeypatch, change):
     window, controller = view
