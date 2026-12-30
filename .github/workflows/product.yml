@@ -156,7 +156,7 @@ jobs:
             done
           }
           apt_retry update
-          apt_retry install --no-install-recommends -y gcc gcc-arm-none-eabi gcc-riscv64-unknown-elf qemu-system-arm qemu-system-misc gdb-multiarch iverilog libegl1 libgl1 libopengl0 libxkbcommon-x11-0 libxcb-cursor0 bubblewrap
+          apt_retry install --no-install-recommends -y gcc gcc-arm-none-eabi gcc-riscv64-unknown-elf qemu-system-arm qemu-system-misc gdb-multiarch iverilog libegl1 libgl1 libopengl0 libxkbcommon-x11-0 libxcb-cursor0 bubblewrap libxcb-icccm4 libxcb-keysyms1 xvfb xauth dbus-daemon x11-utils xfwm4 xdotool
       - name: Create isolated environment and install
         shell: bash
         run: |
@@ -273,6 +273,14 @@ jobs:
           [[ "$ARTIFACT_ID" =~ ^[0-9]+$ && "$ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ ]]
           printf 'Linux demo for `%s` · artifact `%s` · upload ZIP SHA-256 `%s`\n' \
             "$GITHUB_SHA" "$ARTIFACT_ID" "$ARCHIVE_SHA256" >> "$GITHUB_STEP_SUMMARY"
+      # Exercise the desktop while GitHub indexes the new upload. Still
+      # require the exact artifact ID and every installed-demo check below.
+      - name: Check desktop focus and input through an isolated X11 window manager
+        shell: bash
+        timeout-minutes: 3
+        run: |
+          export PATH="$RUNNER_TEMP/firmavex-venv/bin:$PATH"
+          bash tools/check_modal_x11.sh
       - name: Download this run's Linux demo for installed acceptance
         uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:

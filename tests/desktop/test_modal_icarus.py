@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import subprocess
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QFileDialog
@@ -39,6 +40,27 @@ def _choose_folder(owner, title, folder, cancel):
         dialog.deleteLater()
 
 
+def _xdotool(*args):
+    """Never inject input into the developer's desktop."""
+    if (QApplication.platformName() != "xcb"
+            or os.environ["DISPLAY"] != os.environ["FIRMAVEX_TEST_XVFB_DISPLAY"]
+            or not Path(os.environ["XAUTHORITY"]).parent.name.startswith("xvfb-run.")):
+        raise RuntimeError("X11 input requires the isolated tools/check_modal_x11.sh display")
+    return subprocess.check_output(["xdotool", *args], timeout=3)
+
+
+def _wait_active(qtbot, window):
+    qtbot.waitUntil(lambda: window.isActiveWindow() and window.windowHandle().isExposed())
+    assert int(_xdotool("getactivewindow")) == int(window.winId())
+
+
+def _x11_click(qtbot, widget, position):
+    _wait_active(qtbot, widget.window())
+    point = widget.mapToGlobal(position)
+    assert QApplication.widgetAt(point) is widget
+    _xdotool("mousemove", str(point.x()), str(point.y()), "click", "1")
+
+
 def test_real_desktop_icarus_verify_export_close_and_reopen(qtbot, tmp_path, monkeypatch):
     _require("verilog-icarus")
     main = MainWindow(data_root=tmp_path / "application data")
@@ -51,17 +73,45 @@ def test_real_desktop_icarus_verify_export_close_and_reopen(qtbot, tmp_path, mon
         qtbot.waitUntil(lambda: not workspace.busy, timeout=30000)
         assert QApplication.activeModalWidget() is workspace
 
+    x11 = "FIRMAVEX_TEST_XVFB_DISPLAY" in os.environ
+    cycles = 0
+
     def close_and_reopen():
-        assert workspace.close()
+        nonlocal cycles
+        if x11:
+            _wait_active(qtbot, workspace)
+            _xdotool("key", "alt+F4")
+            qtbot.waitUntil(lambda: not workspace.isVisible())
+        else:
+            assert workspace.close()
         assert not workspace.isVisible() and QApplication.activeModalWidget() is None
         nav = main.navigation
         for row in (1, 0):
-            qtbot.mouseClick(nav.viewport(), Qt.LeftButton, pos=nav.visualItemRect(nav.item(row)).center())
+            position = nav.visualItemRect(nav.item(row)).center()
+            if x11:
+                assert main.pages.currentIndex() != row
+                if row == 0:
+                    # The first click must work without forcing focus. Exercise
+                    # the desktop switcher path before the return click.
+                    wid = str(int(main.winId()))
+                    _xdotool("windowminimize", wid)
+                    qtbot.waitUntil(main.isMinimized)
+                    _xdotool("windowactivate", wid)
+                    qtbot.waitUntil(lambda: not main.isMinimized())
+                _x11_click(qtbot, nav.viewport(), position)
+                qtbot.waitUntil(lambda: main.pages.currentIndex() == row)
+            else:
+                qtbot.mouseClick(nav.viewport(), Qt.LeftButton, pos=position)
             assert main.pages.currentIndex() == row
-        assert main.open_backend("verilog-icarus")
+        if x11:
+            _x11_click(qtbot, main.hdl_button, main.hdl_button.rect().center())
+            qtbot.waitUntil(workspace.isVisible)
+        else:
+            assert main.open_backend("verilog-icarus")
         assert main._universal_window is workspace
         qtbot.waitUntil(lambda: workspace.windowHandle().isExposed() and not workspace.isMinimized())
         idle()
+        cycles += 1
 
     def pick(button, folder, *, cancel=False):
         choices = []
@@ -135,6 +185,9 @@ def test_real_desktop_icarus_verify_export_close_and_reopen(qtbot, tmp_path, mon
         close_and_reopen()
         assert workspace.active_run == run and workspace.record == record
         assert archive() == before
+        if x11:
+            print(f"X11 input via Xvfb: {cycles} close/navigate/minimize/restore/reopen cycles, "
+                  f"{len(hashes)} export hashes matched")
     finally:
         if recorder:
             recorder.close()

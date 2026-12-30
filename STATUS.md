@@ -7,6 +7,54 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-30 · Batch 56.2 · Window manager and pointer input
+
+Starting head `328a82ec5d25b11525320f69ee4853fd34935dee` passed 9/10 checks.
+The [Ubuntu job](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52514597643/job/162468511864)
+passed the real tests but its download could not find the uploaded demo
+in the same second the upload finished. GitHub later listed ID `18141368516`.
+Installed acceptance did not run. The previous retry request was denied,
+and the original run remains failed. The new required X11 check runs in
+that interval. This gives the artifact time to appear without changing
+permissions, retries, ID selection, checksums or installation gates.
+
+[Reproduce the test](docs/product/desktop.md#automated-x11-input-on-a-private-display)
+on Linux. XTEST sent Alt+F4, two navigation clicks and a Verilog button
+click per cycle. The first click followed automatic focus return. The second
+followed minimization and restoration of the main window. An exploratory
+attempt to minimize the modal itself timed out. Xfwm kept it active and
+exposed. That case remains unverified here. The Qt folder dialogs still
+use programmatic controls.
+
+| Debian 13, Qt XCB, Xvfb 1600 × 1100, Xfwm 4.20 | Cycles | Pointer clicks | Matching export hashes | Result |
+| --- | ---: | ---: | ---: | --- |
+| Short | 4 | 12 | 15 | 1 passed in 5.42 s |
+| Extended | 14 | 42 | 15 | 1 passed in 614.22 s |
+
+Both sessions ran Icarus, verified the VCD, cancelled and completed both
+exports and preserved the original run bytes. The extended test retained
+613 heartbeats with a maximum timer delay of 23.57 ms. No physical WSLg
+input was available. Keep [issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19)
+open for the [operator retest](docs/product/desktop.md#interactive-wslg-retest).
+
+Prepared Linux environment on `fix/batch56-1-modal-window`, with
+`PYTEST_QT_API=pyside6 FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1`.
+The cloud used xdotool and libxdo3 from verified Debian packages in a
+private prefix. CI installs the display tools via apt.
+
+```bash
+bash -n tools/check_modal_x11.sh
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/product/test_ci_apt.py tests/product/test_build_inputs.py tests/desktop/test_modal_icarus.py tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py
+timeout 90s bash tools/check_modal_x11.sh
+FIRMAVEX_MODAL_SOAK=1 timeout 850s bash tools/check_modal_x11.sh
+```
+
+The offscreen selection passed 56 tests. All final selections had zero
+failures, errors or skips. Shell syntax and whitespace checks passed.
+The starting tree was clean. Changed the Product workflow, X11 launcher,
+modal Icarus test, apt and build-input tests, desktop guide and this entry.
+Check PR #23 at the new head for the X11 and downloaded-demo steps.
+
 ## 2026-12-29 · Batch 56.2 · Keep exports tied to the chosen result
 
 Baseline `96a605525fdd9a2fe8c29d24f3c356fd9a240d8e` passed all ten checks

@@ -189,6 +189,17 @@ def test_linux_desktop_lock_matches_only_the_reviewed_runtime_wheels():
     assert set(desktop) <= set(requirements('build-requirements.lock'))
 
 
+def test_x11_input_check_runs_between_demo_upload_and_download():
+    job = _product_job('linux-real-firmware')
+    download = job.index('artifact-ids: ${{ steps.demo_upload.outputs.artifact-id }}')
+    check = job.index('bash tools/check_modal_x11.sh')
+    assert job.index('id: demo_upload') < check < download
+    step = job[:check].rsplit('      - name:', 1)[1]
+    assert 'timeout-minutes: 3' in step
+    assert 'export PATH="$RUNNER_TEMP/firmavex-venv/bin:$PATH"' in step
+    assert 'if:' not in step
+
+
 def test_linux_demo_round_trip_uses_this_upload_and_fresh_locked_install():
     job = _product_job('linux-real-firmware')
     assert 'tests/product/test_verify_linux_demo.py' in _product_job('product-unit')
