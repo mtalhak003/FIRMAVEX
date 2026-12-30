@@ -83,6 +83,8 @@ class UniversalWindow(QMainWindow):
         self._arm_context = None
         self._verification_session = None
         self._history_summaries = {}
+        self._listed_history_scope = None
+        self._history_run_pending = False
         self._terminal_job_state = None
         self._cancellation_requested = False
         self.setWindowTitle("FIRMAVEX — processor and HDL backends")
@@ -267,6 +269,8 @@ class UniversalWindow(QMainWindow):
         history_layout.addWidget(self.history_hint)
         history_actions = QHBoxLayout()
         self.history_refresh_button = self._button("Refresh", self.refresh_history)
+        self.history_refresh_button.setToolTip(
+            "Reload run folders, including changes made outside this window. Clears inspected summaries.")
         self.open_button = self._button("Open saved run…", self.pick_run)
         self.open_selected_button = self._button('Open selected', self.open_selected_history)
         history_actions.addWidget(self.open_selected_button)
@@ -637,6 +641,10 @@ class UniversalWindow(QMainWindow):
                 self.status_label.setText('Operation not started. Retry after the worker is idle; the previous saved result remains selected.')
             self._refresh()
             return False
+        # An admitted run can leave a folder even on cancellation or failure.
+        # Keep this pending across chained jobs until the next actual listing.
+        if command in {"backend_execute", "backend_configuration_execute", "backend_reproduce"}:
+            self._history_run_pending = True
         # Only replace the last session after admission. Protocol validation
         # can emit a synchronous error and return False without starting a job.
         if command == 'backend_verify':
@@ -900,6 +908,8 @@ class UniversalWindow(QMainWindow):
     def refresh_history(self, *, preserve_summaries=False):
         if self.busy:
             return
+        self._listed_history_scope = self._associated_history
+        self._history_run_pending = False
         if not preserve_summaries:
             self._history_summaries.clear()
         selected = self.history.currentItem()
@@ -1062,6 +1072,7 @@ class UniversalWindow(QMainWindow):
             for index in range(self.history.count()):
                 item = self.history.item(index)
                 self._summary_label(item)
+            self._filter_history()
             self.status_label.setText('Inspected up to 50 listed run summaries. Saved metadata is not execution verification; refresh clears summaries.')
         elif command == 'backend_compare':
             rows = [('Saved folder', record['left']['run_dir'], record['right']['run_dir'], 'Reference only')]
@@ -1212,10 +1223,23 @@ class UniversalWindow(QMainWindow):
 
     @Slot()
     def _idle(self):
-        self.refresh_history(preserve_summaries=True)
-        self._refresh()
         if self._closing:
+            # Release the modal owner before any potentially slow disk access.
             self.close()
+            return
+        self._refresh_after_job()
+
+    def resume_after_close(self):
+        if self._closing and not self.busy:
+            self._closing = False
+            self._refresh_after_job()
+
+    def _refresh_after_job(self):
+        same_scope = self._listed_history_scope == self._associated_history
+        if self._history_run_pending or not same_scope:
+            self.refresh_history(preserve_summaries=same_scope)
+        else:
+            self._refresh()
 
     @Slot()
     def _refresh(self):

@@ -184,11 +184,7 @@ class MainWindow(QMainWindow):
             self._universal_window.arm_configuration_requested.connect(self._return_to_arm)
             self._universal_window.runtime_setup_requested.connect(self._backend_setup)
             self._universal_window.controller.idle.connect(self._backend_idle)
-        if self._universal_window._closing:
-            # The busy guard above requires the prior worker/cleanup to finish.
-            # A retained view closed after cancellation may now be opened again.
-            self._universal_window._closing = False
-            self._universal_window._refresh()
+        self._universal_window.resume_after_close()
         self._universal_window.restore_if_minimized()
         self._universal_window.show()
         self._universal_window.raise_()

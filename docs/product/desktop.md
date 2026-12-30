@@ -129,6 +129,19 @@ registered evidence remains in the archive. Diagnostic transport previews are
 explicitly bounded/labeled; scientific counts and vectors are never truncated.
 Infrastructure/observation failure stops dispatch and cannot become a safe result.
 
+### Saved runs in the processor and HDL workspace
+
+Verifying, comparing or exporting a saved run keeps the current list and
+selection. Use **Refresh** to pick up folders added or removed outside
+the workspace. This clears the displayed summaries. Use **Inspect summaries**
+to update outcomes and reapply the current filter. Neither action executes
+firmware or HDL.
+
+The list reloads after a run attempt or a change of configuration folder.
+If you close the workspace during a run, it waits for worker cleanup and
+releases the main window first. The next visit reloads the list, including
+any partial run the worker saved.
+
 ### Opt-in Qt diagnostics for WSLg
 
 For a local investigation of focus, modality, input delivery, or apparent GUI

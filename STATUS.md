@@ -7,6 +7,53 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-30 · Batch 56.2 · Release the modal before reloading saved runs
+
+Baseline `6599cb6ee8a912159fa1a229754090e539ed7f94` passed all ten
+[Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52713483618)
+and [backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52713483576)
+checks. Its backend window listed the runs folder on the Qt thread after
+every job, even before releasing the owner on a pending close. The first
+ten [regression cases](tests/desktop/test_modal_history.py) produced seven
+failures and three passes on that baseline.
+
+A local offscreen probe used the synthetic desktop controller and one
+temporary saved folder. It delayed only that history root's `Path.iterdir`
+by 250 ms, queued a zero-delay Qt timer, then delivered cancellation.
+These single observations measure an injected delay, not WSLg click latency.
+
+| Operation | Baseline timer | Updated timer | History scans before → after |
+| --- | ---: | ---: | --- |
+| Verify | 270.5 ms | 23.4 ms | 1 → 0 |
+| Export | 267.3 ms | 18.4 ms | 1 → 0 |
+| Close while executing | 262.9 ms | 11.5 ms | 1 → 0 |
+
+Review and export preserve the selection. A cancelled run can still
+create a folder, so close waits for cleanup and the next visit reloads
+history once. Normal run completion and configuration changes still
+refresh the list. Use **Refresh** for external changes. Listing on initial
+open, explicit refresh and required reloads still uses the GUI thread.
+This explains a specific delay. The original intermittent loss of clicks
+still needs the [WSLg retest](docs/product/desktop.md#interactive-wslg-retest).
+
+Prepared Linux, `fix/batch56-1-modal-window`, with `PYTEST_QT_API=pyside6`,
+`FIRMAVEX_REQUIRE_RUNTIME=1` and `FIRMAVEX_REQUIRE_BACKENDS=1`.
+Offscreen passed 191 tests, including all eleven final history cases.
+Xvfb with Xfwm passed one XTEST scenario. Weston 14 headless passed
+12 tests with Qt Wayland. Each display scenario completed eight recovery
+cycles and verified 30 export hashes. Zero final failures, errors or skips.
+Weston lacked drag cursors. These checks use no drag gestures.
+
+```bash
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_modal_history.py tests/desktop/test_universal.py tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py tests/desktop/test_window.py tests/desktop/test_real_universal.py tests/desktop/test_modal_icarus.py
+timeout 100s bash tools/check_modal_x11.sh
+QT_QPA_PLATFORM=wayland timeout 100s python -B -m pytest -q -s -p no:cacheprovider --tb=short tests/desktop/test_modal_icarus.py tests/desktop/test_modal_history.py
+```
+
+The tree was clean before changes to the two desktop windows, the new
+history tests, desktop guide and this entry. Whitespace checks passed.
+Check PR #23 at its current head before resuming. Issue #19 remains open.
+
 ## 2026-12-30 · Batch 56.2 · Recover from interrupted Verilog sessions
 
 Base `6b719d21d7d0203f4c69496153d4d509cd9e2d1e` passed all ten
