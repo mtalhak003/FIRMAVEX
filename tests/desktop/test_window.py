@@ -1,4 +1,5 @@
 """UI tests use explicitly synthetic records, never firmware measurements."""
+import os
 from pathlib import Path
 import threading
 import time
@@ -286,6 +287,7 @@ def test_reopen_minimized_setup_restores_same_wizard(view, qtbot, maximized):
     window, controller = view
     window.show_setup()
     wizard = window._setup_wizard
+    initial_size = wizard.size()
     state = Qt.WindowMaximized if maximized else Qt.WindowNoState
     wizard.setWindowState(state | Qt.WindowMinimized)
     assert wizard.isMinimized() and QApplication.activeModalWidget() is wizard
@@ -293,6 +295,12 @@ def test_reopen_minimized_setup_restores_same_wizard(view, qtbot, maximized):
     assert window._setup_wizard is wizard and not wizard.isMinimized()
     qtbot.waitUntil(lambda: wizard.windowHandle().isExposed())
     assert wizard.isMaximized() == maximized and QApplication.activeModalWidget() is wizard
+    if maximized and os.environ.get('FIRMAVEX_TEST_XVFB_DISPLAY'):
+        # Under the dedicated 1600x1100 Xfwm display, check that the manager
+        # actually resized the dialog. The Qt state bit alone can be stale.
+        qtbot.waitUntil(lambda: wizard.width() > initial_size.width()
+                        and wizard.height() > initial_size.height())
+        assert wizard.isMaximized() and QApplication.activeModalWidget() is wizard
     wizard.reject()
     assert QApplication.activeModalWidget() is None and not controller.calls
 

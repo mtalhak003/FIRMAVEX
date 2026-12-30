@@ -7,6 +7,66 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-30 · Batch 56.2 · Restore maximized setup on X11
+
+**One X11 failure found and fixed locally. Physical acceptance remains open.**
+The supplied [Linux ZIP](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52718278123/artifacts/18227853045)
+predates this fix. Its PR head `f2da91fc9cb059fc29b693528b93891c87c8f37d`
+passed all ten [Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52718278123)
+and [backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52718278152)
+checks. CI merge `b2c66686ce25d0b1ae75b8206cbd8b3264f470aa` had the same
+Git tree. The 1,615,766-byte ZIP matched the GitHub artifact metadata and
+SHA-256 `3ab1b6863e93f53533254b9a117a67f4397ba54e974021288ff97aff06420042`.
+
+### Installed artifact before the fix
+
+On prepared Debian 13 x86-64, the [trial procedure](docs/product/linux-beta-acceptance.md)
+verified the archive before extraction and all three payload checksums.
+A fresh Python 3.12.14 venv used the locked wheels and the supplied package
+outside the checkout. All 160 hashed installed entries matched. Preflight
+was ready, all six trusted demo outcomes matched, and verification checked
+117 files without dispatching firmware. All 118 files including the inventory
+retained their original hashes after desktop testing.
+
+Both launchers passed smoke checks. Each extended `test_modal_icarus.py`
+run used PySide6 6.11.1, `FIRMAVEX_MODAL_SOAK=1` and an isolated display.
+Each completed 18 close, two-row navigation and reopen cycles. Both verified
+the VCD and 15 export hashes per outcome, including the missing verdict.
+
+| Automated session | UTC diagnostics | Heartbeats | Max timer delay | Additional pytest cases |
+| --- | --- | ---: | ---: | --- |
+| Weston 14 headless, Qt Wayland input | 14:38:17–14:48:28 | 611 | 62.649 ms | 27 passed |
+| Xvfb, Xfwm, XTEST input | 14:49:32–14:59:56 | 624 | 108.518 ms | 26 passed, 1 failed |
+
+The extra selection covered ARM observations, three real backend workflows,
+RV32 configuration, verification cancellation, modal restore and setup.
+Cancellation used a supervised worker with a deliberate delay on test data.
+Setup used a synthetic controller. Two more scripted checks per display
+ran RV32 with `2, 0` and the demo's retained invalid Verilog source. Each
+verified the saved outcome and all 12 and 15 export hashes respectively.
+
+### Fix and source retest
+
+`test_reopen_minimized_setup_restores_same_wizard[True]` failed on XCB.
+Xfwm omitted both maximize actions for the wizard. A probe observed a
+720×650 dialog even when Qt reported a maximized state. Requesting the
+maximize hint on XCB restored both actions and a 1600×1076 client on a
+1600×1100 display. The isolated X11 CI check now exercises normal and
+maximized setup restore and checks actual growth as well as Qt state.
+
+The corrected source passed all 27 additional X11 cases and the three
+checks in `bash tools/check_modal_x11.sh` (overlapping selections).
+Offscreen passed 109 cases across `test_window.py`, `test_setup_wizard.py`,
+`test_batch52_setup.py` and `test_modal_restore.py`. Weston passed both
+setup restore cases and both setup modules, 38 cases in total. No skips.
+The long sessions above apply only to the original ZIP.
+
+**Next** — Check PR #23 CI and use the corrected head's own artifact and
+digest for the [interactive retest](docs/product/desktop.md#interactive-wslg-retest).
+Record physical clicks, focus, scaling, cancellation and cleanup on the
+affected WSLg machine. This setup defect does not establish the cause of
+issue #19. A clean host, removal and data retention also remain unverified.
+
 ## 2026-12-30 · Batch 56.2 · Release the modal before reloading saved runs
 
 Baseline `6599cb6ee8a912159fa1a229754090e539ed7f94` passed all ten
@@ -601,9 +661,9 @@ git diff --check -- . ':!evidence'
 
 | Batch | Verified locally | Outstanding |
 | --- | --- | --- |
-| 56.2 | `6b46f78` fixes a reproducible retained minimized modal, preserves verification on refusal and covers cancellation, cleanup and navigation. | Confirm recovery on the original WSLg desktop. The original incident's cause remains unconfirmed. |
-| 57 | [Earlier trial](docs/product/development-progress.md#2026-12-25--linux-trial-work-after-batch-561) includes 12 scripted XCB cycles and 15 matching export hashes. | Perform the [interactive retest](docs/product/linux-beta-acceptance.md#desktop-retest) on one launch, including the long verification, operator notes and scaling. |
-| 58 | `ca30b30` checks the Linux archive, locked dependencies and CI download. Existing Linux venv trial matched all 143 installed files. | Verify the actual GitHub artifact independently and test a fresh host, removal and data retention. |
+| 56.2 | Fixed retained minimized modal and X11 setup restore. CI now checks actual wizard resizing. | Confirm recovery on the original WSLg desktop. The original incident's cause remains unconfirmed. |
+| 57 | [Installed ZIP](#installed-artifact-before-the-fix) completed 18 scripted recovery cycles per display and exposed a separate setup failure. | Perform the [interactive retest](docs/product/linux-beta-acceptance.md#desktop-retest) on the corrected build, one launch per display, with operator notes and scaling. |
+| 58 | Artifact `18227853045` matched GitHub's digest and passed the six-case demo on a prepared host. | Test a corrected build on a fresh host, including removal and data retention. |
 | 59 | Six [trusted cases](docs/product/batch55-linux-beta-acceptance.md#trusted-cases-and-retained-outcomes) matched with separately installed tools. Empty PATH blocked preflight. | Complete integrated runtime setup and clean-host checks. |
 | 60 | Bundled examples and repeat CLI runs exist. | Validate first-use and repeat testing from the installed UI. |
 | 61 | Existing evidence and verification exports passed local checks. | Standalone HTML and PDF sharing and installed viewer checks. |

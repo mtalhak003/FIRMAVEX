@@ -23,5 +23,7 @@ for attempt in {1..100}; do
 done
 xprop -root _NET_SUPPORTING_WM_CHECK | grep -q 'window id # 0x'
 export FIRMAVEX_TEST_XVFB_DISPLAY="$DISPLAY"
-python -B tools/product_ci_tests.py -q -s -p no:cacheprovider --tb=short tests/desktop/test_modal_icarus.py
+python -B tools/product_ci_tests.py -q -s -p no:cacheprovider --tb=short \
+    tests/desktop/test_modal_icarus.py \
+    tests/desktop/test_window.py::test_reopen_minimized_setup_restores_same_wizard
 SESSION

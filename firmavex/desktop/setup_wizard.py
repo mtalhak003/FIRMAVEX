@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 
 from PySide6.QtCore import Qt, Slot
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QWizard, QWizardPage, QVBoxLayout, QHBoxLayout, QLabel,
                               QPushButton, QCheckBox, QComboBox, QScrollArea, QWidget)
 
@@ -192,6 +193,10 @@ class RuntimePage(QWizardPage):
 class SetupWizard(QWizard):
     def __init__(self, window):
         super().__init__(window)
+        # Xfwm ignores a maximized restore for a dialog without this hint,
+        # even when Qt initially reports the requested window state.
+        if QGuiApplication.platformName() == 'xcb':
+            self.setWindowFlag(Qt.WindowMaximizeButtonHint)
         self.main_window = window
         self.ready = False
         self.pending_check = False
