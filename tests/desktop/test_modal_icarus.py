@@ -8,6 +8,7 @@ import subprocess
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QFileDialog
 
+from firmavex.backends.engine import inspect_run
 from firmavex.desktop import qt_diagnostics
 from firmavex.desktop.window import MainWindow
 from tests.desktop.test_batch48_real_export import checked_export, checked_result
@@ -61,6 +62,80 @@ def _x11_click(qtbot, widget, position):
     _xdotool("mousemove", str(point.x()), str(point.y()), "click", "1")
 
 
+def _archive(run):
+    return {p.relative_to(run): p.read_bytes() for p in run.rglob("*") if p.is_file()}
+
+
+def _check_waveform_export(folder, record, original):
+    checked_export(folder, record)
+    hashes = json.loads((folder / "checksums.json").read_text(encoding="utf-8"))
+    assert set(hashes) == {file.name for file in folder.iterdir()} - {"checksums.json"}
+    assert "REPORT.md" in hashes
+    waveform, = folder.glob("*.vcd")
+    assert waveform.read_bytes() == original[Path("waveform.vcd")]
+    return len(hashes)
+
+
+def _start_simulator(qtbot, workspace, source, marker):
+    """Wait for VVP itself, so cancelling a probe or compile cannot pass."""
+    output = []
+
+    def observe(envelope):
+        event = envelope.get("payload", {})
+        if (event.get("type") == "backend_stage" and event.get("stage") == "simulation_output"
+                and marker in event.get("stdout_preview", "")):
+            output.append(True)
+
+    workspace.source_edit.setText(str(source))
+    workspace.trust_box.setChecked(True)
+    assert workspace.run_button.isEnabled()
+    workspace.controller.event.connect(observe)
+    try:
+        workspace.run_button.click()
+        qtbot.waitUntil(lambda: bool(output) or not workspace.busy, timeout=20000)
+        assert output and workspace.busy, workspace.status_label.text()
+        assert workspace.cancel_button.isEnabled() and not workspace.run_button.isEnabled()
+    finally:
+        workspace.controller.event.disconnect(observe)
+
+
+def _interrupt_runs(qtbot, workspace, tmp_path, x11, idle, close_and_reopen):
+    retained = {}
+    source = tmp_path / "interrupt.v"
+    marker = "FIRMAVEX_SIMULATION_STARTED"
+    source.write_text(f'module testbench; initial begin $display("{marker}"); '
+                      'forever #1; end endmodule\n', encoding="ascii")
+    default_timeout = workspace.timeout_spin.value()
+    for action in ("cancel", "close", "timeout"):
+        workspace.timeout_spin.setValue(3 if action == "timeout" else default_timeout)
+        _start_simulator(qtbot, workspace, source, marker)
+        run = workspace.active_run
+        assert run not in retained
+        if action == "close":
+            close_and_reopen(running=True)
+        else:
+            if action == "cancel":
+                button = workspace.cancel_button
+                if x11:
+                    _x11_click(qtbot, button, button.rect().center())
+                else:
+                    qtbot.mouseClick(button, Qt.LeftButton)
+            idle()
+            close_and_reopen()
+        assert workspace.active_run == run and not workspace._closing
+        expected = "infrastructure_failure" if action == "timeout" else "cancelled"
+        result = checked_result(workspace, expected, "unverified")
+        assert inspect_run(run) == result
+        evidence = result["evidence"]
+        assert any(marker in log["stdout"] for log in evidence["process_logs"])
+        if action == "timeout":
+            assert "TimeoutError: Backend deadline exceeded" in evidence["error"]
+        assert not workspace.reproduce_button.isEnabled()
+        retained[run] = _archive(run)
+    workspace.timeout_spin.setValue(default_timeout)
+    return retained
+
+
 def test_real_desktop_icarus_verify_export_close_and_reopen(qtbot, tmp_path, monkeypatch):
     _require("verilog-icarus")
     main = MainWindow(data_root=tmp_path / "application data")
@@ -76,14 +151,17 @@ def test_real_desktop_icarus_verify_export_close_and_reopen(qtbot, tmp_path, mon
     x11 = "FIRMAVEX_TEST_XVFB_DISPLAY" in os.environ
     cycles = 0
 
-    def close_and_reopen():
+    def close_and_reopen(*, running=False):
         nonlocal cycles
+        assert workspace.busy == running
         if x11:
             _wait_active(qtbot, workspace)
             _xdotool("key", "alt+F4")
-            qtbot.waitUntil(lambda: not workspace.isVisible())
         else:
-            assert workspace.close()
+            assert workspace.close() == (not running)
+        if x11 or running:
+            qtbot.waitUntil(lambda: not workspace.isVisible(), timeout=30000 if running else 5000)
+        assert not workspace.busy
         assert not workspace.isVisible() and QApplication.activeModalWidget() is None
         nav = main.navigation
         for row in (1, 0):
@@ -135,6 +213,13 @@ def test_real_desktop_icarus_verify_export_close_and_reopen(qtbot, tmp_path, mon
         workspace.check_runtime()
         idle()
         assert workspace._ready
+        interrupted = _interrupt_runs(qtbot, workspace, tmp_path, x11, idle, close_and_reopen)
+        if recorder:
+            # Check the deferred close before the long run can rotate the log.
+            events = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+            closes = [(e["accepted"], e["busy"]) for e in events if e["record_type"] == "backend_close"]
+            assert closes == [(True, False), (False, True), (True, False), (True, False)]
+
         workspace.prepare_example()
         idle()
         assert workspace._example_source == workspace.source_edit.text()
@@ -144,10 +229,8 @@ def test_real_desktop_icarus_verify_export_close_and_reopen(qtbot, tmp_path, mon
         record = checked_result(workspace, "passed", "real_simulation")
         run = workspace.active_run
 
-        def archive():
-            return {p.relative_to(run): p.read_bytes() for p in run.rglob("*") if p.is_file()}
-
-        before = archive()
+        assert run not in interrupted
+        before = _archive(run)
         assert before[Path("waveform.vcd")]
         # The optional long run keeps processing events between focus changes.
         for _ in range(3):
@@ -176,18 +259,46 @@ def test_real_desktop_icarus_verify_export_close_and_reopen(qtbot, tmp_path, mon
         assert "waveform.vcd | hash_match" in verification.read_text(encoding="utf-8")
         pick(workspace.export_button, reports)
         exported, = reports.glob("firmavex-backend-export-*")
-        checked_export(exported, record)
-        hashes = json.loads((exported / "checksums.json").read_text(encoding="utf-8"))
-        assert set(hashes) == {file.name for file in exported.iterdir()} - {"checksums.json"}
-        assert "REPORT.md" in hashes
-        waveform, = exported.glob("*.vcd")
-        assert waveform.read_bytes() == before[Path("waveform.vcd")]
+        valid_hashes = _check_waveform_export(exported, record, before)
+        valid_reports = _archive(reports)
         close_and_reopen()
         assert workspace.active_run == run and workspace.record == record
-        assert archive() == before
-        if x11:
-            print(f"X11 input via Xvfb: {cycles} close/navigate/minimize/restore/reopen cycles, "
-                  f"{len(hashes)} export hashes matched")
+        assert _archive(run) == before
+
+        # A VCD is not proof of a passing test. Keep the two sets of evidence
+        # distinct even when the same parent folder is chosen both times.
+        missing = tmp_path / "missing verdict.v"
+        missing.write_text('module testbench; reg value=0; initial begin\n'
+                           '$dumpfile("waveform.vcd"); $dumpvars(0,testbench);\n'
+                           '#1 value=1; #1; $finish; end endmodule\n', encoding="ascii")
+        workspace.source_edit.setText(str(missing))
+        workspace.trust_box.setChecked(True)
+        workspace.execute()
+        idle()
+        invalid = checked_result(workspace, "invalid_output", "real_simulation")
+        invalid_run = workspace.active_run
+        assert invalid_run != run and invalid_run not in interrupted
+        invalid_before = _archive(invalid_run)
+        assert invalid_before[Path("waveform.vcd")] != before[Path("waveform.vcd")]
+        assert not workspace.reproduce_button.isEnabled()
+        assert str(exported) not in workspace.export_feedback_label.text()
+        pick(workspace.export_button, reports)
+        second, = (p for p in reports.glob("firmavex-backend-export-*") if p != exported)
+        invalid_hashes = _check_waveform_export(second, invalid, invalid_before)
+        assert str(second) in workspace.export_feedback_label.text()
+        close_and_reopen()
+        assert workspace.active_run == invalid_run and workspace.record == invalid
+        pick(workspace.open_button, run)
+        assert workspace.active_run == run and workspace.record == record
+        assert not workspace.trust_box.isChecked()
+        assert str(second) not in workspace.export_feedback_label.text()
+        assert _archive(run) == before and _archive(invalid_run) == invalid_before
+        assert all((reports / name).read_bytes() == data for name, data in valid_reports.items())
+        for folder, original in interrupted.items():
+            assert _archive(folder) == original
+        print(f"Qt {QApplication.platformName()}, {'XTEST' if x11 else 'Qt input'}, "
+              f"{cycles} close/navigation/reopen cycles, "
+              f"{valid_hashes} passed-run and {invalid_hashes} missing-verdict export hashes matched")
     finally:
         if recorder:
             recorder.close()
@@ -206,4 +317,5 @@ def test_real_desktop_icarus_verify_export_close_and_reopen(qtbot, tmp_path, mon
         assert any(r["record_type"] == "backend_close" and r["accepted"] and not r["busy"]
                    for r in records)
         print(f"Qt {beats[-1]['qt_platform']}, {len(beats)} retained heartbeats, "
-              f"max delay {max(r['delay_ms'] for r in beats)} ms, {len(hashes)} export hashes")
+              f"max delay {max(r['delay_ms'] for r in beats)} ms, "
+              f"{valid_hashes + invalid_hashes} export hashes")

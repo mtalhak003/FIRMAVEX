@@ -288,16 +288,27 @@ QT_QPA_PLATFORM=wayland FIRMAVEX_MODAL_SOAK=1 python -B -m pytest -q -s tests/de
 QT_QPA_PLATFORM=xcb FIRMAVEX_MODAL_SOAK=1 python -B -m pytest -q -s tests/desktop/test_modal_icarus.py
 ```
 
-The test runs the bundled Verilog example once in a temporary workspace.
-It closes and reopens the workspace three times, clicking two main navigation
-rows between visits. The long run adds ten one-minute waits with Qt processing
-events and repeats the navigation cycle after each wait. It prints the Qt
-plugin, retained heartbeat count, maximum heartbeat delay and export hash count.
-Heartbeat delay measures timer delivery, not physical click latency.
+This test uses one desktop session and a temporary workspace. It waits for
+the simulator to print a marker before testing **Cancel**, workspace closure
+during execution and a three-second timeout on separate runs. It checks the
+saved outcomes, confirms the child processes exited and reopens the workspace
+after each interruption. The timeout should report a deadline failure.
+Neither cancellation should report a completed simulation.
 
-The same session reopens the saved run, verifies the waveform, cancels each
-export picker and then saves both reports. It checks the verification text,
-every exported checksum and the original run bytes after one more reopen.
+Next it runs the bundled example, reopens the result, verifies the waveform,
+cancels both export pickers and then saves the verification and full reports.
+A second testbench generates a waveform without a verdict. Its result must
+remain `invalid_output` and its export must use a separate directory under
+the same parent. The test checks both checksum manifests and waveform files,
+returns to the passing result and checks that all five run folders and the
+first reports stayed unchanged.
+
+The long run adds ten one-minute waits with Qt processing events and repeats
+the navigation cycle after each wait. It checks that a busy close was refused
+and retried after cleanup, and prints the Qt plugin, retained heartbeat
+count, maximum heartbeat delay and export hash counts. Heartbeat delay
+measures timer delivery.
+
 The test drives Qt widgets and Qt folder dialogs programmatically. Native
 desktop pickers, physical input and WSLg window switching still require
 the hands-on procedure below.
@@ -320,13 +331,14 @@ The launcher starts a private Xvfb server, session bus and window manager.
 It sets up the input test itself. Leave `FIRMAVEX_TEST_XVFB_DISPLAY` unset
 in your own desktop session.
 
-Each cycle sends Alt+F4 to the active Verilog workspace. The main window
-must regain focus on its own and respond to a navigation click. The test
-then minimizes and restores the main window, clicks back to the welcome
-page and reopens Verilog with the workspace button. The final cycle runs
-after verification and both exports. A quick run checks four cycles and
-an extended run checks fourteen. A missing runtime, failed focus check or
-lost click fails the test.
+The first interruption uses a pointer click on **Cancel and clean up**.
+Each cycle sends Alt+F4 to the active Verilog workspace, including once
+during simulation. The main window must regain focus on its own and respond
+to a navigation click. The test then minimizes and restores the main window,
+clicks back to the welcome page and reopens Verilog with the workspace button.
+The final cycle follows the missing-verdict export. A quick run checks eight
+cycles and an extended run checks eighteen. A missing runtime, failed focus
+check or lost click fails the test.
 
 The Linux CI job runs the short check between demo upload and download.
 It still requires the exact uploaded artifact and verifies the downloaded

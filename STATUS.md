@@ -7,6 +7,54 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-30 · Batch 56.2 · Recover from interrupted Verilog sessions
+
+Base `6b719d21d7d0203f4c69496153d4d509cd9e2d1e` passed all ten
+[Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52663153748)
+and [backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52663153728)
+checks, including the [X11 and installed-demo steps](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52663153748/job/162976245475).
+
+The [desktop regression](tests/desktop/test_modal_icarus.py) now waits for
+actual VVP output, then exercises Cancel, workspace close during execution
+and a three-second timeout on separate runs. It verifies two cancellations,
+one deadline failure, saved results and process cleanup before proceeding.
+It runs the bundled example and a testbench with a waveform but no verdict
+in the same session. Both exports used separate directories. Each had 15
+verified checksums. The missing verdict stayed `invalid_output`. All five
+run folders and the original reports retained their bytes.
+
+Prepared Linux, PySide6, Icarus, `fix/batch56-1-modal-window`.
+Environment flags were `PYTEST_QT_API=pyside6 FIRMAVEX_REQUIRE_RUNTIME=1
+FIRMAVEX_REQUIRE_BACKENDS=1`. Final test file Git blob
+`dab0bf59835a68fe91babd931591503acf4b6339`:
+
+| Selection | Passed | Elapsed | Close and reopen cycles in the expanded scenario |
+| --- | ---: | ---: | ---: |
+| Focused offscreen tests | 18 | 20.27 s | 8 |
+| Weston 14.0.2 headless, Qt Wayland | 1 | 10.19 s | 8 |
+| Xvfb and Xfwm, Qt XCB, XTEST | 1 | 13.93 s | 8 |
+
+The extended X11 test passed in 620.41 s, with 18 cycles, 619 retained
+heartbeats and maximum timer delay 85.757 ms. The log confirmed refusal
+of a busy close and acceptance after cleanup. This longer run used test
+blob `35ab845fa0902aa16e575c109413878d2ca4a6b6` before restoring an
+immediate visibility assertion for idle, non-X11 closes. Only the short
+runs above are claimed for the final test file. Zero failures, errors or
+skips. Weston reported missing drag cursors. No drag actions were tested.
+
+```bash
+QT_QPA_PLATFORM=offscreen python -B -m pytest -q -ra -p no:cacheprovider --tb=short tests/desktop/test_modal_icarus.py tests/desktop/test_modal_restore.py tests/desktop/test_verification_close.py tests/desktop/test_real_universal.py::test_real_unified_cancel_icarus_after_simulator_dispatch 'tests/desktop/test_batch48_real_export.py::test_real_desktop_new_run_never_inherits_previous_export[icarus]'
+QT_QPA_PLATFORM=wayland timeout 100s python -B -m pytest -q -s -p no:cacheprovider --tb=short tests/desktop/test_modal_icarus.py
+timeout 100s bash tools/check_modal_x11.sh
+FIRMAVEX_MODAL_SOAK=1 timeout 850s bash tools/check_modal_x11.sh
+```
+
+See the [display setup](docs/product/desktop.md#automated-verilog-close-and-reopen-test).
+Clean starting tree. Only the regression, desktop guide and this entry
+changed. Whitespace checks passed. Verify PR #23 at the new head.
+The original loss of clicks did not recur. Issue #19 still requires
+[physical WSLg acceptance](docs/product/desktop.md#interactive-wslg-retest).
+
 ## 2026-12-30 · Batch 56.2 · Window manager and pointer input
 
 Starting head `328a82ec5d25b11525320f69ee4853fd34935dee` passed 9/10 checks.
