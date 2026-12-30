@@ -284,12 +284,8 @@ class UniversalWindow(QMainWindow):
         for button in (self.history_summary_button, self.pin_button, self.compare_button):
             review_actions.addWidget(button)
         history_layout.addLayout(review_actions)
-        verification_actions = QHBoxLayout()
         self.verify_button = self._button('Verify selected evidence', self.verify_selected)
-        self.verify_folder_button = self._button('Verify folder…', self.verify_folder)
-        verification_actions.addWidget(self.verify_button)
-        verification_actions.addWidget(self.verify_folder_button)
-        history_layout.addLayout(verification_actions)
+        history_layout.addWidget(self.verify_button)
         self.verification_include_input = QCheckBox('Include retained RV32/Verilog input')
         self.verification_include_input.setToolTip('Also check retained firmware.elf or testbench.v against its recorded size and SHA-256. Applies only to RV32/Verilog archives; missing evidence cannot be verified.')
         history_layout.addWidget(self.verification_include_input)
@@ -434,6 +430,12 @@ class UniversalWindow(QMainWindow):
         self.status_label.setTextFormat(Qt.TextFormat.PlainText)
         self.status_label.setWordWrap(True)
         self.statusBar().addWidget(self.status_label, 1)
+        # A folder check needs no history selection. Keep it outside both scroll areas.
+        self.verify_folder_button = self._button('Verify folder…', self.verify_folder)
+        self.verify_folder_button.setShortcut('Alt+V')
+        self.verify_folder_button.setToolTip(
+            'Choose a saved evidence folder to check without executing a target (Alt+V).')
+        self.statusBar().addPermanentWidget(self.verify_folder_button)
         self.statusBar().addPermanentWidget(self.cancel_button)
         self.close_button = self._button("Close workspace", self.close)
         self.close_button.setShortcut("Ctrl+W")

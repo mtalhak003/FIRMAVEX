@@ -7,6 +7,59 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-30 · Batch 56.2 · Reach Verify folder after simulation
+
+**Partial physical trial, issue #19 open.** The owner ran the WSLg launcher
+for [artifact 18251408746](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52776840684/artifacts/18251408746)
+on Ubuntu 24.04, Python 3.12.3. PR head
+`952303d6989ea62c19b8e2cf7013d4febb233e6b` passed all ten
+[Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52776840684)
+and [backend](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52776840766)
+checks. CI merge `f8cc94c61afa994f669264d0b2b5b93c56579591` had the same
+tree. ZIP SHA-256 `3c1f22243d8c6910a38a7c279b1e96b0e989bd1840336d1ca89c2ca21546b42a`.
+
+On Wayland, the owner reported successful navigation after three Verilog
+closes. The ARM example observed the configured failure for `2, 1` and no
+failure for `2, 0`. Replay matched 3/3 and the UI reported export complete.
+The Icarus counter passed with cleanup verified. The owner then reported
+that title-bar controls worked while in-window actions appeared stuck.
+
+The two private log generations contained 1,979 records in one session.
+From 21:21:40 through 21:26:38 UTC, 294 heartbeats showed zero pending
+progress updates, with a maximum reported Qt timer delay of 5.09 ms.
+Qt recorded 65 window-level mouse presses and 65 releases in that
+interval. No press reached a push button. No verification start
+was recorded. The logs omit pointer coordinates, and loss of activation
+when switching apps cannot establish the cause. This rules out a continuous
+event-loop stall during that interval. It does not establish why clicks
+missed their intended controls.
+
+**Reproduced separately.** At 1100×760 and 760×580 the Verify folder
+button remained clipped even after scrolling the outer workspace to its
+end. The saved-history pane required independent scrolling. The existing
+button now stays in the footer with Alt+V. Selection, input consent, busy
+guards and worker dispatch are unchanged. The X11 scenario now clicks
+the actual button through XTEST before checking the waveform and exports.
+
+- Baseline offscreen failed both new visibility cases and the new shortcut
+  case. Updated offscreen passed 146 cases in `test_batch29_universal.py`,
+  `test_universal.py`, `test_verification_close.py`, `test_modal_restore.py`
+  and `test_modal_history.py`.
+- Headless Weston lacked keyboard focus. Nested Weston with an X11 input
+  seat exposed a test timing issue. Waiting for native surface activation
+  and edit focus before sending Alt+V gave 33 passes in
+  `test_batch29_universal.py`, `test_modal_icarus.py` and `test_verification_close.py`.
+- `bash tools/check_modal_x11.sh` passed all three cases. Each display's
+  real Icarus scenario completed eight recovery cycles and checked 30
+  export hashes. No final skips. The automated checks used required real
+  backends and PySide6. No private logs or process lists are committed.
+
+**Next** — Check CI for the new PR head. On its own build repeat the
+[footer and window checks](docs/product/linux-beta-acceptance.md#desktop-retest)
+on WSLg Wayland and XCB, recording display scaling, focus, verification,
+cancellation and exports. Keep the pre-change trial distinct. Physical
+confirmation and the cause of the broader input problem remain open.
+
 ## 2026-12-30 · Batch 56.2 · Restore maximized setup on X11
 
 **One X11 failure found and fixed locally. Physical acceptance remains open.**
@@ -661,8 +714,8 @@ git diff --check -- . ':!evidence'
 
 | Batch | Verified locally | Outstanding |
 | --- | --- | --- |
-| 56.2 | Fixed retained minimized modal and X11 setup restore. CI now checks actual wizard resizing. | Confirm recovery on the original WSLg desktop. The original incident's cause remains unconfirmed. |
-| 57 | [Installed ZIP](#installed-artifact-before-the-fix) completed 18 scripted recovery cycles per display and exposed a separate setup failure. | Perform the [interactive retest](docs/product/linux-beta-acceptance.md#desktop-retest) on the corrected build, one launch per display, with operator notes and scaling. |
+| 56.2 | Fixed minimized modal recovery, X11 setup restore and clipped Verify folder control. | Confirm post-simulation input on WSLg. The original incident's cause remains unconfirmed. |
+| 57 | The owner confirmed three Wayland navigation cycles and ran ARM and Icarus on the pre-footer build. | Complete the [interactive retest](docs/product/linux-beta-acceptance.md#desktop-retest) with the updated build, including RV32, both display modes, operator notes and scaling. |
 | 58 | Artifact `18227853045` matched GitHub's digest and passed the six-case demo on a prepared host. | Test a corrected build on a fresh host, including removal and data retention. |
 | 59 | Six [trusted cases](docs/product/batch55-linux-beta-acceptance.md#trusted-cases-and-retained-outcomes) matched with separately installed tools. Empty PATH blocked preflight. | Complete integrated runtime setup and clean-host checks. |
 | 60 | Bundled examples and repeat CLI runs exist. | Validate first-use and repeat testing from the installed UI. |

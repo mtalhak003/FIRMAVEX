@@ -201,7 +201,11 @@ def test_real_desktop_icarus_verify_export_close_and_reopen(qtbot, tmp_path, mon
 
         monkeypatch.setattr(QFileDialog, "getExistingDirectory", choose)
         assert button.isEnabled()
-        button.click()
+        if x11 and button is workspace.verify_folder_button:
+            with qtbot.waitSignal(button.clicked, timeout=8000):
+                _x11_click(qtbot, button, button.rect().center())
+        else:
+            button.click()
         assert len(choices) == 1 and bool(choices[0]) == (not cancel)
         assert workspace.busy == (not cancel)
         idle()

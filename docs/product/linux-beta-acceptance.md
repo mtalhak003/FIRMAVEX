@@ -94,9 +94,11 @@ and [single-instance WSLg procedure](desktop.md#interactive-wslg-retest) where
 applicable. Keep one fresh diagnostic file per launch and preserve both
 generations. Use disposable copies of trial data for any negative tests.
 
-- Pick a saved Verilog run with a listed VCD. **Verify folder…** should show
-  the correct folder, per-file outcome and freshness. Scroll to the artifact
-  table on a short screen. Export verification and full reports to new folders.
+- Pick a saved Verilog run with a listed VCD. Without scrolling, click
+  **Verify folder…** in the footer and cancel the picker. Press **Alt+V**
+  with the workspace active and choose the saved run folder. Check the
+  folder, per-file outcome and freshness. Scroll to the artifact table on
+  a short screen. Export verification and full reports to new folders.
 - **Close workspace** or Ctrl+W returns to the main window when idle. During
   work the footer keeps **Cancel and clean up** available. A title-bar close
   requests cancellation and defers closure until the controller is idle.
