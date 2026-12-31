@@ -7,6 +7,73 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-31 · Installation, transfer and release review
+
+**Batches 58–59.** A fresh Ubuntu 24.04.5 x86-64 container
+(`ubuntu@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09`)
+used the [host packages](README.md#ubuntu-host-packages) without recommends.
+After repairing the missing dependencies described below, only loopback
+remained. An ordinary user ran the [offline trial](docs/product/linux-beta-acceptance.md)
+with Python 3.12.3, QEMU 8.2.2, GDB Multiarch 15.1 and Icarus 12.0.
+Three isolated installations passed dependency checks, offscreen startup,
+preflight, all six expected cases and read-only verification of 117 files each.
+
+- Full Qt and compact Qt used the same earlier GitHub download, artifact
+  `18227853045`, merge `b2c66686ce25d0b1ae75b8206cbd8b3264f470aa`,
+  ZIP SHA-256 `3ab1b6863e93f53533254b9a117a67f4397ba54e974021288ff97aff06420042`.
+  Both the external pin and internal manifest matched. This compatibility
+  comparison used the newer trial helper with the older payload.
+- The third used the compact helper and a local build of
+  `e76e326dc699b8ddbe6761bdd3a6fd16f892da09`, wheel SHA-256
+  `8ef16fb4fd20801a958c1f5bb85fa3ae60b8e67e1388e3fc76b32451f5ba26e2`.
+  Local fixture ZIP `4dcf88920777b47f858fe05191f07b16c8e1771235bf5f7bd7449a6da374aa36`.
+  Built with `python -m build --no-isolation --wheel --sdist` from scoped
+  committed inputs and the Product workflow checksum order. The local hash
+  establishes no GitHub provenance. Download of artifact 18280940475 returned
+  HTTP 403 here. No original ZIP check of that revision is claimed.
+- Backed up the generated files, removed only the trial application with
+  `python -I -m pip --isolated uninstall -y firmavex-desktop` in each private
+  venv and confirmed no import or launchers remained. Dependency checks passed.
+  Pre/post SHA-256 inventories matched exactly for all 118 files per demo and
+  24 additional project and report files. The prepared host stayed untouched.
+
+**60–62.** Installed offscreen desktop regressions ran all seven nested
+workflows on Debian. For the Ubuntu local build, all four RV32 and HDL cases
+exported HTML and PDF with Essentials only. Debian Poppler `pdftotext` and
+HTML checks matched outcome, target and measurement in 8/8 files without the
+tested path or stream markers. A separate Debian compact install exported
+the transferred results and Qt PDF in the full environment read them back,
+including input digests. CI now checks both environments on its existing job.
+
+A copied Ubuntu demo verified on Debian with six cases, 117 files and no
+dispatch. Following the [ARM transfer procedure](docs/product/portable-project.md)
+through the project API, version 1 configuration with budget 12 went from
+Ubuntu to Debian and back. Each recipient used a local image, imported and
+reopened the project with subprocess creation blocked. Both hashes matched.
+This was a container and its host, not two physical machines.
+
+**63–66.** [Size, timing and component review](docs/product/linux-runtime-review.md#compact-linux-trial)
+shows a 63% smaller test environment, with slower median smoke completion.
+The upstream Construct notice, Qt obligations and distribution review remain
+open. No candidate designated. Keep the previous launcher and original data
+for rollback. Before approval identify one exact CI artifact and independent
+digest, complete physical and clean-desktop checks on that build, and record
+remaining limitations and signing decision. No release or merge authorized.
+
+Additional Debian selections with the same flags below passed with no
+failures, errors or skips. The last selection repeats the CI contract checks
+after adding the two-environment report check. Whitespace review passed.
+
+```bash
+python -B -m pytest -q --tb=short -ra -p no:cacheprovider tests/product/test_installed_desktop.py tests/product/test_release.py tests/product/test_release_attestation.py tests/product/test_release_bundle.py  # 62 passed
+python -B -m pytest -q --tb=short -ra -p no:cacheprovider tests/product/test_build_inputs.py  # 16 passed
+```
+
+**Resume** at [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23).
+Check both workflows against the pushed head, then obtain its original ZIP
+and independently recorded digest for installed desktop acceptance. Keep
+the earlier operator results scoped to the revision below.
+
 ## 2026-12-31 · Batches 58–60 · Smaller Ubuntu installation
 
 The [Linux trial](docs/product/linux-beta-acceptance.md) now accepts a
@@ -782,13 +849,13 @@ git diff --check -- . ':!evidence'
 | --- | --- | --- |
 | 56.2 | Owner confirmed 11/11 modal recoveries, cancellation, deferred closure and successful reuse on `61b0a2c`. | Original cause unknown. Track recurrences separately from the passed stability retest. |
 | 57 | Owner reports extended Wayland and XCB stability, Verilog replay and report export checks on `61b0a2c`. | Complete the record of display settings, timing, artifact identity and same-revision ARM and RV32 walkthroughs. |
-| 58 | Artifact `18227853045` matched GitHub's digest and passed the six-case demo on a prepared host. | Test a corrected build on a fresh host, including removal and data retention. |
-| 59 | Six [trusted cases](docs/product/batch55-linux-beta-acceptance.md#trusted-cases-and-retained-outcomes) matched with separately installed tools. Empty PATH blocked preflight. | Complete integrated runtime setup and clean-host checks. |
-| 60 | Bundled examples and repeat CLI runs exist. | Validate first-use and repeat testing from the installed UI. |
-| 61 | Existing evidence and verification exports passed local checks. | Standalone HTML and PDF sharing and installed viewer checks. |
-| 62 | The CLI verified 117 read-only files without a worker, rejected four changed copies. | Cross-host portable project and evidence round trip and compatibility tests. |
-| 63 | [Existing measurements](docs/product/batch53-benchmarking.md) cover trusted workloads. | Measure desktop and package cost, compare targeted changes. |
-| 64 | Hash-locked runtime subset, ZIP inventory tests, preflight isolation in `fc9dcd3`. | Complete security, license, source and dependency review. |
+| 58 | Ubuntu container, three offline installs and removals with unchanged data. | Current downloaded build on a fresh graphical host. |
+| 59 | QEMU, GDB and Icarus ready in Ubuntu after installing host dependencies. | Graphical repair and readiness walkthrough. |
+| 60 | Seven nested installed desktop regressions. | First-time operator walkthrough on candidate. |
+| 61 | Operator exports, plus 8/8 local HTML and PDF checks. | Candidate viewer and cancellation evidence. |
+| 62 | Ubuntu to Debian demo verification and ARM configuration round trip. | Independent-machine acceptance. |
+| 63 | Compared wheel bytes, installed size, elapsed smoke time and peak RSS. | Representative desktop responsiveness and memory. |
+| 64 | Locked wheel and notice review in the Linux runtime guide. | Transitive advisories, notices, licenses and source review. |
 | 65 | No candidate designated. | Required green CI, original downloaded bytes and digest, clear distribution and acceptance gates. |
 | 66 | No release approval. | Owner review of the exact candidate. |
 

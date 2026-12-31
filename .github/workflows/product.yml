@@ -339,9 +339,12 @@ jobs:
           "$bin/firmavex-demo" preflight
           cp -a "$trial/demo" received
           "$bin/firmavex-demo" verify "$HOME/received"
+          reports="$GITHUB_WORKSPACE/tools/check_linux_trial_reports.py"
+          "$bin/python" -IB "$reports" export
           "$bin/python" -I -m pip --isolated uninstall -y firmavex-desktop
           "$bin/python" -I -B -c 'import importlib.util; assert importlib.util.find_spec("firmavex") is None'
           test -z "$(find "$bin" -name 'firmavex*' -print -quit)"
+          "$py" -IB "$reports" read
           diff --no-dereference --brief --recursive "$trial/demo" received
       - name: Publish bounded native timeout diagnostics
         if: always()

@@ -64,6 +64,41 @@ installed versions matched. The downloads totaled 256,017,261 bytes, including
 175,063,224 for PySide6 Addons alone. This figure excludes the application,
 interpreter, external tools and host libraries.
 
+## Compact Linux trial
+
+On 31 December 2026 the [Ubuntu container comparison](../../STATUS.md)
+used the same verified older application wheel and the same host libraries.
+The compact path uses the three unchanged rows in
+[linux-essentials.lock](../../packaging/linux-essentials.lock). It omits the
+PySide6 metapackage and Addons. The full test environment still provides
+Qt PDF to independently read exports.
+
+| Measurement | Full Qt | Essentials |
+| --- | ---: | ---: |
+| Dependency wheel bytes | 256,017,261 | 80,381,935 |
+| Venv bytes after demo, `du -sb` | 686,581,334 | 253,464,306 |
+| Median elapsed smoke check, ms | 453.00 | 568.09 |
+| Median peak child RSS, KiB | 83,868 | 83,504 |
+
+Three alternating runs per installation used `QT_QPA_PLATFORM=offscreen
+firmavex-desktop --smoke-test`, a monotonic timer and Linux `wait4`.
+Times include the timed close. The smaller install saves space. These
+samples show no speed improvement or reliable memory benefit.
+
+The five downloaded Linux wheels matched the digests of their exact files
+in PyPI version metadata. None was yanked and those five responses listed
+no advisory IDs. This limited check excludes embedded libraries and OS
+packages. By archive name, Essentials contained 261 shared objects, including
+86 in plugin directories, and Shiboken contained two. Neither wheel had
+a filename containing LICENSE, COPYING or NOTICE. Review actual content
+and obligations before any bundling.
+
+The ten Construct Python files in the pyelftools wheel matched the PyPI
+0.33 source archive (SHA-256
+`660d82dcbeb8e83d1702bd97f223f761625da06111c0cc988eac6b8ab0c1b61f`).
+That archive also lacks the referenced separate Construct license. Direct
+access to the upstream tag returned HTTP 403 here. Keep this item open.
+
 ## Open review items
 
 - Debian copyright files describe QEMU as GPL v2 overall, GDB primarily

@@ -235,7 +235,8 @@ def test_compact_trial_uses_checked_payload_and_transferred_demo_offline():
     for step in ('python -m zipfile -c "$archive" "$payload"/*.whl', 'python -BS -m tools.install_linux_trial',
                  '--wheelhouse "$RUNNER_TEMP/desktop-wheels"', 'find_spec("PySide6.QtPdf") is None',
                  '"$bin/firmavex-demo" preflight', 'cp -a "$trial/demo" received',
-                 '"$bin/firmavex-demo" verify "$HOME/received"', 'uninstall -y firmavex-desktop',
+                 '"$bin/firmavex-demo" verify "$HOME/received"', '"$bin/python" -IB "$reports" export',
+                 'uninstall -y firmavex-desktop', '"$py" -IB "$reports" read',
                  'diff --no-dereference --brief --recursive "$trial/demo" received'):
         assert step in checks
         checks = checks.split(step, 1)[1]
