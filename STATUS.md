@@ -7,6 +7,42 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-31 · Batches 56.2–57 · Owner's WSLg acceptance
+
+**User-provided evidence** for `61b0a2c6af515687a297620e44f5408002bca599`.
+The owner reported the following results from manual WSLg testing on
+31 December 2026. This summary records the owner's review of the newer
+trial separately from the two older logs analyzed below.
+
+- Extended stability passed under both Wayland and XCB. The owner reviewed
+  5,678 diagnostic records and confirmed recovery in all 11 recorded modal
+  blocking cycles.
+- Verilog simulation and reproduction passed. HTML and PDF exports passed.
+  Independent export verification passed 15/15.
+- The owner confirmed active verification cancellation, correct deferred
+  window closure and a successful simulation after cancellation.
+  Recovery run ID `501da08b5c7c44b082c2cc8d4e0b1b08`.
+
+**56.2** — The reported stability and recovery retest passed. The original
+intermittent freeze's root cause remains unknown. Keep issue #19 available
+for recurrences. No further repeat of the same successful steps is needed
+to record this result.
+
+**57** — Physical WSLg evidence now covers the two display modes and the
+reported Verilog workflow. The summary did not specify monitor layout,
+scaling, session times, exact downloaded ZIP or the installed ARM and RV32
+walkthrough results on this revision. Those details remain outstanding.
+Earlier ARM results belong to the earlier build. Neither trial establishes
+native Windows qualification or clean-machine installation.
+
+GitHub independently shows ten successful checks for the PR head in
+[Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52844884179)
+and [backend CI](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52844884180).
+[Artifact 18280940475](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52844884179/artifacts/18280940475)
+is for CI merge `665b2f9df9a32e528c8e77a4546556876c545f4b` with ZIP SHA-256
+`d03668bb330e86752a8d2e6439d96535d7652e17f7f1de400a79c42c96f69a4d`.
+This identifies the CI upload independently of the owner's report.
+
 ## 2026-12-30 · Batch 56.2 · Reach Verify folder after simulation
 
 **Partial physical trial, issue #19 open.** The owner ran the WSLg launcher
@@ -714,8 +750,8 @@ git diff --check -- . ':!evidence'
 
 | Batch | Verified locally | Outstanding |
 | --- | --- | --- |
-| 56.2 | Fixed minimized modal recovery, X11 setup restore and clipped Verify folder control. | Confirm post-simulation input on WSLg. The original incident's cause remains unconfirmed. |
-| 57 | The owner confirmed three Wayland navigation cycles and ran ARM and Icarus on the pre-footer build. | Complete the [interactive retest](docs/product/linux-beta-acceptance.md#desktop-retest) with the updated build, including RV32, both display modes, operator notes and scaling. |
+| 56.2 | Owner confirmed 11/11 modal recoveries, cancellation, deferred closure and successful reuse on `61b0a2c`. | Original cause unknown. Track recurrences separately from the passed stability retest. |
+| 57 | Owner reports extended Wayland and XCB stability, Verilog replay and report export checks on `61b0a2c`. | Complete the record of display settings, timing, artifact identity and same-revision ARM and RV32 walkthroughs. |
 | 58 | Artifact `18227853045` matched GitHub's digest and passed the six-case demo on a prepared host. | Test a corrected build on a fresh host, including removal and data retention. |
 | 59 | Six [trusted cases](docs/product/batch55-linux-beta-acceptance.md#trusted-cases-and-retained-outcomes) matched with separately installed tools. Empty PATH blocked preflight. | Complete integrated runtime setup and clean-host checks. |
 | 60 | Bundled examples and repeat CLI runs exist. | Validate first-use and repeat testing from the installed UI. |
