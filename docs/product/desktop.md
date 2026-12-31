@@ -15,34 +15,12 @@ Use Ubuntu 24.04+ or an existing Python 3.11/3.12 installation. WSL needs WSLg f
 interactive windows; an SSH/headless terminal alone is insufficient. Keep projects,
 virtual environments, and outputs on the Linux filesystem under your home folder.
 
-The following creates a fresh checkout and environment; it does not modify an
-existing FIRMAVEX repository, research archive, backup, or analysis directory:
+For the current beta, follow [Ubuntu host setup](../../README.md#ubuntu-host-packages)
+and the [verified Linux trial](linux-beta-acceptance.md) from the matching
+reviewed checkout. The three built-in examples require no cross-compiler.
+Launch the desktop using the full path printed by the installer. Start with
+[Run your first test](first-test.md).
 
-```bash
-bash <<'FIRMAVEX_DESKTOP'
-set -euo pipefail
-sudo apt update
-sudo apt install --no-install-recommends -y git python3 python3-venv \
-  gcc-arm-none-eabi qemu-system-arm gdb-multiarch \
-  libegl1 libgl1 libopengl0 libxkbcommon-x11-0 libxcb-cursor0
-FIRMAVEX_DESKTOP_ROOT=$(mktemp -d "$HOME/firmavex-desktop-batch2-XXXXXXXX")
-git clone --branch product/desktop-batch2 --single-branch \
-  https://github.com/mtalhak003/FIRMAVEX.git "$FIRMAVEX_DESKTOP_ROOT/source"
-cd "$FIRMAVEX_DESKTOP_ROOT/source"
-python3 -c 'import sys; assert sys.version_info >= (3,11), "Python 3.11 or newer is required"'
-python3 -m venv "$FIRMAVEX_DESKTOP_ROOT/venv"
-source "$FIRMAVEX_DESKTOP_ROOT/venv/bin/activate"
-python -m pip install '.[dev,desktop,gui-test]'
-QT_QPA_PLATFORM=offscreen python -m pytest -q tests/product tests/desktop
-QT_QPA_PLATFORM=offscreen firmavex-desktop --smoke-test
-printf '\nInstalled environment: %s\nLaunch later with:\nsource "%s/venv/bin/activate"\nfirmavex-desktop\n' \
-  "$FIRMAVEX_DESKTOP_ROOT" "$FIRMAVEX_DESKTOP_ROOT"
-firmavex-desktop
-FIRMAVEX_DESKTOP
-```
-
-The validation command includes bounded independent firmware tests, not the
-controlled research campaign. Only the final command opens an interactive window.
 If WSLg is unavailable, validation can run offscreen but interactive use remains
 blocked until a graphical session is available. ARM-capable GDB is discovered
 as `arm-none-eabi-gdb` or `gdb-multiarch`; the product does not require a symlink.

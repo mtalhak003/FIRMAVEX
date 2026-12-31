@@ -20,7 +20,7 @@ def build(application, output):
         root = Path(temporary)
         shutil.copytree(application, root / 'opt/firmavex', symlinks=True)
         (root / 'DEBIAN').mkdir()
-        (root / 'DEBIAN/control').write_text(f'Package: firmavex-desktop\nVersion: {deb_version}\nArchitecture: amd64\nMaintainer: mtalhak003 <mtalhak003@gmail.com>\nDepends: libegl1, libgl1, libopengl0, libxkbcommon-x11-0, libxcb-cursor0, qemu-system-arm, qemu-system-misc, gdb-multiarch, iverilog\nSection: devel\nPriority: optional\nDescription: Configured embedded firmware and HDL testing\n Trusted compatible Cortex-M3 and RV32 ELF, and self-contained Verilog testbenches.\n No arbitrary board, BIN, hardware testing or verified hostile-workload sandbox.\n')
+        (root / 'DEBIAN/control').write_text(f'Package: firmavex-desktop\nVersion: {deb_version}\nArchitecture: amd64\nMaintainer: mtalhak003 <mtalhak003@gmail.com>\nDepends: libegl1, libgl1, libopengl0, libxkbcommon-x11-0, libxcb-cursor0, libxcb-icccm4, libxcb-keysyms1, libxcb-shape0, libwayland-cursor0, libdbus-1-3, libfontconfig1, libfreetype6, fonts-dejavu-core, qemu-system-arm, qemu-system-misc, gdb-multiarch, iverilog\nSection: devel\nPriority: optional\nDescription: Configured embedded firmware and HDL testing\n Trusted compatible Cortex-M3 and RV32 ELF, and self-contained Verilog testbenches.\n No arbitrary board, BIN, hardware testing or verified hostile-workload sandbox.\n')
         menu = root / 'usr/share/applications'; menu.mkdir(parents=True)
         shutil.copyfile('packaging/FIRMAVEX.desktop', menu / 'FIRMAVEX.desktop')
         notices = root / 'usr/share/doc/firmavex-desktop'; notices.mkdir(parents=True)

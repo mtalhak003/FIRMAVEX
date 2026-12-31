@@ -79,7 +79,7 @@ read the guide, cancel setup afterward to leave your previous review intact.
    reaches three, prints `FIRMAVEX_TEST_RESULT=PASS` and saves `waveform.vcd`.
    A simulator that exits cleanly without a valid verdict can still produce
    `invalid_output`.
-4. Select **Verify folder…** and choose the run folder shown with the result.
+4. Select **Verify folder…** in the footer (or press **Alt+V**) and choose the run folder shown with the result.
    In **Verify evidence**, check that the waveform hash matches. This reads
    saved files without simulating again. A match checks consistency with the
    recorded hash and cannot establish who created the file.

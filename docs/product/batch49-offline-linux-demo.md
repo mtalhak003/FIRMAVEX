@@ -32,10 +32,22 @@ Keep the ZIP outside the checkout in a private folder. Stop on any failure.
 python3 -B -m tools.verify_linux_demo --archive "$DEMO_ZIP" --archive-sha256 "$ACTIONS_SHA256"
 ```
 
-For a fresh environment, the reviewed checkout includes
-`packaging/linux-desktop-requirements.lock`. The dependency wheels are acquired
-separately. Follow `docs/product/linux-beta-acceptance.md` in that checkout for
-the complete offline installation procedure. If using a dedicated trusted
+For a fresh Ubuntu 24.04 environment, install the host packages listed
+in the matching checkout's README.md first. From that checkout, use the
+following as an ordinary user with a trusted local directory of the three
+wheels pinned in `packaging/linux-essentials.lock`.
+
+```sh
+python3 -BS -m tools.install_linux_trial --archive "$DEMO_ZIP" \
+  --archive-sha256 "$ACTIONS_SHA256" --wheelhouse "$WHEELHOUSE"
+```
+
+To download those dependencies instead, replace `--wheelhouse "$WHEELHOUSE"`
+with `--download-dependencies`. Keep the trial folder and use the printed
+launcher. See `docs/product/linux-beta-acceptance.md` in the checkout for
+offline preparation, full Qt installation and removal.
+
+If using a dedicated trusted
 environment that already contains the dependencies and no FIRMAVEX installation,
 run these commands in the newly extracted directory.
 

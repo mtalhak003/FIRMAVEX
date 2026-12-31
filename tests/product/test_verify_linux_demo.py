@@ -106,3 +106,53 @@ def test_refuse_invalid_digest_and_protected_path_before_access(monkeypatch):
     assert demo.verify('demo.zip', expected_sha256='A' * 64)['failure'] == 'invalid_archive_digest'
     result = demo.verify('evidence/windows-sandbox/never-open.zip', expected_sha256='0' * 64)
     assert result['failure'] == 'unsafe_archive_path'
+
+
+@pytest.mark.parametrize('bad_pin', [True, False])
+def test_install_stops_before_writing_or_starting_pip(tmp_path, monkeypatch, bad_pin):
+    from tools import install_linux_trial as trial
+    rows = _rows()
+    if not bad_pin:
+        rows[0] = (rows[0][0], b'tampered wheel')
+    data = packed(rows)
+    path = tmp_path / 'demo.zip'
+    path.write_bytes(data)
+    monkeypatch.setattr(trial.tempfile, 'mkdtemp', lambda **kw: pytest.fail('Created trial'))
+    monkeypatch.setattr(subprocess, 'run', lambda *a, **kw: pytest.fail('Started installer'))
+    with pytest.raises(ValueError, match='integrity check failed'):
+        trial.install(path, '0' * 64 if bad_pin else digest(data), wheelhouse=None, download=True)
+
+
+@pytest.mark.parametrize('offline', [True, False])
+def test_install_consumes_only_verified_wheel_and_requires_hashes(tmp_path, monkeypatch, offline):
+    from tools import install_linux_trial as trial
+    home = tmp_path.resolve()
+    path = home / 'demo.zip'
+    data = packed(_rows())
+    path.write_bytes(data)
+    verify = trial._verify_snapshot
+
+    def changed_after_check(*args, **kwargs):
+        result = verify(*args, **kwargs)
+        path.write_bytes(b'untrusted replacement')
+        return result
+
+    calls = []
+    monkeypatch.setattr(trial, '_verify_snapshot', changed_after_check)
+    monkeypatch.setattr(trial.Path, 'home', lambda: home)
+    monkeypatch.setenv('PYTHONPATH', 'unexpected')
+    monkeypatch.setattr(subprocess, 'run', lambda args, **kw: calls.append((args, kw)))
+    root = trial.install(path, digest(data), wheelhouse=home if offline else None, download=not offline)
+    name, wheel = _rows()[0]
+    assert root.parent == home and list(root.iterdir()) == [root / name]
+    assert (root / name).read_bytes() == wheel
+    create, deps, app, check, smoke = [args for args, _ in calls]
+    assert create[1:4] == ('-I', '-m', 'venv')
+    assert '--require-hashes' in deps and '--only-binary=:all:' in deps and deps[-1] == str(trial.LOCK)
+    assert ('--no-index' in deps) == ('--find-links' in deps) == offline
+    assert app[-4:] == ('--no-index', '--no-deps', '--no-compile', str(root / name))
+    assert check[-1] == 'check'
+    assert smoke == (str(root / 'venv' / 'bin' / 'firmavex-desktop'), '--smoke-test')
+    for _, options in calls:
+        assert options['check'] and options['cwd'] == root and options['timeout'] <= 300
+        assert 'PYTHONPATH' not in options['env'] and options['env']['QT_QPA_PLATFORM'] == 'offscreen'

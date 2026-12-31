@@ -98,6 +98,7 @@ def test_sdist_contains_build_inputs_and_product_tests(distributions):
     assert "docs/security/execution-threat-model.md" in names
     assert "tools/isolation_feasibility.py" in names
     assert "packaging/linux-desktop-requirements.lock" in names
+    assert "packaging/linux-essentials.lock" in names
     assert "tools/windows_candidate_closure.py" not in names
     assert "packaging/dependency-review.json" in names
     assert "tests/product/test_packaging.py" in names
@@ -251,3 +252,23 @@ def test_demo_checker_accepts_real_distribution_names_and_checksum_order(distrib
         package.writestr('SHA256SUMS', ''.join(checksums))
     result = verify(path, expected_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
     assert result['status'] == 'integrity_matched', result
+
+
+@pytest.mark.skipif(not shutil.which('dpkg-deb'), reason='Debian package metadata requires dpkg-deb')
+def test_debian_package_declares_minimal_ubuntu_host_dependencies(tmp_path, monkeypatch):
+    from tools.build_linux_deb import build
+
+    monkeypatch.chdir(REPOSITORY)
+    app = tmp_path / 'test-layout'
+    app.mkdir()
+    (app / 'FIRMAVEX-Desktop').write_text('metadata fixture only')
+    package = tmp_path / 'trial.deb'
+    build(app, package)
+    depends = _run(['dpkg-deb', '-f', str(package), 'Depends'], cwd=tmp_path).stdout
+    names = {name.strip() for name in depends.split(',')}
+    assert {'libegl1', 'libgl1', 'libopengl0', 'libxkbcommon-x11-0', 'libxcb-cursor0',
+            'libxcb-icccm4', 'libxcb-keysyms1', 'libxcb-shape0', 'libwayland-cursor0',
+            'libdbus-1-3', 'libfontconfig1', 'libfreetype6', 'fonts-dejavu-core',
+            'qemu-system-arm', 'qemu-system-misc', 'gdb-multiarch', 'iverilog'} <= names
+    setup = (REPOSITORY / 'README.md').read_text(encoding='utf-8').split('sudo apt install ', 1)[1].split('```', 1)[0]
+    assert names <= set(setup.split())

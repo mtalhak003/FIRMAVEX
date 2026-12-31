@@ -41,6 +41,12 @@ def _check_members(data):
 
 
 def verify(archive, *, expected_sha256):
+    report, _ = _verify_snapshot(archive, expected_sha256=expected_sha256)
+    return report
+
+
+def _verify_snapshot(archive, *, expected_sha256):
+    """Return the checked bytes so installation never needs to reopen the path."""
     report = {'schema_version': 1, 'kind': 'firmavex_linux_demo_integrity',
               'status': 'blocked', 'read_only': True, 'publisher_authenticated': False,
               'installation_tested': False, 'production_qualified': False}
@@ -65,12 +71,13 @@ def verify(archive, *, expected_sha256):
                 raise integrity.IntegrityError('archive_changed')
         report.update(status='integrity_matched', archive_sha256=pin, size_bytes=len(data),
                       members=members, all_member_crc_checked=True)
+        return report, data
     except integrity.IntegrityError as error:
         report['failure'] = str(error)
     except (OSError, ValueError, TypeError, KeyError, OverflowError, struct.error,
             zipfile.BadZipFile, NotImplementedError, zlib.error):
         report['failure'] = code
-    return report
+    return report, None
 
 
 def main(argv=None):

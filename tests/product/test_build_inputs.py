@@ -187,6 +187,10 @@ def test_linux_desktop_lock_matches_only_the_reviewed_runtime_wheels():
     assert {line.split('==')[0] for line in desktop} == names
     assert len(desktop) == len(names)
     assert set(desktop) <= set(requirements('build-requirements.lock'))
+    compact = requirements('linux-essentials.lock')
+    assert len(compact) == 3
+    assert {line.split('==')[0] for line in compact} == {'pyelftools', 'PySide6_Essentials', 'shiboken6'}
+    assert set(compact) <= set(desktop)
 
 
 def test_x11_input_check_runs_between_demo_upload_and_download():
@@ -221,5 +225,17 @@ def test_linux_demo_round_trip_uses_this_upload_and_fresh_locked_install():
         '"$py" -m pip --isolated check', 'sha256sum --check --strict --quiet retained.sha256',
     ]
     for step in steps:
+        assert step in checks
+        checks = checks.split(step, 1)[1]
+
+
+def test_compact_trial_uses_checked_payload_and_transferred_demo_offline():
+    job = _product_job('linux-real-firmware')
+    checks = job.split('sha256sum --check --strict --quiet retained.sha256', 1)[1].split('      - name:', 1)[0]
+    for step in ('python -m zipfile -c "$archive" "$payload"/*.whl', 'python -BS -m tools.install_linux_trial',
+                 '--wheelhouse "$RUNNER_TEMP/desktop-wheels"', 'find_spec("PySide6.QtPdf") is None',
+                 '"$bin/firmavex-demo" preflight', 'cp -a "$trial/demo" received',
+                 '"$bin/firmavex-demo" verify "$HOME/received"', 'uninstall -y firmavex-desktop',
+                 'diff --no-dereference --brief --recursive "$trial/demo" received'):
         assert step in checks
         checks = checks.split(step, 1)[1]

@@ -2,8 +2,9 @@
 
 **Public release remains blocked.** This procedure is for a supervised trial
 with trusted tools and bundled examples on x86-64 Linux. The Python package
-version remains `0.3.0.dev2`. Beta 0.1 is a release target. No installer,
-runtime pack, security boundary or native Windows or macOS support is implied.
+version remains `0.3.0.dev2`. Beta 0.1 is a release target. The trial installer
+requires a matching trusted checkout. It supplies no system runtime pack or
+security boundary. Native Windows and macOS qualification are separate.
 
 ## Identify the package
 
@@ -35,8 +36,56 @@ concurrent writers.
 
 ## Install into a new environment
 
-Use CPython 3.11 or 3.12. Prepare the trusted external Linux tools and Qt host
-libraries from the [source setup](../../README.md#install-and-launch).
+Install the [Ubuntu host packages](../../README.md#ubuntu-host-packages) first.
+Use Linux x86-64 with CPython 3.11 or 3.12. Run the following from the
+matching reviewed checkout as your ordinary user. Use the two values
+verified above. The installer checks the ZIP again and uses only the wheel
+from the checked bytes. It never runs code from the source archive.
+
+**Connected setup** downloads three hash-locked binary dependencies
+(pyelftools, PySide6 Essentials and Shiboken) and installs into a new
+private directory. Use a trusted connection. For offline setup skip this
+command and use the next one instead.
+
+```bash
+python3 -BS -m tools.install_linux_trial --archive "$DEMO_ZIP" \
+  --archive-sha256 "$ACTIONS_SHA256" --download-dependencies
+```
+
+**Offline setup** uses a trusted local wheel directory. To prepare it on a
+matching connected machine, follow the download command below with
+`packaging/linux-essentials.lock` for the smaller set. The full wheelhouse
+also works. Transfer the files privately and set `WHEELHOUSE` to the local
+absolute directory.
+
+```bash
+python3 -BS -m tools.install_linux_trial --archive "$DEMO_ZIP" \
+  --archive-sha256 "$ACTIONS_SHA256" --wheelhouse "$WHEELHOUSE"
+```
+
+Wait for the desktop smoke check to pass. On failure, keep the printed
+directory, check the first error and review the host packages. A missing
+`libfontconfig.so.1` needs `libfontconfig1`. Install `fonts-dejavu-core`
+if no fonts are available. Use a fresh trial for a retry.
+
+Set `trial` to the printed private directory. In a terminal **outside the
+checkout**, run the following once with the trusted examples. Stop on the
+first error. The smoke check and preflight never start a guest. The second
+command explicitly starts all six cases.
+
+```bash
+"$trial/venv/bin/firmavex-demo" preflight &&
+  "$trial/venv/bin/firmavex-demo" run --output "$trial/demo" &&
+  "$trial/venv/bin/firmavex-demo" verify "$trial/demo"
+```
+
+Next, launch the printed desktop command from your graphical terminal and
+follow [Run your first test](first-test.md). Keep the directory for the
+[removal check](#remove-the-trial-application). Skip the alternative below
+if you already installed the trial.
+
+### Alternative manual installation with full Qt
+
 The dependency lock is an exact subset of the build lock. It includes
 pyelftools, PySide6, Essentials, Addons and Shiboken. On a connected machine
 matching the destination platform and Python version, choose a fresh private
@@ -149,10 +198,11 @@ data remain. Use a new environment for the next trial.
 
 ## Release decision
 
-The [Issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) retest remains outstanding.
-The original inaccessible modal has no confirmed cause. Automated Qt checks
-do not establish physical navigation, an extended single-instance Wayland
-session or human cancellation during verification. [Issue #18](https://github.com/mtalhak003/FIRMAVEX/issues/18)
+On 31 December 2026 the owner reported successful extended Wayland and
+XCB testing, cancellation and recovery on `61b0a2c`. The original
+[issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) cause remains
+unknown. See the [operator evidence and remaining checks](../../STATUS.md)
+before applying results to a different revision. [Issue #18](https://github.com/mtalhak003/FIRMAVEX/issues/18)
 still requires exact-artifact evidence and review. CI compares unpacked bytes
 with its local build and reports the upload digest. This is distinct from an
 independent check of the outer ZIP. Retain both records.

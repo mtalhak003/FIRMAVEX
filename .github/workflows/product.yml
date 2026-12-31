@@ -321,6 +321,28 @@ jobs:
           test -z "$(find "$trial/venv/bin" -name 'firmavex*' -print -quit)"
           "$py" -m pip --isolated check
           sha256sum --check --strict --quiet retained.sha256
+          # The download action already unpacked this payload. Exercise the
+          # compact installer on a local fixture from the compared files only.
+          # Its digest cannot certify the original Actions ZIP.
+          cd "$GITHUB_WORKSPACE"
+          HOME=$(mktemp -d "$RUNNER_TEMP/compact-home.XXXXXX")
+          export HOME
+          archive="$HOME/fixture.zip"
+          python -m zipfile -c "$archive" "$payload"/*.whl "$payload"/*.tar.gz "$payload/README.md" "$payload/SHA256SUMS"
+          python -BS -m tools.install_linux_trial --archive "$archive" \
+            --archive-sha256 "$(sha256sum "$archive" | cut -d' ' -f1)" --wheelhouse "$RUNNER_TEMP/desktop-wheels"
+          cd "$HOME"
+          bins=("$HOME"/firmavex-trial-*/venv/bin)
+          test "${#bins[@]}" = 1
+          bin="${bins[0]}"
+          "$bin/python" -I -B -c 'import importlib.util; assert importlib.util.find_spec("PySide6.QtPdf") is None'
+          "$bin/firmavex-demo" preflight
+          cp -a "$trial/demo" received
+          "$bin/firmavex-demo" verify "$HOME/received"
+          "$bin/python" -I -m pip --isolated uninstall -y firmavex-desktop
+          "$bin/python" -I -B -c 'import importlib.util; assert importlib.util.find_spec("firmavex") is None'
+          test -z "$(find "$bin" -name 'firmavex*' -print -quit)"
+          diff --no-dereference --brief --recursive "$trial/demo" received
       - name: Publish bounded native timeout diagnostics
         if: always()
         run: python tools/product_ci_tests.py --report-diagnostics

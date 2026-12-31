@@ -50,7 +50,7 @@ include packaging/dependency-review.json
 recursive-include docs/security *.md
 
 include packaging/action-pins.json packaging/build-requirements.lock
-include packaging/linux-desktop-requirements.lock
+include packaging/linux-desktop-requirements.lock packaging/linux-essentials.lock
 include tools/check_build_inputs.py
 
 include tools/build_versioned_candidates.py tools/versioned_install_ci.py

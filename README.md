@@ -35,17 +35,28 @@ contracts from ARM search; see the [capability guide](docs/product/unified-deskt
 
 For a supervised Linux trial using a downloaded demo, follow the
 [Beta 0.1 package and acceptance guide](docs/product/linux-beta-acceptance.md).
-It covers ZIP integrity, a new offline environment, the six trusted cases and
-the outstanding release checks.
+A single command from the matching checkout checks the download, installs
+the three locked Python dependencies in a private environment and tests
+desktop startup. Choose local wheels for offline setup.
 
-From a reviewed product checkout on Ubuntu 24.04+/WSL2 with Python 3.11 or newer.
-Use a new virtual-environment directory; choose another name if the path below
-already exists:
+### Ubuntu host packages
+
+On Ubuntu 24.04 x86-64 or WSLg, install these once for either trial or
+source setup. Minimal installations also need fonts and Qt display libraries.
 
 ```bash
 sudo apt update
 sudo apt install python3-venv qemu-system-arm qemu-system-misc gdb-multiarch iverilog \
-  libegl1 libgl1 libopengl0 libxkbcommon-x11-0 libxcb-cursor0
+  libegl1 libgl1 libopengl0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+  libxcb-keysyms1 libxcb-shape0 libwayland-cursor0 libdbus-1-3 libfontconfig1 \
+  libfreetype6 fonts-dejavu-core
+```
+
+For a downloaded ZIP, continue with the [trial installer](docs/product/linux-beta-acceptance.md#install-into-a-new-environment).
+For a **source install** from a reviewed checkout, use Python 3.11 or 3.12
+and a new environment directory. Choose a different name if this one exists.
+
+```bash
 python3 -m venv "$HOME/.venvs/firmavex-desktop"
 source "$HOME/.venvs/firmavex-desktop/bin/activate"
 python -m pip install '.[desktop]'

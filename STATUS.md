@@ -7,6 +7,36 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2026-12-31 · Batches 58–60 · Smaller Ubuntu installation
+
+The [Linux trial](docs/product/linux-beta-acceptance.md) now accepts a
+trusted wheel directory or explicit online dependency download. It checks
+the independent SHA-256 and inventory before creating a new private venv,
+installs from the same verified bytes, checks dependencies and starts Qt
+offscreen. No automatic guest execution or system runtime installation.
+The full Qt path remains available. Product CI also exercises the compact
+path with a local fixture made from its compared download and checks a
+copied demo after removal. The fixture cannot establish the outer ZIP pin.
+
+The minimal Ubuntu image had no fonts and the first smoke test stopped at
+missing `libfontconfig.so.1`. Updated host and Debian dependencies cover the
+observed Qt, display and font requirements. The setup guide names the Ubuntu
+runtime packages and separate readiness checks. The Verilog tutorial shows
+the footer shortcut. A missing Linux library now gets a repair hint.
+
+On the prepared Debian 13 host, Python 3.12.14 with
+`FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1 QT_QPA_PLATFORM=offscreen PYTEST_QT_API=pyside6`,
+the following overlapping selections passed with 0 failures, errors or
+skips in each. The second includes the additional package and CI tests.
+
+```bash
+python -B -m pytest -q --tb=short -ra -p no:cacheprovider tests/product/test_verify_linux_demo.py tests/product/test_build_inputs.py tests/desktop/test_app.py tests/desktop/test_setup_wizard.py tests/desktop/test_first_test.py tests/desktop/test_share_report.py tests/desktop/test_portable_project.py tests/product/test_offline_demo_integration.py  # 124 passed
+python -B -m pytest -q --tb=short -ra -p no:cacheprovider tests/product/test_build_inputs.py tests/product/test_packaging.py  # 23 passed
+python -B -m pip check
+python -B -m tools.check_build_inputs --lock packaging/linux-essentials.lock
+python -B -m tools.check_build_inputs --lock packaging/linux-desktop-requirements.lock
+```
+
 ## 2026-12-31 · Batches 56.2–57 · Owner's WSLg acceptance
 
 **User-provided evidence** for `61b0a2c6af515687a297620e44f5408002bca599`.

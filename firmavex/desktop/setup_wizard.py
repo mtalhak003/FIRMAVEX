@@ -63,7 +63,7 @@ _FIRST_TEST = {
         'tick the trust box and choose Run selected method.',
         'Expect “passed” in Summary when the counter reaches three. A missing verdict '
         'can produce “invalid_output” even if the simulator exits normally. '
-        'Use Verify folder… on the saved run to check waveform.vcd.',
+        'Use Verify folder… in the footer (Alt+V) on the saved run to check waveform.vcd.',
         _BACKEND_REVIEW,
     ),
 }

@@ -41,3 +41,24 @@ def test_actual_gui_widget_start_and_close_without_firmware(module,arguments,tmp
     result=subprocess.run([sys.executable,'-m',module,*arguments],env=environment,capture_output=True,text=True,timeout=10)
     assert result.returncode==0,result.stdout+result.stderr
     assert not (tmp_path/'data').exists()
+
+
+def test_missing_linux_library_reports_host_setup_without_hiding_other_errors(monkeypatch, capsys):
+    import builtins
+    original = builtins.__import__
+    error = ImportError('libfontconfig.so.1: cannot open shared object file: No such file')
+
+    def qt_import(name, *args, **kwargs):
+        if name == 'PySide6.QtWidgets':
+            raise error
+        return original(name, *args, **kwargs)
+
+    monkeypatch.setattr(sys, 'platform', 'linux')
+    monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
+    monkeypatch.setattr(builtins, '__import__', qt_import)
+    assert main(['--smoke-test']) == 2
+    message = capsys.readouterr().err
+    assert 'libfontconfig.so.1' in message and 'Ubuntu host packages' in message
+    error = ImportError('unexpected import failure')
+    with pytest.raises(ImportError, match='unexpected import failure'):
+        main(['--smoke-test'])
