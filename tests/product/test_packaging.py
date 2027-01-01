@@ -86,6 +86,20 @@ def test_wheel_contains_product_and_single_legacy_namespace(distributions):
     assert hashlib.sha256(sample).hexdigest() == 'c614e0a34dd67f2ac021d715158664448140f41da15c2bde3ac72d5f3baf691d'
 
 
+@pytest.mark.parametrize("filename", ["pyelftools-LICENSE", "Construct-MIT.txt"])
+def test_parser_notices_survive_packaging(distributions, filename):
+    _, wheel, source = distributions
+    path = "packaging/licenses/" + filename
+    expected = (REPOSITORY / path).read_bytes()
+    assert expected.strip()
+    with zipfile.ZipFile(wheel) as archive:
+        member, = [n for n in archive.namelist() if n.endswith(".dist-info/licenses/" + path)]
+        assert archive.read(member) == expected
+    with tarfile.open(source) as archive:
+        member, = [m for m in archive.getmembers() if m.name.partition("/")[2] == path]
+        assert member.isfile() and archive.extractfile(member).read() == expected
+
+
 def test_sdist_contains_build_inputs_and_product_tests(distributions):
     _, _, source = distributions
     with tarfile.open(source) as archive:

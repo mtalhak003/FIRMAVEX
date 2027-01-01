@@ -7,6 +7,16 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2027-01-01 · Batch 64 · Construct attribution and packaging
+
+Following GUI fix `69e4c51e9e2b43d7b15e6c06e9872a60bc2e6340`, the locked
+pyelftools 0.33 wheel was compared to Debian 0.33-1. All ten Construct
+modules matched by path and bytes. The [review](docs/product/linux-runtime-review.md)
+records exact digests and how to repeat the comparison. The wheel and
+sdist now include both notices. 37 packaging and Linux verification
+tests passed. Upstream notice confirmation, Qt and native component
+review and redistribution clearance remain outstanding.
+
 ## 2027-01-01 · Batch 56.2 · Recover the minimized desktop
 
 The original checkout is synced through `796b0e9`. All 12 pending files

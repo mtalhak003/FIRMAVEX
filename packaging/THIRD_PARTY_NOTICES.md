@@ -3,7 +3,10 @@
 FIRMAVEX code: MIT (included LICENSE). Python is distributed under the PSF license.
 PyInstaller 6.16.0: GPL with bootloader exception (included COPYING.txt); source
 https://github.com/pyinstaller/pyinstaller/tree/v6.16.0 .
-pyelftools: public domain/BSD portions (included LICENSE).
+pyelftools includes a public domain dedication (pyelftools-LICENSE).
+The locked 0.33 wheel also contains Construct. See Construct-MIT.txt for
+the MIT notice from the matching Debian package. Confirm the upstream
+notice and any version differences before redistribution.
 Qt/PySide6/Shiboken: LGPL v3/GPL/commercial choices. Included GNU license texts
 were obtained from Qt's qtbase LICENSES repository. These candidates use dynamic
 Qt libraries: users may replace them with compatible versions. No restriction on
