@@ -7,6 +7,54 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2027-01-01 · Batch 58 · Verify a Linux download without copying hashes
+
+**Last tested application.** PR #23 head
+`92dd768843441f26d1a094b765f14c68c26fbd28` passed ten checks
+([Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/53173255661),
+[backends](https://github.com/mtalhak003/FIRMAVEX/actions/runs/53173255672)).
+Its merge revision `209638722eb94e7424891772fa0ebca566fde988`
+has the same tree. [Ubuntu job 164659991155](https://github.com/mtalhak003/FIRMAVEX/actions/runs/53173255661/job/164659991155)
+passed the downloaded install, desktop, examples, reports and removal.
+Installer artifact `18414803945` had ZIP SHA-256
+`b4b07ca78075c1d96a781ca7f8c56ea52b884ad659ab0f87f038d5af73301c1b`.
+Use that run's own summary for the independent executable digest.
+
+- The separate local build at that head had setup SHA-256
+  `c35c7a6a1714072e6903c217a65bec5780ebca1367adbac1d8985bc6caaa60be`
+  and wheel SHA-256 `922f82049e4bff95c105a1d6cc89d5b8488bef3775ad0dbf76a9384027e974d3`.
+  In an offline Ubuntu 24.04.5 container a new unprivileged trial passed
+  all three readiness checks, ten installed desktop X11 cycles and six
+  expected outcomes. Verification checked 117 saved files. After backup
+  and trial app removal, imports and launchers were absent, pip check
+  passed, 130 paths and hashes matched, and an independent reader matched
+  all twelve HTML/PDF summaries. The sorted file manifest had SHA-256
+  `90c1cd0486c52e59f8a25241ce9c5104bf0e95729421c997e9498d651134be06`.
+- Nested Weston 14.0.2 with Pixman on a private Xvfb, Qt Wayland at
+  1600×1100 and scale 1 passed both footer sizes and Alt+V. With
+  `FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1 PYTEST_QT_API=pyside6 QT_QPA_PLATFORM=wayland FIRMAVEX_MODAL_SOAK=1`,
+  `python -B -m pytest -q --tb=short -s -p no:cacheprovider tests/desktop/test_modal_icarus.py::test_real_desktop_icarus_verify_export_close_and_reopen`
+  passed in 614.36 s. Recorded 18 cycles, 613 retained heartbeats,
+  17.671 ms maximum delay and 30 matching export hashes. Missing drag
+  cursor and shell artwork warnings did not affect these checks.
+  This scripted evidence does not establish a physical WSLg fix.
+
+**New handoff.** Updated the Product workflow, Linux guide, summary
+generator and build-input and Linux demo verification tests. The trusted
+job summary now supplies the exact download check, with both digests
+also recorded in a check annotation. The block never launches the
+installer. It verifies the original ZIP before parsing and the sole
+installer before writing it. On Linux, 57 passed with no failures,
+errors or skips using `python -B -m pytest -q --tb=short -ra -p no:cacheprovider tests/product/test_build_inputs.py tests/product/test_verify_linux_demo.py`.
+A local ZIP fixture using the actual local setup above passed the
+generated Bash block, byte comparison and subsequent revision check.
+Whitespace checks passed. No unrelated local edits were present.
+
+Check the new head and both CI runs before using its own summary and
+[guide](docs/product/linux-beta-acceptance.md#install-without-a-checkout).
+Never mix digests across runs. Physical Ubuntu and WSLg checks, #19 and
+distribution clearance remain open. No release is authorized.
+
 ## 2027-01-01 · Batches 58–60 · Check the downloaded install end to end
 
 The stationary footer fix `fb7493714780a4dc1f186ca89400553609d691ca`

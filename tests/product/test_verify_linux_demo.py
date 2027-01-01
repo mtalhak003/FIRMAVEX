@@ -226,3 +226,56 @@ def test_installer_prints_quoted_opt_in_example_commands(tmp_path, capsys):
     assert shlex.split(lines[-1]) == [
         demo, 'run', '--summary', '--output', output, '&&', demo, 'verify', '--summary', output]
     assert not root.exists()
+
+
+@pytest.mark.parametrize('index,bad', [
+    (0, 'A' * 40), (1, '0'), (1, '1\n::warning::oops'), (2, 'a' * 63), (3, 'b' * 64 + "'"),
+])
+def test_setup_summary_rejects_invalid_identifiers(index, bad):
+    from tools.linux_setup_summary import render
+
+    pins = ['9' * 40, '1234', 'a' * 64, 'b' * 64]
+    pins[index] = bad
+    with pytest.raises(ValueError):
+        render(*pins)
+
+
+@pytest.mark.parametrize('case', ['ok', 'wrong_zip', 'wrong_installer', 'extra', 'renamed', 'missing'])
+def test_generated_download_check_only_writes_verified_bytes(tmp_path, case):
+    import os
+    import sys
+    from tools.linux_setup_summary import render
+
+    home = tmp_path / "operator's home"
+    home.mkdir()
+    revision = 'a' * 40
+    archive = tmp_path / f'firmavex-linux-setup-{revision}.zip'
+    filename = 'FIRMAVEX-Setup.pyz'
+    payload = b'raise SystemExit("Do not run downloaded code")'
+    with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED) as package:
+        package.writestr('../other' if case == 'renamed' else filename, payload)
+        if case == 'extra':
+            package.writestr('extra', b'not allowed')
+    original = archive.read_bytes()
+    if case == 'wrong_zip':
+        archive.write_bytes(b'not a ZIP')
+    if case == 'missing':
+        archive.rename(tmp_path / 'other.zip')
+    summary = render(revision, '1234', digest(original), digest(b'changed' if case == 'wrong_installer' else payload))
+    snippet = summary.split("python3 -IS - <<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
+    proc = subprocess.run([sys.executable, '-IS', '-'], input=snippet, text=True,
+                          cwd=tmp_path, capture_output=True, timeout=15,
+                          env=dict(os.environ, HOME=str(home), USERPROFILE=str(home)))
+    if case != 'ok':
+        assert proc.returncode != 0 and not list(home.iterdir())
+        assert not (tmp_path / 'other').exists() and 'Verified installer folder' not in proc.stdout
+        if case == 'wrong_zip':
+            assert 'ZIP mismatch' in proc.stderr and 'BadZipFile' not in proc.stderr
+        return
+    assert proc.returncode == 0, proc.stderr
+    folder, = home.iterdir()
+    assert list(folder.iterdir()) == [folder / filename]
+    assert (folder / filename).read_bytes() == payload and archive.read_bytes() == original
+    assert str(folder) in proc.stdout
+    if os.name == 'posix':
+        assert stat.S_IMODE(folder.stat().st_mode) == 0o700

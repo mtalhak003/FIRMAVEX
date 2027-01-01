@@ -265,7 +265,9 @@ def test_linux_installer_uses_this_jobs_compared_wheel_and_downloaded_setup():
         '"$bin/python" -I -m pip --isolated check',
         'find received summaries -type f -print0', 'cmp - before-removal.sha256',
         '"$RUNNER_TEMP/firmavex-venv/bin/python" -IB "$reports" read',
-        '>> "$GITHUB_STEP_SUMMARY"',
+        'python -IS "$GITHUB_WORKSPACE/tools/linux_setup_summary.py"',
+        '"$GITHUB_SHA" "$SETUP_ID" "$SETUP_ZIP" "$setup_hash" >> "$GITHUB_STEP_SUMMARY"',
+        '::notice title=Verified Linux trial installer::',
     )
     for step in steps:
         assert step in job

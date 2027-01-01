@@ -20,32 +20,20 @@ trial environment.
    SHA-256 separately. PR runs use the merge revision. This is an unsigned
    development build. Only run code from a revision you trust.
 2. Download **firmavex-linux-setup-<revision>**. Keep the original ZIP.
-   In the folder containing it, replace the three placeholders below with
-   values from the run summary. This checks the ZIP before unpacking the
-   single executable file into a fresh private folder and checks its digest
-   before Python loads it. Stop on any failure.
+   Open a terminal in the download folder. Copy the **Verify this download**
+   block from the same trusted run summary and run it once. The block includes
+   the exact filename and both hashes. It checks the ZIP before reading its
+   contents, verifies the installer bytes and writes only the installer to a
+   fresh private folder. It does not execute the download. Stop on any error.
+3. In the printed **verified installer folder**, run the following.
 
 ```bash
-revision='FULL_REVISION'
-zip_sha='DOWNLOAD_ZIP_SHA256'
-setup_sha='FIRMAVEX_SETUP_PYZ_SHA256'
-(
-  set -euo pipefail
-  umask 077
-  [[ "$revision" =~ ^[a-f0-9]{40}$ && "$zip_sha" =~ ^[a-f0-9]{64}$ && "$setup_sha" =~ ^[a-f0-9]{64}$ ]]
-  archive="firmavex-linux-setup-$revision.zip"
-  printf '%s  %s\n' "$zip_sha" "$archive" | sha256sum --check --strict
-  folder=$(mktemp -d "$HOME/firmavex-setup.XXXXXXXX")
-  python3 -IS -m zipfile -e "$archive" "$folder"
-  cd "$folder"
-  printf '%s  FIRMAVEX-Setup.pyz\n' "$setup_sha" | sha256sum --check --strict
-  python3 -IS FIRMAVEX-Setup.pyz --info
-  printf 'Verified installer folder: %s\n' "$folder"
-)
+python3 -IS FIRMAVEX-Setup.pyz --info
 ```
 
-3. Confirm the printed revision matches. Open a terminal in the printed
-   **installer folder**. For connected installation, run the following
+   Confirm the printed revision matches the trusted run summary. If your
+   run lacks the verification block, use the guide from its own revision.
+   For connected installation, run the following in the verified folder
    without sudo. It downloads three pinned dependency wheels. The
    application wheel is already inside the verified installer.
 
