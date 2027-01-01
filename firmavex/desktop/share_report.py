@@ -82,10 +82,115 @@ def _fields(record):
     return fields, digest if type(digest) is str and re.fullmatch("[0-9a-f]{64}", digest) else _UNKNOWN
 
 
+_ARM_MEANINGS = {
+    'configured_failure_observed': 'The configured failure condition was observed in the emulator.',
+    'configured_failure_not_observed': 'The condition was absent for one input. Other inputs were not tested.',
+    'no_failure_within_budget': 'No configured failure was found within the search budget.',
+    'domain_exhausted': 'The configured search domain ended without a recorded failure.',
+    'reproduced_in_emulator': 'All requested repetitions triggered the configured condition in the emulator.',
+    'reproduction_inconsistent': 'The configured condition did not recur in every requested repetition.',
+}
+
+
+def _arm_fields(record):
+    """Accept complete product results only. Never copy free text or vectors."""
+    def require(condition):
+        if not condition:
+            raise ValueError('Select a consistent, completed ARM firmware result.')
+
+    require(type(record) is dict and record.get('kind') == 'firmavex_product_result'
+            and type(record.get('schema_version')) is int and record['schema_version'] == 1
+            and record.get('measurement_mode') == 'real_firmware'
+            and record.get('execution_evidence') == 'complete'
+            and record.get('success') is True and record.get('state') == 'completed')
+    account = record.get('accounting')
+    digest = record.get('firmware_sha256')
+    status = record.get('outcome')
+    require(type(account) is dict and account.get('aborted') is False
+            and type(digest) is str and re.fullmatch('[0-9a-f]{64}', digest)
+            and type(status) is str and status in _ARM_MEANINGS)
+    attempts, completed, errors, matches, budget = (
+        account.get(k) for k in ('attempted_executions', 'successful_executions',
+                                 'infrastructure_failures', 'failure_triggering_executions',
+                                 'execution_budget'))
+    require(all(type(n) is int for n in (attempts, completed, errors, matches, budget))
+            and 0 < attempts == completed <= budget <= 1_000_000
+            and errors == 0 and 0 <= matches <= completed
+            and account.get('failure_found') is (matches > 0)
+            and account.get('budget_exhausted') is (completed == budget))
+    trigger = record.get('triggering_input')
+
+    def vector(value):
+        return (type(value) is list and 0 < len(value) <= 4096
+                and all(type(i) is int and 0 <= i < 2**32 for i in value))
+
+    require(vector(trigger) if matches else trigger is None)
+    strategy = account.get('strategy_id')
+    if strategy == 'observation':
+        kind = 'Single observation'
+        values = record.get('observation_input')
+        require(record.get('operation') == 'observation' and vector(values)
+                and (not matches or values == trigger) and 'reproduction' not in record
+                and record.get('termination') == 'observation_complete' and budget == 1)
+        expected = 'configured_failure_observed' if matches else 'configured_failure_not_observed'
+    elif strategy == 'reproduction':
+        kind = 'Reproduction'
+        replay = record.get('reproduction')
+        require('operation' not in record and 'observation_input' not in record
+                and record.get('termination') == 'reproduction_complete'
+                and type(replay) is dict and replay.get('status') == status
+                and vector(replay.get('input')) and (not matches or replay['input'] == trigger)
+                and completed == budget and all(type(replay.get(k)) is int and replay[k] == n for k, n in (
+                    ('requested_attempts', completed), ('completed_observations', completed),
+                    ('matching_observations', matches))))
+        expected = 'reproduced_in_emulator' if matches == completed else 'reproduction_inconsistent'
+    else:
+        kind = 'Bounded search'
+        require(strategy in ('enumerative', 'random', 'guided') and 'reproduction' not in record
+                and 'operation' not in record and 'observation_input' not in record)
+        expected = ('configured_failure_observed' if matches else
+                    'no_failure_within_budget' if completed == budget else 'domain_exhausted')
+    require(status == expected)
+    return [
+        ('Target profile', 'ARM Cortex-M3 / QEMU mps2-an385'),
+        ('Operation', kind), ('Measurement', 'real_firmware'),
+        ('Charged attempts', str(attempts)), ('Completed observations', str(completed)),
+        ('Failure observations', str(matches)), ('Infrastructure failures', str(errors)),
+        ('Completed (UTC)', _utc(record.get('ended_at_utc'))),
+    ], digest
+
+
+def can_share_arm(record, inspection):
+    if inspection is not None:
+        if (type(inspection) is not dict or inspection.get('result') is not record
+                or inspection.get('state') != 'completed'
+                or type(inspection.get('accounting_verification')) is not dict
+                or inspection['accounting_verification'].get('status') != 'receipt_accounting_consistent'):
+            return False
+    try:
+        _arm_fields(record)
+        return True
+    except ValueError:
+        return False
+
+
+def _arm_document(record):
+    fields, digest = _arm_fields(record)
+    status = record['outcome']
+    return _render(fields, digest, status, _ARM_MEANINGS[status],
+                   'Use Inspect saved run to review the original ARM result and its recorded receipts. '
+                   'Counts refer to evaluator observations in QEMU, not physical hardware executions.')
+
+
 def _document(record):
     fields, digest = _fields(record)
     status = record["status"]
     meaning = _MEANINGS.get(status, guidance(status))
+    return _render(fields, digest, status, meaning,
+                   "Select Verify folder and review the evidence before explicitly repeating a trusted test in a fresh folder.")
+
+
+def _render(fields, digest, status, meaning, follow_up):
     rows = "".join(f"<tr><th>{escape(label)}</th><td>{escape(value)}</td></tr>" for label, value in fields)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -106,7 +211,7 @@ th {{ background: #eaf1f4; }} code {{ font-size: 9pt; overflow-wrap: anywhere; }
 was performed for this export. A recorded hash does not prove authenticity.
 The result does not establish physical hardware safety or design correctness.</p>
 <p>Open the original run in FIRMAVEX.<br>
-Select Verify folder and review the evidence before explicitly repeating a trusted test in a fresh folder.</p>
+{escape(follow_up)}</p>
 <p>Generated by FIRMAVEX {escape(__version__)}. Paths, input values, logs and sources are omitted.</p>
 </body></html>"""
 
@@ -162,12 +267,20 @@ def export_summary(record: dict, active_run: Path, destination: Path) -> Path:
     Use on the GUI thread only. The selected in-memory snapshot is the sole
     source of report content. This does not lock out concurrent directory changes.
     """
+    return _save(record, active_run, destination, _document)
+
+
+def export_arm_summary(record: dict, active_run: Path, destination: Path) -> Path:
+    return _save(record, active_run, destination, _arm_document)
+
+
+def _save(record, active_run, destination, document):
     active_run = _location(active_run)
     destination = _location(destination)
     if destination.suffix not in (".html", ".pdf"):
         raise ValueError("Choose an absolute HTML or PDF destination.")
     artifact_name(destination.name)
-    html = _document(record)
+    html = document(record)
     data = _pdf(html) if destination.suffix == ".pdf" else html.encode("utf-8")
     run = checked_path(active_run, directory=True)
     checked_path(destination.parent, directory=True)

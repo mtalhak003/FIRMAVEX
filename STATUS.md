@@ -7,6 +7,31 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2027-01-01 · Batch 61 · ARM sharing and desktop checks
+
+The main **Results & reproduction** page can now save local HTML or PDF
+summaries for completed ARM observations, searches and replays. A summary
+includes the outcome, measurement, accounting, timestamp and firmware hash.
+Paths, logs, input values and source stay out. An incomplete inspection,
+inconsistent counts or a changed selection during the picker blocks export.
+The existing detailed evidence export remains separate. See the
+[first-test guide](docs/product/first-test.md#review-repeat-and-export).
+The installed report check now covers all six cases in both formats.
+
+On the prepared Debian host, using the same flags as the installation
+entry, both overlapping selections passed with no failures, errors or
+skips. The broader selection includes the installed desktop workflow with
+seven required nested tests. The XCB selection used the available xdotool
+and libxdo3 packages with Xvfb, Xfwm and XTEST. It passed all three tests,
+eight navigation cycles and 30 export hashes. These are automated checks.
+They do not close issue #19 or replace operator acceptance.
+
+```bash
+python -B -m pytest -q --tb=short -ra -p no:cacheprovider tests/desktop/test_share_report.py tests/desktop/test_batch47_real_observation.py tests/desktop/test_batch47_workflow.py tests/desktop/test_window.py  # 156 passed
+python -B -m pytest -q --tb=short -ra -p no:cacheprovider tests/product/test_verify_linux_demo.py tests/product/test_build_inputs.py tests/product/test_ci_apt.py tests/product/test_offline_demo.py tests/product/test_offline_demo_integration.py tests/product/test_packaging.py tests/product/test_installed_desktop.py tests/desktop/test_share_report.py tests/desktop/test_batch47_real_observation.py tests/desktop/test_batch47_workflow.py tests/desktop/test_window.py tests/desktop/test_batch48_export_context.py tests/desktop/test_first_test.py tests/desktop/test_setup_wizard.py  # 353 passed
+bash tools/check_modal_x11.sh  # 3 passed
+```
+
 ## 2027-01-01 · Batches 58–60 · Linux setup without Git
 
 [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23) started at

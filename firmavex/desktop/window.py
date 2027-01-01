@@ -28,6 +28,7 @@ from firmavex.product.services import _report
 from firmavex.product.firmware import inspect_elf
 from .controller import DesktopController
 from .diagnostics import arm_reproduction_summary, operation_error_text
+from .share_report import can_share_arm, export_arm_summary
 from .workflow import confirmed_export
 from firmavex.product.diagnosis import diagnosis
 from .projects import DesktopProject, application_data_directory, _safe_root
@@ -485,6 +486,15 @@ class MainWindow(QMainWindow):
         top.addWidget(self.open_run_button)
         top.addWidget(self.inspect_button)
         top.addStretch()
+        self.summary_buttons = {}
+        for extension in ('html', 'pdf'):
+            button = self._button(extension.upper() + '…',
+                                  lambda checked=False, ext=extension: self.save_summary(ext))
+            button.setAccessibleName('Save ' + extension.upper() + ' summary of selected ARM result')
+            button.setToolTip('Save a local summary without paths, logs or input values. '
+                              'Includes the firmware hash. Review before sharing.')
+            self.summary_buttons[extension] = button
+            top.addWidget(button)
         layout.addLayout(top)
         self.run_path_label = QLabel("No run selected")
         self.run_path_label.setWordWrap(True)
@@ -567,6 +577,9 @@ class MainWindow(QMainWindow):
         self.inspect_button.setEnabled(idle and self.active_run is not None)
         has_result = self.result_record is not None
         self.export_button.setEnabled(idle and self.active_run is not None and has_result)
+        shareable = idle and self.active_run is not None and can_share_arm(self.result_record, self.inspection)
+        for button in self.summary_buttons.values():
+            button.setEnabled(shareable)
         trigger = self.result_record.get("triggering_input") if has_result else None
         mode = self.result_record.get("measurement_mode") if has_result else None
         self.reproduce_button.setEnabled(idle and self.active_run is not None and trigger is not None and mode == "real_firmware")
@@ -1263,6 +1276,24 @@ class MainWindow(QMainWindow):
             if self._start("reproduce", {"run_dir": str(source), "output_dir": str(output), "attempts": count}, output=output):
                 self._begin_execution(output, count, 'Reproduction')
         self._local_operation(lambda: self._new_result_directory("reproduction"), ready)
+
+    def save_summary(self, extension):
+        run, record = self.active_run, self.result_record
+        if (extension not in self.summary_buttons or self.busy or self._closing
+                or run is None or not can_share_arm(record, self.inspection)):
+            return
+        parent = self._choose_path('Choose a folder outside the run for a new ' + extension.upper() + ' summary')
+        if (not parent or self.busy or self._closing or self.active_run != run
+                or self.result_record is not record or not can_share_arm(record, self.inspection)):
+            return
+        destination = Path(parent) / (_fresh_name('firmavex-summary') + '.' + extension)
+        try:
+            saved = export_arm_summary(record, run, destination)
+        except (ValueError, OSError, RuntimeError):
+            self.status_label.setText('Summary export failed. Choose a writable folder outside the run. '
+                                      'Do not share a partial file.')
+            return
+        self.status_label.setText('Summary saved. Review before sharing: ' + str(saved))
 
     def export_result(self):
         if self.busy or self.active_run is None:

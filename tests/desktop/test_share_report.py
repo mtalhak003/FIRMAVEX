@@ -219,3 +219,126 @@ def test_file_creation_failure_surfaces_to_ui_without_replacing_evidence(snapsho
         share_report.export_summary(record, run, destination)
     assert not destination.exists()
     assert inspect_run(run) == record
+
+
+@pytest.fixture
+def arm_record():
+    # Deliberately synthetic data for the renderer, never a run receipt.
+    return dict(kind='firmavex_product_result', schema_version=1, state='completed', success=True,
+                measurement_mode='real_firmware', execution_evidence='complete',
+                firmware_sha256=_HASH, ended_at_utc='2026-01-24T12:00:00Z',
+                operation='observation', termination='observation_complete',
+                outcome='configured_failure_observed', observation_input=[987654321],
+                triggering_input=[987654321], run_id=_PRIVATE, error={'detail': _PRIVATE},
+                accounting=dict(strategy_id='observation', attempted_executions=1,
+                                successful_executions=1, infrastructure_failures=0,
+                                failure_triggering_executions=1, execution_budget=1,
+                                aborted=False, budget_exhausted=True, failure_found=True))
+
+
+@pytest.mark.parametrize('extension', ['html', 'pdf'])
+def test_arm_summary_reads_only_safe_fields(qapp, arm_record, tmp_path, monkeypatch, extension):
+    run = tmp_path / 'private-run'
+    run.mkdir()
+    target = tmp_path / ('result.' + extension)
+    monkeypatch.setattr(subprocess, 'Popen', lambda *a, **k: pytest.fail('Unexpected command'))
+    share_report.export_arm_summary(arm_record, run, target)
+    if extension == 'html':
+        text = target.read_text(encoding='utf-8')
+        assert "default-src 'none'" in text and '<script' not in text
+    else:
+        reader = QPdfDocument()
+        assert reader.load(str(target)) == QPdfDocument.Error.None_
+        text = ''.join(reader.getAllText(i).text() for i in range(reader.pageCount()))
+        reader.close()
+    assert _HASH in ''.join(text.split())
+    for marker in ('configured_failure_observed', 'Cortex-M3', 'Single observation',
+                   'real_firmware', '2026/01/24', 'Inspect saved run'):
+        assert marker in text
+    for marker in ('987654321', 'private-marker', 'private-run', 'example.invalid', 'Verify folder'):
+        assert marker not in text
+    original = target.read_bytes()
+    with pytest.raises((ValueError, FileExistsError)):
+        share_report.export_arm_summary(arm_record, run, target)
+    assert target.read_bytes() == original and list(run.iterdir()) == []
+
+
+@pytest.mark.parametrize('key,bad', [
+    ('measurement_mode', 'synthetic_test'), ('execution_evidence', 'incomplete'),
+    ('schema_version', True), ('outcome', _PRIVATE), ('observation_input', [False]),
+    ('triggering_input', None), ('state', 'cancelled'), ('firmware_sha256', _PRIVATE),
+    ('accounting', None), ('success', 1), ('reproduction', {}),
+    ('accounting.attempted_executions', 0), ('accounting.successful_executions', True),
+    ('accounting.failure_triggering_executions', 2), ('accounting.infrastructure_failures', 1),
+    ('accounting.budget_exhausted', False), ('accounting.aborted', True),
+])
+def test_arm_summary_rejects_invalid_or_partial_result_before_creation(arm_record, tmp_path, key, bad):
+    parent, _, field = key.rpartition('.')
+    (arm_record[parent] if parent else arm_record)[field] = bad
+    run = tmp_path / 'run'
+    run.mkdir()
+    target = tmp_path / 'summary.html'
+    assert not share_report.can_share_arm(arm_record, None)
+    with pytest.raises(ValueError):
+        share_report.export_arm_summary(arm_record, run, target)
+    assert not target.exists()
+
+
+def test_arm_summary_distinguishes_search_replay_and_inconsistent_repetitions(arm_record):
+    record = arm_record
+    record.pop('operation')
+    record.pop('observation_input')
+    record.update(termination='failure_found')
+    record['accounting'].update(strategy_id='enumerative', execution_budget=16, budget_exhausted=False)
+    assert 'Bounded search' in share_report._arm_document(record)
+    record.update(termination='reproduction_complete', outcome='reproduction_inconsistent',
+                  reproduction=dict(status='reproduction_inconsistent', requested_attempts=3,
+                                    completed_observations=3, matching_observations=1, input=[987654321]))
+    record['accounting'].update(strategy_id='reproduction', execution_budget=3,
+                                budget_exhausted=True, successful_executions=3, attempted_executions=3)
+    assert 'did not recur in every' in share_report._arm_document(record)
+    record['outcome'] = record['reproduction']['status'] = 'reproduced_in_emulator'
+    assert not share_report.can_share_arm(record, None)
+    record['accounting']['failure_triggering_executions'] = 3
+    record['reproduction']['matching_observations'] = 3
+    assert share_report.can_share_arm(record, None)
+    record['reproduction']['requested_attempts'] = 4
+    assert not share_report.can_share_arm(record, None)
+
+
+@pytest.mark.parametrize('change', ['cancel', 'selection', 'closing', 'busy', 'inside', 'ok'])
+def test_arm_summary_rechecks_picker_context_and_keeps_full_export(
+        qtbot, arm_record, tmp_path, monkeypatch, change):
+    from firmavex.desktop.window import MainWindow
+    from tests.desktop.test_window import SyntheticController
+    controller = SyntheticController()
+    window = MainWindow(controller, data_root=tmp_path / 'data')
+    qtbot.addWidget(window)
+    run = tmp_path / 'run'
+    run.mkdir()
+    window.active_run = run
+    window._last_export = tmp_path / 'earlier'
+    window.inspection = dict(state='completed', result=arm_record,
+                             accounting_verification={'status': 'incomplete_receipts'})
+    window._show_result(arm_record, inspection=window.inspection)
+    button = window.summary_buttons['html']
+    assert not button.isEnabled()
+    window.inspection['accounting_verification']['status'] = 'receipt_accounting_consistent'
+    window._refresh_enabled()
+    assert button.isEnabled()
+    def choose(*args):
+        if change == 'selection':
+            window.result_record = dict(arm_record)
+        if change == 'closing':
+            window._closing = True
+        if change == 'busy':
+            controller.busy = True
+        return '' if change == 'cancel' else str(run if change == 'inside' else tmp_path)
+    monkeypatch.setattr(window, '_choose_path', choose)
+    button.click()
+    controller.busy = False
+    assert window._last_export == tmp_path / 'earlier'
+    assert not controller.calls and not list(run.iterdir())
+    assert len(list(tmp_path.glob('*.html'))) == int(change == 'ok')
+    if change == 'inside':
+        assert 'Summary export failed' in window.status_label.text()

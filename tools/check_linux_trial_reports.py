@@ -11,6 +11,8 @@ from PySide6.QtWidgets import QApplication
 
 
 CASES = {
+    'arm-positive': ('configured_failure_observed', 'ARM Cortex-M3', 'real_firmware'),
+    'arm-negative': ('configured_failure_not_observed', 'ARM Cortex-M3', 'real_firmware'),
     'rv32-positive': ('triggered', 'riscv32-virt', 'real_firmware'),
     'rv32-negative': ('passed', 'riscv32-virt', 'real_firmware'),
     'hdl-pass': ('passed', 'verilog-icarus', 'real_simulation'),
@@ -20,14 +22,23 @@ CASES = {
 
 def export(runs, output):
     from firmavex.backends.engine import inspect_run
-    from firmavex.desktop.share_report import export_summary
+    from firmavex.desktop.share_report import can_share_arm, export_arm_summary, export_summary
+    from firmavex.product import services
 
     output.mkdir(mode=0o700)
     for case in CASES:
         run = runs / case
-        record = inspect_run(run)
+        if case.startswith('arm-'):
+            inspection = services.inspect_run(run)
+            record = inspection['result']
+            if not can_share_arm(record, inspection):
+                raise ValueError(f'ARM receipt verification failed for {case}')
+            save = export_arm_summary
+        else:
+            record = inspect_run(run)
+            save = export_summary
         for suffix in ('.html', '.pdf'):
-            export_summary(record, run, output / (case + suffix))
+            save(record, run, output / (case + suffix))
 
 
 def read(runs, output):
@@ -35,11 +46,16 @@ def read(runs, output):
 
     for case, (status, target, mode) in CASES.items():
         result = json.loads((runs / case / 'result.json').read_bytes())
-        evidence = result['evidence']
-        if (result['status'], evidence['backend'], evidence['measurement_mode']) != (status, target, mode):
-            raise ValueError(f'Unexpected saved result for {case}')
-        key = 'source' if mode == 'real_simulation' else 'firmware'
-        digest = evidence[key]['sha256']
+        if case.startswith('arm-'):
+            if result['outcome'] != status or result['measurement_mode'] != mode:
+                raise ValueError(f'Unexpected saved ARM result for {case}')
+            digest = result['firmware_sha256']
+        else:
+            evidence = result['evidence']
+            if (result['status'], evidence['backend'], evidence['measurement_mode']) != (status, target, mode):
+                raise ValueError(f'Unexpected saved result for {case}')
+            key = 'source' if mode == 'real_simulation' else 'firmware'
+            digest = evidence[key]['sha256']
         html = (output / (case + '.html')).read_text(encoding='utf-8')
         reader = QPdfDocument()
         if reader.load(str(output / (case + '.pdf'))) != QPdfDocument.Error.None_:

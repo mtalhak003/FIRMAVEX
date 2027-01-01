@@ -4,8 +4,10 @@ Try one example at a time. The two firmware examples deliberately set a failure
 flag for `2, 1`. Changing the second number to `0` lets you see how a single input
 changes the result. The Verilog example checks a simulated counter.
 
-Follow the [Linux installation steps](../../README.md#install-and-launch), then run
-`firmavex-desktop` in the activated environment on a Linux desktop or WSLg.
+Follow the [Linux installation steps](../../README.md#install-and-launch).
+Run the printed `preflight --summary` command to see which examples are ready.
+Start the printed desktop command from a graphical Linux or WSLg terminal.
+For a source install, use `firmavex-desktop` in the activated environment.
 Use only the bundled examples and runtime tools you trust. These tests run
 locally under supervision. They provide no isolation guarantee for hostile
 projects, proof of firmware safety or physical board or FPGA validation.
@@ -96,14 +98,18 @@ read the guide, cancel setup afterward to leave your previous review intact.
   select the snapshot and choose **Open configuration**. This loads the saved
   input even if the original file changed. Check runtime readiness and review
   trust again before running.
-- **Share a short summary.** In the Backends workspace, open the intended
-  result, check its target and outcome, then choose **HTML…** or **PDF…**.
+- **Share a short summary.** For ARM, open **Results & reproduction**.
+  For RV32 or Verilog, use the Backends workspace. Check the selected target
+  and outcome, then choose **HTML…** or **PDF…**. ARM summaries require a
+  complete real-firmware result. They distinguish single observations, bounded
+  searches and replays and include the firmware hash and observation counts.
   Choose a local folder outside the run. Open the new file offline and review
   it before sending it yourself. The summary includes the recorded verdict,
   timing, system, measurement and input checksum when available. It omits
   paths, logs, source and input values. A timestamp or hash can still identify
-  a run. Export neither uploads data nor repeats verification. Use **Verify
-  folder…** separately to check saved bytes.
+  a run. Export neither uploads data nor repeats verification. Use **Inspect
+  saved run** for ARM or **Verify folder…** in the Backends workspace to
+  check saved evidence separately.
 - **Keep a report.** With the intended result open, choose **Export report &
   evidence** for ARM or **Export report, logs and waveforms…** for RV32 or
   Verilog. Choose a writable parent folder outside the project and run folders.
