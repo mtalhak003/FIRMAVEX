@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 
 from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QApplication, QFileDialog
 
 from firmavex.backends.engine import inspect_run
@@ -60,6 +61,23 @@ def _x11_click(qtbot, widget, position):
     point = widget.mapToGlobal(position)
     assert QApplication.widgetAt(point) is widget
     _xdotool("mousemove", str(point.x()), str(point.y()), "click", "1")
+
+
+def _x11_verify_click(qtbot, button):
+    # After a folder dialog, Qt and Xfwm can still be processing pointer
+    # crossings. Let Qt observe the real hover and press before releasing.
+    _wait_active(qtbot, button.window())
+    point = button.mapToGlobal(button.rect().center())
+    assert QApplication.widgetAt(point) is button
+    _xdotool("mousemove", str(point.x()), str(point.y()))
+    qtbot.waitUntil(lambda: button.underMouse() and QCursor.pos() == point)
+    assert QApplication.widgetAt(point) is button and button.isEnabled()
+    assert not button.isDown()
+    _xdotool("mousedown", "1")
+    try:
+        qtbot.waitUntil(button.isDown)
+    finally:
+        _xdotool("mouseup", "1")
 
 
 def _archive(run):
@@ -203,7 +221,7 @@ def test_real_desktop_icarus_verify_export_close_and_reopen(qtbot, tmp_path, mon
         assert button.isEnabled()
         if x11 and button is workspace.verify_folder_button:
             with qtbot.waitSignal(button.clicked, timeout=8000):
-                _x11_click(qtbot, button, button.rect().center())
+                _x11_verify_click(qtbot, button)
         else:
             button.click()
         assert len(choices) == 1 and bool(choices[0]) == (not cancel)

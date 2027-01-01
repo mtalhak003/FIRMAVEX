@@ -7,6 +7,20 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2027-01-01 · PR #23 · Verify folder X11 follow-up
+
+On `525b93e620c52ae077be6c65b1266dc2778c17d6`, 9/10 checks passed.
+[Ubuntu job 164572606350](https://github.com/mtalhak003/FIRMAVEX/actions/runs/53145487537/job/164572606350)
+reported an eight-second wait for Verify folder's clicked signal after
+opening a saved Icarus run. The other three X11 cases passed. That failure
+preceded the installed check. The annotation does not establish why the
+click was missed. The test now requires Qt to see pointer entry at the
+target and an XTEST press before releasing the button. No retry,
+forced activation or programmatic click was added. The original clicked
+timeout, modal checks and result assertions remain. All four isolated
+X11 cases passed locally with both sets of 15 export hashes. Check the
+new head's CI before using an installer. The app build is unchanged.
+
 ## 2027-01-01 · Batch 58 · Offline Ubuntu install, GUI and removal
 
 Resume on the development branch of PR #23. The app revision tested
