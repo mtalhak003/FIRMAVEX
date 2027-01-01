@@ -7,6 +7,39 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2027-01-01 · Batch 56.2 · Keep workspace buttons stationary
+
+[PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23) had 9/10 checks
+passing at `447d6e4e58c6d9807016e70f9cee6c0705caa1dc`.
+[Ubuntu job 164577469574](https://github.com/mtalhak003/FIRMAVEX/actions/runs/53147024365/job/164577469574)
+timed out waiting for Verify folder to receive the pointer. Reproduced
+on Ubuntu 24.04.5 with Python 3.12.3, PySide6 Essentials 6.11.1,
+Icarus 12.0, Xvfb 1600×1100 and Xfwm 4.18 in a network-isolated container.
+
+After opening the saved run, the pointer reached (1257, 1078) while the
+button center moved to (1257, 1064). Qt identified the status bar under
+the pointer. The window frame stayed fixed. A wrapping status message
+changed the height of the shared row. The new size regressions failed
+at both 1100×760 and 760×580 before the fix. Feedback now wraps above the
+button row. In the instrumented retest both pointer and button center
+were at (1257, 1081) and Qt reported a hovered push button.
+
+- With `FIRMAVEX_REQUIRE_RUNTIME=1`, `FIRMAVEX_REQUIRE_BACKENDS=1`,
+  `PYTEST_QT_API=pyside6` and `QT_QPA_PLATFORM=offscreen`,
+  `python -B -m pytest -q --tb=short -ra -p no:cacheprovider tests/desktop/test_{batch29_universal,universal,verification_close,modal_restore,modal_icarus}.py`
+  passed 143 with no failures, errors or skips.
+- `bash tools/check_modal_x11.sh` passed all four Ubuntu X11 cases,
+  including eight navigation cycles and both 15-file hash checks.
+  A separate instrumented X11 selection passed the same Icarus case
+  and the two new geometry cases. The original click test is unchanged.
+
+The initial checkout was clean. Changes cover `firmavex/desktop/universal.py`,
+`tests/desktop/test_batch29_universal.py` and this handoff. Check the
+latest PR head's Product and backend runs before using any installer.
+Keep #19 open. This X11 miss does not establish the original WSLg freeze
+cause. Physical desktop acceptance on the exact build is still pending.
+Scheduled work remains paused.
+
 ## 2027-01-01 · PR #23 · Verify folder X11 follow-up
 
 On `525b93e620c52ae077be6c65b1266dc2778c17d6`, 9/10 checks passed.

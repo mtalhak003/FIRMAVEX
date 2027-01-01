@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout,
     QHBoxLayout, QGridLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QMainWindow, QPlainTextEdit, QProgressBar, QPushButton, QSpinBox,
-    QScrollArea, QSplitter, QTabWidget, QVBoxLayout, QWidget,
+    QScrollArea, QSizePolicy, QSplitter, QTabWidget, QVBoxLayout, QWidget,
     QTableWidget, QTableWidgetItem, QAbstractItemView, QHeaderView,
 )
 
@@ -120,7 +120,12 @@ class UniversalWindow(QMainWindow):
         self.workspace_scroll.setWidgetResizable(True)
         self.workspace_scroll.setAccessibleName("Backend setup and saved evidence")
         self.workspace_scroll.setWidget(body)
-        self.setCentralWidget(self.workspace_scroll)
+        central = QWidget()
+        column = QVBoxLayout(central)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        column.addWidget(self.workspace_scroll, 1)
+        self.setCentralWidget(central)
         layout = QVBoxLayout(body)
         self.notice = QLabel(
             "Local emulation and HDL simulation • trusted projects only • no hardware validation. "
@@ -430,7 +435,11 @@ class UniversalWindow(QMainWindow):
         self.status_label = QLabel("Ready. Runtime checking and example preparation do not execute a target.")
         self.status_label.setTextFormat(Qt.TextFormat.PlainText)
         self.status_label.setWordWrap(True)
-        self.statusBar().addWidget(self.status_label, 1)
+        # Let feedback wrap above the status bar. Changing its line count
+        # must not move Verify, Cancel or Close under a stationary pointer.
+        self.status_label.setContentsMargins(6, 2, 6, 0)
+        self.status_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        column.addWidget(self.status_label)
         # A folder check needs no history selection. Keep it outside both scroll areas.
         self.verify_folder_button = self._button('Verify folder…', self.verify_folder)
         self.verify_folder_button.setShortcut('Alt+V')

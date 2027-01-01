@@ -267,6 +267,34 @@ def test_verify_folder_reachable_without_nested_scrolling(view, qtbot, monkeypat
     assert choices == [window] and not controller.calls
 
 
+@pytest.mark.parametrize("size", [(1100, 760), (760, 580)])
+def test_footer_targets_stay_put_while_status_wraps(view, qtbot, qapp, size):
+    window, controller = view
+    select(window, "verilog-icarus")
+    window.resize(*size)
+    qtbot.waitUntil(lambda: window.windowHandle().isExposed())
+    controls = (window.verify_folder_button, window.cancel_button, window.close_button)
+
+    def targets(message):
+        window.status_label.setText(message)
+        # A label change queues layout requests on the footer and main window.
+        for _ in range(3):
+            qapp.processEvents()
+        points = [button.mapTo(window, button.rect().center()) for button in controls]
+        for button, point in zip(controls, points):
+            assert window.childAt(point) is button
+        return points
+
+    before = targets("Ready.")
+    label = window.status_label
+    single_line = label.height()
+    assert targets("Saved run opened. Review completion, evidence and cleanup. " * 6) == before
+    assert label.height() > single_line
+    assert label.height() >= label.heightForWidth(label.width())
+    assert targets("Ready.") == before
+    assert not controller.calls
+
+
 def test_verify_folder_shortcut_respects_busy_state(view, qtbot, monkeypatch):
     window, controller = view
     select(window, 'verilog-icarus')
