@@ -257,8 +257,15 @@ def test_linux_installer_uses_this_jobs_compared_wheel_and_downloaded_setup():
         'cmp "$bin"/../../*.whl "$RUNNER_TEMP"/downloaded-demo/*.whl',
         '"$bin/firmavex-demo" preflight --summary',
         'timeout 60s bash "$GITHUB_WORKSPACE/tools/check_modal_x11.sh" --installed "$bin/firmavex-desktop"',
-        'uninstall -y firmavex-desktop',
-        'find_spec("firmavex") is None', '>> "$GITHUB_STEP_SUMMARY"',
+        '"$bin/firmavex-demo" run --summary --output "$HOME/received"',
+        '"$bin/firmavex-demo" verify --summary "$HOME/received"',
+        '"$bin/python" -IB "$reports" export',
+        'find received summaries -type f -print0', 'test -s before-removal.sha256',
+        'uninstall -y firmavex-desktop', 'find_spec("firmavex") is None',
+        '"$bin/python" -I -m pip --isolated check',
+        'find received summaries -type f -print0', 'cmp - before-removal.sha256',
+        '"$RUNNER_TEMP/firmavex-venv/bin/python" -IB "$reports" read',
+        '>> "$GITHUB_STEP_SUMMARY"',
     )
     for step in steps:
         assert step in job

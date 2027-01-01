@@ -94,7 +94,11 @@ def _instructions(root):
     print('To launch from a graphical terminal:')
     print(shlex.quote(str(root / 'venv' / 'bin' / 'firmavex-desktop')))
     print('To check trusted runtime tools without executing firmware:')
-    print(shlex.quote(str(root / 'venv' / 'bin' / 'firmavex-demo')), 'preflight --summary')
+    demo = shlex.quote(str(root / 'venv' / 'bin' / 'firmavex-demo'))
+    output = shlex.quote(str(root / 'demo'))
+    print(demo, 'preflight --summary')
+    print('To run the six trusted examples once and check the saved results (optional)')
+    print(demo, 'run --summary --output', output, '&&', demo, 'verify --summary', output)
 
 
 def _dependency_options(parser, *, info=False):

@@ -137,16 +137,27 @@ if no fonts are available. Use a fresh trial for a retry.
 
 ## Run the trusted examples
 
-Set `trial` to the printed private directory. In a terminal **outside the
-checkout**, run the following once with the trusted examples. Stop on the
-first error. The smoke check and preflight never start a guest. The second
-command explicitly starts all six cases.
+The installer prints an optional command that runs all six examples and
+checks the saved files. Run it once from outside the checkout, after all
+three readiness checks pass. Setup and preflight never start a guest.
+
+If you need to type the commands yourself, set `trial` to the private trial
+directory printed during installation. Stop on the first error.
 
 ```bash
-"$trial/venv/bin/firmavex-demo" preflight &&
-  "$trial/venv/bin/firmavex-demo" run --output "$trial/demo" &&
-  "$trial/venv/bin/firmavex-demo" verify "$trial/demo"
+"$trial/venv/bin/firmavex-demo" preflight --summary &&
+  "$trial/venv/bin/firmavex-demo" run --summary --output "$trial/demo" &&
+  "$trial/venv/bin/firmavex-demo" verify --summary "$trial/demo"
 ```
+
+Wait for **All 6 examples matched** and the saved-file check to finish.
+The ARM example deliberately trips a failure at `[2, 1]`. The RV32 trigger
+and invalid Verilog output also test detection. These are expected results.
+Open `demo/reports` to inspect the cases.
+
+To check a saved demo again without running any target, use only the
+last command. To run fresh examples, choose a new output folder for both
+commands. An existing folder is never overwritten. Omit `--summary` for JSON.
 
 Next, launch the printed desktop command from your graphical terminal and
 follow [Run your first test](first-test.md). Keep the directory for the

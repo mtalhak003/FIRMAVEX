@@ -302,3 +302,52 @@ def test_summary_does_not_offer_linux_packages_on_other_hosts(monkeypatch, capsy
     assert demo.main(['preflight', '--summary']) == 1
     message = capsys.readouterr().out
     assert 'requires Linux' in message and 'sudo' not in message
+
+
+def test_run_summary_explains_expected_results_only_after_sealing(monkeypatch, capsys):
+    def run(output, *, event_callback):
+        assert output == 'examples'
+        for number, (name, *_) in enumerate(demo.CASES, 1):
+            event_callback({'phase': 'case_complete', 'case': name, 'completed_cases': number})
+            text = capsys.readouterr().out
+            assert f'{number}/6 checked {name}' in text and 'matched' not in text
+        return {'status': 'completed', 'completed_cases': 6, 'output': '/private/results'}
+
+    monkeypatch.setattr(demo, 'run', run)
+    assert demo.main(['run', '--summary', '--output', 'examples']) == 0
+    text = capsys.readouterr().out
+    assert 'All 6 examples matched' in text and 'intentional' in text
+    assert 'hardware safety' in text and '/private' not in text
+
+
+@pytest.mark.parametrize('failure,code,expected', [
+    (ProductError('output_exists', '/private/path'), 1, 'already exists'),
+    (ProductError('missing_dependency', '/private/path'), 1, 'preflight --summary'),
+    (ValueError('/private/path'), 1, 'partial output'),
+    (KeyboardInterrupt(), 130, 'Cancelled'),
+])
+def test_run_summary_keeps_partial_results_distinct(monkeypatch, capsys, failure, code, expected):
+    def run(output, *, event_callback):
+        if isinstance(failure, ValueError):
+            event_callback({'phase': 'case_complete', 'case': 'hdl-invalid', 'completed_cases': 6})
+        raise failure
+
+    monkeypatch.setattr(demo, 'run', run)
+    assert demo.main(['run', '--summary', '--output', 'examples']) == code
+    text = capsys.readouterr().out
+    assert expected in text and '/private' not in text and 'matched' not in text
+
+
+def test_verify_summary_is_read_only_and_default_output_remains_json(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr(demo, 'Supervisor', lambda *a: pytest.fail('Unexpected worker'))
+    assert demo.main(['verify', '--summary', str(tmp_path)]) == 1
+    failure = capsys.readouterr().out
+    assert 'Could not verify' in failure and str(tmp_path) not in failure
+    receipt = {'status': 'verified', 'files_checked': 117, 'completed_cases': 6}
+    monkeypatch.setattr(demo, 'verify', lambda path: receipt)
+    assert demo.main(['verify', '--summary', 'examples']) == 0
+    text = capsys.readouterr().out
+    assert '117 saved files' in text and 'No firmware or testbench was run' in text
+    assert 'cannot authenticate' in text
+    assert demo.main(['verify', 'examples']) == 0
+    assert json.loads(capsys.readouterr().out) == receipt

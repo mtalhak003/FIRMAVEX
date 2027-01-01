@@ -211,3 +211,18 @@ def test_setup_info_outside_checkout_needs_no_packages_and_catches_changed_paylo
         rejected = info(changed)
         assert rejected.returncode == 1 and 'checksum failed' in rejected.stderr
     assert not list(root.glob('firmavex-trial-*'))
+
+
+def test_installer_prints_quoted_opt_in_example_commands(tmp_path, capsys):
+    import shlex
+    from tools import install_linux_trial
+
+    root = tmp_path / "user's trial & results"
+    install_linux_trial._instructions(root)
+    lines = capsys.readouterr().out.splitlines()
+    demo = str(root / 'venv' / 'bin' / 'firmavex-demo')
+    output = str(root / 'demo')
+    assert shlex.split(lines[-3]) == [demo, 'preflight', '--summary']
+    assert shlex.split(lines[-1]) == [
+        demo, 'run', '--summary', '--output', output, '&&', demo, 'verify', '--summary', output]
+    assert not root.exists()

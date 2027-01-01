@@ -7,6 +7,40 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2027-01-01 · Batches 58–60 · Check the downloaded install end to end
+
+The stationary footer fix `fb7493714780a4dc1f186ca89400553609d691ca`
+passed all ten checks ([Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/53170449727),
+[backends](https://github.com/mtalhak003/FIRMAVEX/actions/runs/53170449746)).
+The test merge `c329da7130524195ce0618caca49dc05c27317c2` has the same
+tree. Prior installer artifact `18414019773` had ZIP SHA-256
+`5ea74fcabe5ddeb19e05b1f167ba463aa1e33c2cf0c1aade9d40ed3a85f33b21`.
+Metadata was readable. The cloud ZIP request returned HTTP 403. Those
+results do not qualify a newer installer.
+
+The installer now prints an optional quoted command for the six examples
+and a separate read-only check. The [guide](docs/product/linux-beta-acceptance.md#run-the-trusted-examples)
+explains the intentional outcomes. CLI summaries show progress and next
+steps on failure. JSON stays the default. Setup never runs a guest.
+The Product job now also uses its downloaded setup's own installation to
+execute the six cases, verify the archive, export reports, compare every
+saved path and digest after removing the app, and reread HTML/PDF in
+a separate Qt environment. Check this head's runs for actual CI results.
+
+The checkout started clean. Updated the Linux installer, offline demo,
+guide, Product workflow and corresponding tests. Whitespace checks passed.
+On prepared Linux with both required-tool flags set to 1, PySide6 and
+offscreen Qt, both selections passed with zero skips, failures or errors.
+
+```bash
+python -B -m pytest -q --tb=short -p no:cacheprovider tests/product/test_{offline_demo,verify_linux_demo}.py  # 83
+python -B -m pytest -q --tb=short -p no:cacheprovider tests/product/test_{build_inputs,packaging,offline_demo_integration}.py  # 38
+```
+
+Resume at PR #23. Obtain the new installer identity and both digests from
+its green Product run. A physical Ubuntu trial, the WSLg follow-up for #19
+and redistribution review remain open. Hourly automation is still paused.
+
 ## 2027-01-01 · Batch 56.2 · Keep workspace buttons stationary
 
 [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23) had 9/10 checks
