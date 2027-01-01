@@ -139,3 +139,23 @@ def test_close_invalidates_outstanding_folder_choice(qtbot, tmp_path, monkeypatc
     nav = main.navigation
     qtbot.mouseClick(nav.viewport(), Qt.LeftButton, pos=nav.visualItemRect(nav.item(1)).center())
     assert main.pages.currentIndex() == 1
+
+
+@pytest.mark.parametrize("mode", ["active", "inactive", "shutdown", "both-minimized"])
+def test_workspace_close_preserves_owner_state(qtbot, tmp_path, monkeypatch, mode):
+    main = MainWindow(data_root=tmp_path / "owner")
+    qtbot.addWidget(main)
+    main.showMaximized()
+    assert main.open_backend("verilog-icarus")
+    child = main._universal_window
+    main.setWindowState(Qt.WindowState.WindowMaximized | Qt.WindowState.WindowMinimized)
+    if mode == "both-minimized":
+        child.showMinimized()
+    # Model the foreground state independently of the CI window manager.
+    monkeypatch.setattr(child, "isActiveWindow", lambda: mode != "inactive")
+    monkeypatch.setattr(main, "_closing", mode == "shutdown")
+    assert main.isMinimized() and QApplication.activeModalWidget() is child
+    assert child.close()
+    assert main.isMaximized()
+    assert main.isMinimized() == (mode != "active")
+    assert QApplication.activeModalWidget() is None

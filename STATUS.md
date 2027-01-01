@@ -7,6 +7,29 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2027-01-01 · Batch 56.2 · Recover the minimized desktop
+
+The original checkout is synced through `796b0e9`. All 12 pending files
+matched the remote version byte for byte. Moving two hash-checked pip
+cache entries to temporary RAM freed 213 MiB on the overlay. Installed
+tools and user data were left in place. Keep large builds off that disk.
+
+On isolated Xvfb/Xfwm the backend and a plain Qt modal both stayed
+visible on a direct minimize request. Minimizing the **owner** instead
+left the modal active. Before this fix, Ctrl+W closed the workspace
+and the desktop remained minimized and unexposed for the full five
+second test timeout. The active modal now restores a minimized owner on
+accepted close, preserving maximization. An inactive or minimized child
+and a shutting-down owner must leave it alone.
+
+- 94 passed offscreen across `test_modal_restore`, `test_modal_icarus`,
+  `test_modal_history`, `test_verification_close` and `test_window`.
+- 4 passed with `bash tools/check_modal_x11.sh`, including XTEST owner
+  minimize, active workspace close, navigation click and reuse of the
+  same workspace. Both 15-file export hash checks passed.
+- This reproduces a distinct X11 behavior. The original WSLg input
+  loss remains unexplained. Keep #19 and native acceptance open.
+
 ## 2027-01-01 · Offline installed trial and handoff
 
 Resume from [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23)

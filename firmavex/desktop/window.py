@@ -182,6 +182,7 @@ class MainWindow(QMainWindow):
         if self._universal_window is None:
             self._universal_window = UniversalWindow(data_root=self.data_root, parent=self)
             self._universal_window.setWindowModality(Qt.WindowModality.WindowModal)
+            self._universal_window.active_workspace_closing.connect(self._restore_backend_owner)
             self._universal_window.arm_configuration_requested.connect(self._return_to_arm)
             self._universal_window.runtime_setup_requested.connect(self._backend_setup)
             self._universal_window.controller.idle.connect(self._backend_idle)
@@ -190,6 +191,11 @@ class MainWindow(QMainWindow):
         self._universal_window.show()
         self._universal_window.raise_()
         self._universal_window.activateWindow()
+
+    def _restore_backend_owner(self):
+        # Xfwm can minimize the owner alone while its modal child still has focus.
+        if not self._closing and self.isVisible() and self.isMinimized():
+            self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
 
     def _return_to_arm(self):
         if self._universal_window is not None and not self._universal_window.busy:

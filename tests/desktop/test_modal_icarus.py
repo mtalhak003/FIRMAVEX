@@ -323,3 +323,40 @@ def test_real_desktop_icarus_verify_export_close_and_reopen(qtbot, tmp_path, mon
         print(f"Qt {beats[-1]['qt_platform']}, {len(beats)} retained heartbeats, "
               f"max delay {max(r['delay_ms'] for r in beats)} ms, "
               f"{valid_hashes + invalid_hashes} export hashes")
+
+
+def test_active_workspace_close_restores_minimized_owner(qtbot, tmp_path):
+    """Xfwm can minimize the owner while leaving its modal workspace focused."""
+    main = MainWindow(data_root=tmp_path / "owner")
+    qtbot.addWidget(main)
+    main.show()
+    qtbot.waitUntil(lambda: main.windowHandle().isExposed())
+    assert main.open_backend("verilog-icarus")
+    workspace = main._universal_window
+    qtbot.waitUntil(workspace.isActiveWindow)
+    assert QApplication.activeModalWidget() is workspace
+    x11 = "FIRMAVEX_TEST_XVFB_DISPLAY" in os.environ
+    if x11:
+        _wait_active(qtbot, workspace)
+        _xdotool("windowminimize", str(int(main.winId())))
+        qtbot.waitUntil(lambda: main.isMinimized() and not main.windowHandle().isExposed())
+        _wait_active(qtbot, workspace)
+        _xdotool("key", "ctrl+w")
+    else:
+        main.showMinimized()
+        assert main.isMinimized() and workspace.isActiveWindow()
+        assert workspace.close()
+    qtbot.waitUntil(lambda: not workspace.isVisible())
+    assert QApplication.activeModalWidget() is None
+    qtbot.waitUntil(lambda: not main.isMinimized() and main.windowHandle().isExposed())
+    nav = main.navigation
+    assert main.pages.currentIndex() == 0
+    point = nav.visualItemRect(nav.item(1)).center()
+    if x11:
+        _x11_click(qtbot, nav.viewport(), point)
+    else:
+        qtbot.mouseClick(nav.viewport(), Qt.LeftButton, pos=point)
+    qtbot.waitUntil(lambda: main.pages.currentIndex() == 1)
+    assert main.open_backend("verilog-icarus")
+    assert main._universal_window is workspace and QApplication.activeModalWidget() is workspace
+    assert workspace.close()

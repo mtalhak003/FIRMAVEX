@@ -15,7 +15,7 @@ from uuid import uuid4
 from PySide6.QtCore import Qt, Signal, Slot
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout,
+    QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout,
     QHBoxLayout, QGridLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QMainWindow, QPlainTextEdit, QProgressBar, QPushButton, QSpinBox,
     QScrollArea, QSplitter, QTabWidget, QVBoxLayout, QWidget,
@@ -61,6 +61,7 @@ def _preview(record: dict, *, session_only=False) -> str:
 class UniversalWindow(QMainWindow):
     """One owned worker at a time; no firmware or HDL runs in the Qt process."""
 
+    active_workspace_closing = Signal()
     arm_configuration_requested = Signal()
     runtime_setup_requested = Signal()
 
@@ -1325,6 +1326,9 @@ class UniversalWindow(QMainWindow):
             self._refresh()
             event.ignore()
             return
+        if (self.isVisible() and not self.isMinimized() and self.isActiveWindow()
+                and QApplication.activeModalWidget() is self):
+            self.active_workspace_closing.emit()
         # Closing the retained window alone can leave a picker's nested event
         # loop blocking the main window. Never dismiss another window's dialog.
         for picker in self.findChildren(QFileDialog, options=Qt.FindDirectChildrenOnly):
