@@ -156,3 +156,58 @@ def test_install_consumes_only_verified_wheel_and_requires_hashes(tmp_path, monk
     for _, options in calls:
         assert options['check'] and options['cwd'] == root and options['timeout'] <= 300
         assert 'PYTHONPATH' not in options['env'] and options['env']['QT_QPA_PLATFORM'] == 'offscreen'
+
+
+def test_bundled_setup_is_repeatable_and_reads_only_locked_payloads(tmp_path):
+    from tools.build_linux_setup import build, SOURCES
+    from tools.install_linux_trial import LOCK
+
+    root = tmp_path.resolve()
+    wheel = root / demo.PAYLOADS[0]
+    wheel.write_bytes(b'identity check only')
+    (root / 'private.log').write_text('private')
+    first = root / 'first.pyz'
+    second = root / 'second.pyz'
+    revision = 'f' * 40
+    assert build(wheel, revision, first) == build(wheel, revision, second) == digest(first.read_bytes())
+    with zipfile.ZipFile(first) as package:
+        assert sorted(package.namelist()) == sorted([
+            *SOURCES, '__main__.py', 'tools/__init__.py', LOCK.name, wheel.name])
+        assert package.read(LOCK.name) == LOCK.read_bytes()
+        assert package.read(wheel.name) == wheel.read_bytes()
+    with pytest.raises((FileExistsError, ValueError)):
+        build(wheel, revision, first)
+    assert first.read_bytes() == second.read_bytes()
+    with pytest.raises(ValueError):
+        build(wheel, "not a fixed revision", root / 'bad.pyz')
+    assert not (root / 'bad.pyz').exists()
+
+
+def test_setup_info_outside_checkout_needs_no_packages_and_catches_changed_payloads(tmp_path):
+    import sys
+    from tools.build_linux_setup import build
+    from tools.install_linux_trial import LOCK
+
+    root = tmp_path.resolve()
+    wheel = root / demo.PAYLOADS[0]
+    wheel.write_bytes(b'never execute this fake wheel')
+    script = root / 'setup with spaces.pyz'
+    build(wheel, '9' * 40, script)
+    def info(path, flags='-IS'):
+        return subprocess.run([sys.executable, flags, str(path), '--info'], cwd=root,
+                              capture_output=True, text=True, timeout=20)
+    observed = info(script)
+    assert observed.returncode == 0, observed.stderr
+    assert '9' * 40 in observed.stdout and digest(wheel.read_bytes()) in observed.stdout
+    assert info(script, '-I').returncode != 0
+    for member in (wheel.name, LOCK.name):
+        changed = root / (member + '.pyz')
+        with zipfile.ZipFile(script) as package, zipfile.ZipFile(changed, 'x') as output:
+            for item in package.namelist():
+                data = package.read(item)
+                if item == member:
+                    data = bytes([data[0] ^ 1]) + data[1:]
+                output.writestr(item, data)
+        rejected = info(changed)
+        assert rejected.returncode == 1 and 'checksum failed' in rejected.stderr
+    assert not list(root.glob('firmavex-trial-*'))

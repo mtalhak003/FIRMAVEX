@@ -346,6 +346,56 @@ jobs:
           test -z "$(find "$bin" -name 'firmavex*' -print -quit)"
           "$py" -IB "$reports" read
           diff --no-dereference --brief --recursive "$trial/demo" received
+      - name: Build a checkout-free Linux installer from the compared demo wheel
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/setup-output"
+          python -BS -m tools.build_linux_setup --revision "$GITHUB_SHA" \
+            --wheel "$RUNNER_TEMP"/downloaded-demo/*.whl \
+            --output "$RUNNER_TEMP/setup-output/FIRMAVEX-Setup.pyz"
+      - name: Retain the unsigned Linux trial installer
+        id: setup_upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: firmavex-linux-setup-${{ github.sha }}
+          path: ${{ runner.temp }}/setup-output/FIRMAVEX-Setup.pyz
+          if-no-files-found: error
+          retention-days: 14
+      - name: Download the exact installer upload
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          artifact-ids: ${{ steps.setup_upload.outputs.artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/setup-download
+      - name: Confirm installer bytes and test outside the checkout
+        shell: bash
+        timeout-minutes: 4
+        env:
+          SETUP_ID: ${{ steps.setup_upload.outputs.artifact-id }}
+          SETUP_ZIP: ${{ steps.setup_upload.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          [[ "$SETUP_ID" =~ ^[0-9]+$ && "$SETUP_ZIP" =~ ^[0-9a-f]{64}$ ]]
+          diff --no-dereference --brief --recursive "$RUNNER_TEMP/setup-output" "$RUNNER_TEMP/setup-download"
+          HOME=$(mktemp -d "$RUNNER_TEMP/setup-home.XXXXXX")
+          export HOME
+          cd "$RUNNER_TEMP/setup-download"
+          unset PYTHONHOME PYTHONPATH
+          setup_hash=$(sha256sum FIRMAVEX-Setup.pyz | cut -d' ' -f1)
+          python -IS FIRMAVEX-Setup.pyz --info | grep -F "$GITHUB_SHA"
+          python -IS FIRMAVEX-Setup.pyz --wheelhouse "$RUNNER_TEMP/desktop-wheels"
+          cd "$HOME"
+          bins=("$HOME"/firmavex-trial-*/venv/bin)
+          test "${#bins[@]}" = 1
+          bin="${bins[0]}"
+          cmp "$bin"/../../*.whl "$RUNNER_TEMP"/downloaded-demo/*.whl
+          "$bin/firmavex-demo" preflight --summary
+          "$bin/python" -I -m pip --isolated uninstall -y firmavex-desktop
+          "$bin/python" -I -B -c 'import importlib.util; assert importlib.util.find_spec("firmavex") is None'
+          test -z "$(find "$bin" -name 'firmavex*' -print -quit)"
+          printf '### Linux trial installer (unsigned)\n\nRevision `%s` · artifact `%s`\n\nDownload ZIP SHA-256 `%s`\n\nFIRMAVEX-Setup.pyz SHA-256 `%s`\n' \
+            "$GITHUB_SHA" "$SETUP_ID" "$SETUP_ZIP" "$setup_hash" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish bounded native timeout diagnostics
         if: always()
         run: python tools/product_ci_tests.py --report-diagnostics

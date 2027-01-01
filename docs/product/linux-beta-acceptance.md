@@ -2,11 +2,78 @@
 
 **Public release remains blocked.** This procedure is for a supervised trial
 with trusted tools and bundled examples on x86-64 Linux. The Python package
-version remains `0.3.0.dev2`. Beta 0.1 is a release target. The trial installer
-requires a matching trusted checkout. It supplies no system runtime pack or
-security boundary. Native Windows and macOS qualification are separate.
+version remains `0.3.0.dev2`. Beta 0.1 is a release target. Choose
+the single-file installer below or use a reviewed checkout with the original
+demo ZIP. Both require trusted
+host tools. Native Windows and macOS qualification are separate.
+
+## Install without a checkout
+
+Use a graphical Ubuntu 24.04 x86-64 session or WSLg. Start with the
+[Ubuntu host packages](../../README.md#ubuntu-host-packages). You need
+Python 3.11 or 3.12 with venv. Keep your projects and reports outside the
+trial environment.
+
+1. On the trusted Product Actions run, wait for all required jobs to pass.
+   Find **Linux trial installer (unsigned)** in the run summary. Record the
+   full revision, artifact ID, download ZIP SHA-256 and FIRMAVEX-Setup.pyz
+   SHA-256 separately. PR runs use the merge revision. This is an unsigned
+   development build. Only run code from a revision you trust.
+2. Download **firmavex-linux-setup-<revision>**. Keep the original ZIP.
+   In the folder containing it, replace the three placeholders below with
+   values from the run summary. This checks the ZIP before unpacking the
+   single executable file into a fresh private folder and checks its digest
+   before Python loads it. Stop on any failure.
+
+```bash
+revision='FULL_REVISION'
+zip_sha='DOWNLOAD_ZIP_SHA256'
+setup_sha='FIRMAVEX_SETUP_PYZ_SHA256'
+(
+  set -euo pipefail
+  umask 077
+  [[ "$revision" =~ ^[a-f0-9]{40}$ && "$zip_sha" =~ ^[a-f0-9]{64}$ && "$setup_sha" =~ ^[a-f0-9]{64}$ ]]
+  archive="firmavex-linux-setup-$revision.zip"
+  printf '%s  %s\n' "$zip_sha" "$archive" | sha256sum --check --strict
+  folder=$(mktemp -d "$HOME/firmavex-setup.XXXXXXXX")
+  python3 -IS -m zipfile -e "$archive" "$folder"
+  cd "$folder"
+  printf '%s  FIRMAVEX-Setup.pyz\n' "$setup_sha" | sha256sum --check --strict
+  python3 -IS FIRMAVEX-Setup.pyz --info
+  printf 'Verified installer folder: %s\n' "$folder"
+)
+```
+
+3. Confirm the printed revision matches. Open a terminal in the printed
+   **installer folder**. For connected installation, run the following
+   without sudo. It downloads three pinned dependency wheels. The
+   application wheel is already inside the verified installer.
+
+```bash
+python3 -IS FIRMAVEX-Setup.pyz --download-dependencies
+```
+
+   To stay offline, use `--wheelhouse "$WHEELHOUSE"` in place of
+   `--download-dependencies`. Prepare that folder as described
+   [below](#install-into-a-new-environment). No Git checkout is needed on
+   the trial machine. Do not rely on the embedded checksums to authenticate
+   code. The external digest check must happen before any invocation,
+   including `--info`.
+
+4. Keep the printed **private trial directory**. Run the printed
+   `preflight --summary` command to check trusted runtime tools. It shows
+   readiness for each example and suggested packages for blocked profiles.
+   The program does not run sudo. After a repair, repeat the check.
+5. Use the printed desktop command and follow [Run your first test](first-test.md).
+   To check all six cases, set `trial` to the private trial directory and
+   follow [Run the trusted examples](#run-the-trusted-examples). Use this
+   same directory for [removal](#remove-the-trial-application). Keep the
+   previous working environment until the replacement has passed.
 
 ## Identify the package
+
+The remaining installation routes use a matching checkout and the separate
+original demo ZIP. Skip them if you already installed from the single file.
 
 Use a reviewed checkout and the **same revision** of a successful
 [product workflow](../../.github/workflows/product.yml). Record the repository,
@@ -67,6 +134,8 @@ Wait for the desktop smoke check to pass. On failure, keep the printed
 directory, check the first error and review the host packages. A missing
 `libfontconfig.so.1` needs `libfontconfig1`. Install `fonts-dejavu-core`
 if no fonts are available. Use a fresh trial for a retry.
+
+## Run the trusted examples
 
 Set `trial` to the printed private directory. In a terminal **outside the
 checkout**, run the following once with the trusted examples. Stop on the
@@ -172,8 +241,11 @@ the original download, reports, evidence and any earlier installation.
 "$trial/venv/bin/python" -m pip --isolated show firmavex-desktop
 ```
 
-The location must be inside this trial's venv. Record hashes of the demo
-before removal and confirm that its files remain unchanged. Run this once
+The location must be inside this trial's venv. If you skipped the six cases
+and have no `demo` folder, back up your projects and settings, run only
+`"$trial/venv/bin/python" -I -m pip --isolated uninstall firmavex-desktop`
+and check the preserved files against your backup. With a completed demo,
+record hashes of the demo before removal and confirm that its files remain unchanged. Run this once
 in Bash, after saving a separate backup of your work.
 
 ```bash

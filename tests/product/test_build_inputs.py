@@ -240,3 +240,24 @@ def test_compact_trial_uses_checked_payload_and_transferred_demo_offline():
                  'diff --no-dereference --brief --recursive "$trial/demo" received'):
         assert step in checks
         checks = checks.split(step, 1)[1]
+
+
+def test_linux_installer_uses_this_jobs_compared_wheel_and_downloaded_setup():
+    job = _product_job('linux-real-firmware')
+    steps = (
+        'diff --no-dereference --brief --recursive "$RUNNER_TEMP/firmavex-offline-demo" "$payload"',
+        'python -BS -m tools.build_linux_setup --revision "$GITHUB_SHA"',
+        '--wheel "$RUNNER_TEMP"/downloaded-demo/*.whl', 'id: setup_upload',
+        'artifact-ids: ${{ steps.setup_upload.outputs.artifact-id }}',
+        'SETUP_ZIP: ${{ steps.setup_upload.outputs.artifact-digest }}',
+        'diff --no-dereference --brief --recursive "$RUNNER_TEMP/setup-output" "$RUNNER_TEMP/setup-download"',
+        'cd "$RUNNER_TEMP/setup-download"', 'sha256sum FIRMAVEX-Setup.pyz',
+        'python -IS FIRMAVEX-Setup.pyz --info | grep -F "$GITHUB_SHA"',
+        'python -IS FIRMAVEX-Setup.pyz --wheelhouse "$RUNNER_TEMP/desktop-wheels"',
+        'cmp "$bin"/../../*.whl "$RUNNER_TEMP"/downloaded-demo/*.whl',
+        '"$bin/firmavex-demo" preflight --summary', 'uninstall -y firmavex-desktop',
+        'find_spec("firmavex") is None', '>> "$GITHUB_STEP_SUMMARY"',
+    )
+    for step in steps:
+        assert step in job
+        job = job.split(step, 1)[1]

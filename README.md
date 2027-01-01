@@ -33,11 +33,12 @@ contracts from ARM search; see the [capability guide](docs/product/unified-deskt
 
 ## Install and launch
 
-For a supervised Linux trial using a downloaded demo, follow the
-[Beta 0.1 package and acceptance guide](docs/product/linux-beta-acceptance.md).
-A single command from the matching checkout checks the download, installs
-the three locked Python dependencies in a private environment and tests
-desktop startup. Choose local wheels for offline setup.
+For a supervised Linux trial, [install without a Git checkout](docs/product/linux-beta-acceptance.md#install-without-a-checkout).
+Use the single-file installer from the reviewed Product run and check both
+digests before starting it. It creates a new private environment, installs
+the compact Qt dependencies and tests desktop startup. The original demo
+ZIP and [checkout-based trial](docs/product/linux-beta-acceptance.md#identify-the-package)
+remain available. Both support offline installation with local wheels.
 
 ### Ubuntu host packages
 
@@ -52,7 +53,7 @@ sudo apt install python3-venv qemu-system-arm qemu-system-misc gdb-multiarch ive
   libfreetype6 fonts-dejavu-core
 ```
 
-For a downloaded ZIP, continue with the [trial installer](docs/product/linux-beta-acceptance.md#install-into-a-new-environment).
+For a downloaded ZIP, return to the [Linux trial guide](docs/product/linux-beta-acceptance.md).
 For a **source install** from a reviewed checkout, use Python 3.11 or 3.12
 and a new environment directory. Choose a different name if this one exists.
 

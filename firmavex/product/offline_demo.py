@@ -559,10 +559,35 @@ def run(output, *, cancel_event=None, event_callback=None, timing_callback=None)
         raise
 
 
+def _print_readiness(result):
+    print('Runtime check only. No firmware or testbench was run.')
+    if result['host'] != 'linux':
+        print('The offline demo requires Linux.')
+        return
+    packages = []
+    checks = (
+        ('ARM Cortex-M3', 'qemu-system-arm', 'gdb-multiarch'),
+        ('RISC-V RV32', 'qemu-system-misc', 'gdb-multiarch'),
+        ('Verilog', 'iverilog'),
+    )
+    for profile, (label, *tools) in zip(PROFILES, checks, strict=True):
+        ready = result['profiles'].get(profile, {}).get('ready') is True
+        print(label, '— ready' if ready else '— check tools and compatibility')
+        if not ready:
+            packages.extend(tools)
+    if packages:
+        print('On Ubuntu 24.04, install any missing packages from trusted repositories:')
+        print('sudo apt install', *dict.fromkeys(packages))
+        print('Then retry the check. If blocked, run preflight without --summary for details.')
+    else:
+        print('Open FIRMAVEX Desktop and choose Guide to your first test (optional).')
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    commands.add_parser('preflight', help='Probe trusted installed host tools; never install or execute guest inputs.')
+    check = commands.add_parser('preflight', help='Probe trusted installed host tools; never install or execute guest inputs.')
+    check.add_argument('--summary', action='store_true', help='Show readiness and Ubuntu setup steps instead of JSON.')
     execute = commands.add_parser('run', help='Run six fixed trusted observations in a fresh external directory.')
     execute.add_argument('--output', required=True)
     inspect = commands.add_parser('verify', help='Read-only saved archive consistency; no runtime probes or guest execution.')
@@ -570,7 +595,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         result = preflight() if args.command == 'preflight' else (run(args.output) if args.command == 'run' else verify(args.output))
-        print(json.dumps(result, sort_keys=True, allow_nan=False))
+        if args.command == 'preflight' and args.summary:
+            _print_readiness(result)
+        else:
+            print(json.dumps(result, sort_keys=True, allow_nan=False))
         return 0 if result.get('status') in {'ready', 'completed', 'verified'} else 1
     except KeyboardInterrupt:
         print(json.dumps({'status': 'cancelled', 'message': 'Preserve partial output; no automatic retry.'}))

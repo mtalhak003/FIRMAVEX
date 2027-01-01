@@ -264,3 +264,41 @@ def test_cli_help_and_verification_failure_never_probe(monkeypatch, capsys, tmp_
     assert 'preflight' in capsys.readouterr().out
     assert demo.main(['verify', str(tmp_path)]) == 1
     assert json.loads(capsys.readouterr().out)['status'] == 'failed'
+
+
+@pytest.mark.parametrize('failed,packages', [
+    ((), ''),
+    ((0,), 'qemu-system-arm gdb-multiarch'),
+    ((1,), 'qemu-system-misc gdb-multiarch'),
+    ((2,), 'iverilog'),
+    ((0, 1, 2), 'qemu-system-arm gdb-multiarch qemu-system-misc iverilog'),
+])
+def test_summary_probes_only_and_names_relevant_ubuntu_packages(monkeypatch, capsys, failed, packages):
+    calls = []
+
+    def check(command, payload, **kwargs):
+        calls.append((command, payload['profile']))
+        if demo.PROFILES.index(payload['profile']) in failed:
+            raise ValueError('/private/error/path')
+        return fake_probe(command, payload, **kwargs)
+
+    monkeypatch.setattr(demo.sys, 'platform', 'linux')
+    monkeypatch.setattr(demo, '_invoke', check)
+    assert demo.main(['preflight', '--summary']) == int(bool(failed))
+    summary = capsys.readouterr().out
+    assert calls == [('backend_check', name) for name in demo.PROFILES]
+    assert summary.count('— ready') == 3 - len(failed)
+    assert 'No firmware or testbench was run' in summary and '/private/' not in summary
+    if failed:
+        assert ('sudo apt install ' + packages + '\n') in summary
+        assert 'Guide to your first test' not in summary
+    else:
+        assert 'Guide to your first test' in summary and 'sudo' not in summary
+
+
+def test_summary_does_not_offer_linux_packages_on_other_hosts(monkeypatch, capsys):
+    monkeypatch.setattr(demo.sys, 'platform', 'darwin')
+    monkeypatch.setattr(demo, '_invoke', lambda *a, **kw: pytest.fail('Probe attempted'))
+    assert demo.main(['preflight', '--summary']) == 1
+    message = capsys.readouterr().out
+    assert 'requires Linux' in message and 'sudo' not in message

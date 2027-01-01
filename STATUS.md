@@ -7,6 +7,38 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2027-01-01 · Batches 58–60 · Linux setup without Git
+
+[PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23) started at
+`d14f90e42d5e32f3bbe06a29138736a54bf4f924`. All ten checks passed in
+[Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52982463268)
+and [backend CI](https://github.com/mtalhak003/FIRMAVEX/actions/runs/52982463185).
+The matching merge was `1c39588bff6d4f0cabe9c4f9dcc1e2a31e743283`.
+The original demo ZIP, artifact `18336129128`, has Actions digest
+`74241937a472b6d2f93db28b47ce5ca3f455dc01386fd36a0c481bdcff9a01fc`.
+Metadata was accessible. The binary request returned HTTP 403. The PR
+rollup and run API supplied check results when `gh pr checks` returned 403.
+
+A separate [single-file installer](docs/product/linux-beta-acceptance.md#install-without-a-checkout)
+uses the same application wheel as the four-file demo. The Product job
+publishes its own installer artifact with independent ZIP and executable
+digests, compares downloaded bytes, and tests an offline install from a
+new user directory. Keep both digest checks before running any downloaded
+installer. An embedded pin cannot authenticate its own bootstrap code.
+Ubuntu users can now request `firmavex-demo preflight --summary` for
+per-profile guidance. Default JSON output and runtime admission stay intact.
+Neither installation nor a readiness check starts a guest.
+
+Prepared Debian 13, Python 3.12.14. These focused selections passed with
+no failures, errors or skips. Flags throughout this entry and the next
+are `FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1 PYTEST_QT_API=pyside6 QT_QPA_PLATFORM=offscreen`
+unless a display test selects XCB.
+
+```bash
+python -B -m pytest -q --tb=short -ra -p no:cacheprovider tests/product/test_verify_linux_demo.py tests/product/test_offline_demo.py  # 76 passed
+python -B -m pytest -q --tb=short -ra -p no:cacheprovider tests/product/test_build_inputs.py tests/product/test_ci_apt.py  # 42 passed
+```
+
 ## 2026-12-31 · Installation, transfer and release review
 
 **Batches 58–59.** A fresh Ubuntu 24.04.5 x86-64 container
