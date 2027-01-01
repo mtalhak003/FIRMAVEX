@@ -7,6 +7,67 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2027-01-01 · Batch 58 · Offline Ubuntu install, GUI and removal
+
+Resume on the development branch of PR #23. The app revision tested
+locally was `faa763dfa2b827830504bd27fa49804e6eb73970`, including the
+owner restoration fix and both parser notices. The subsequent check in
+the Product workflow exercises the actual downloaded installer before
+removal. Recheck the current PR head and its matching runs on GitHub.
+Earlier Product run 53128577012 and backend run 53128576907 passed for
+`796b0e9` only. Downloading its setup artifact ZIP here returned HTTP 403.
+This trial therefore used a local wheel and installer, built as described
+in the offline handoff below. No GitHub upload identity is inferred.
+
+| Local item | SHA-256 |
+| --- | --- |
+| Application wheel | `09efdd460c8d2a007f73fa464ae820027fccd5755920c73a251fac08932953f2` |
+| FIRMAVEX-Setup.pyz | `da805485ad53544a45399c3ee302214946a9eae035bd97688e7477f75fab39a9` |
+| Sorted 130-file manifest before and after uninstall | `b6a88606484e63a741de6f0aee5c886d159fd7629c5d596e9473b37499e7d779` |
+
+A fresh container used an exported Ubuntu 24.04.5 root filesystem from
+the previous minimal trial (base image ID
+`sha256:6226d003cc97b3276d3822186efd8a17356b0c186e7210dd1fd8fc71d2ec1969`).
+A separate RAM-backed /usr from that same export and temporary trial
+storage avoided duplicating the full system on the small VFS disk.
+Python was absent before provisioning. Ubuntu supplied Python 3.12.3,
+QEMU 8.2.2, GDB Multiarch 15.1, Icarus 12.0, Qt host libraries, Xvfb
+and Xfwm 4.18.0. The container network was disconnected before setup.
+An ordinary Ubuntu user had a new HOME, the read-only local installer,
+three locked wheels and test helpers. No developer checkout or venv
+was mounted. This is automated container evidence only.
+
+- Setup, dependency checks, offscreen startup, three readiness checks,
+  all six expected demo outcomes and verification of 117 files passed.
+  The venv occupied 253,508,944 bytes. Both parser notices were installed.
+- A local integrity check resolved each distribution file inside the
+  trial venv and compared sizes and SHA-256 with installed RECORD entries.
+  All 2,758 hashed files matched across the app (162), pyelftools (60),
+  Essentials (2,477) and Shiboken (59). The 101 unhashed entries were
+  bytecode or RECORD files. This checks consistency only.
+- Ten XCB open/close cycles returned focus to the same desktop. On the
+  first cycle the owner was confirmed Iconic while the workspace was
+  active. Ctrl+W restored the owner without forced activation. Ctrl+Q
+  exited cleanly. From a private directory outside the checkout, repeat
+  with the trusted installed launcher and the script from this PR.
+
+  ```bash
+  timeout 60s bash "$checkout/tools/check_modal_x11.sh" --installed "$bin/firmavex-desktop"
+  ```
+
+- 17 build-input tests and all four source X11 tests passed with the
+  updated harness. The installed check also passed on the local build.
+- A separate full Qt reader matched all six HTML and six PDF summaries.
+  After verifying a backup, only the new trial app was uninstalled.
+  Import and launchers were absent, pip check passed, all 130 paths and
+  hashes matched and the independent reader passed again.
+
+**Still open.** Clean native graphical Ubuntu acceptance with the exact
+CI download, physical Wayland and XCB follow-up for #19, and the remaining
+security, licensing and signing gates precede RC approval. Keep prior WSLg
+evidence scoped to its recorded revisions. Scheduled work remains paused
+at the owner's request. No merge or release.
+
 ## 2027-01-01 · Batch 64 · Construct attribution and packaging
 
 Following GUI fix `69e4c51e9e2b43d7b15e6c06e9872a60bc2e6340`, the locked
