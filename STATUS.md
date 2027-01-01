@@ -7,6 +7,84 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2027-01-01 · Offline installed trial and handoff
+
+Resume from [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23)
+on `fix/batch56-1-modal-window`. The original cloud checkout started clean.
+Docker exhausted the overlay space while creating a fresh Ubuntu container.
+No previous containers, user data or evidence were removed to make room.
+Work continued in a separate RAM-backed checkout at the same verified
+baseline. The original checkout may retain earlier edits. Use a fresh
+checkout from GitHub if storage is still full. Preserve and compare local
+differences before continuing. No private trial files are required.
+The owner paused scheduled work. This was a manually requested run.
+
+### Tested revision and results
+
+The installer change is `3c5085eca470a003d21434ce372ab6fa6568062f`.
+Application, installer and test sources for the installed trial are
+`9c3e6c274d725821dcd23b627662ab894574806e`. The installer was 401,789 bytes.
+Local build identities are separate from GitHub upload identities.
+
+- Installer SHA-256 `a09265d8c7b0eb8c67ab2607bd39b12efd6d48d5c6d2741ff24cbbffa393685e`
+- Application wheel SHA-256 `fdccf0e2eed1456c1d417ea7573860b80b524fbdc8432a8c5e663420982e868c`
+
+An unprivileged Debian 13 trial used Bubblewrap with separate mount, PID
+and network namespaces. Only loopback was available. Neither checkout nor
+developer venv was visible. CPython 3.12.14, trusted host libraries, external
+runtime tools and three hash-locked local wheels were provided. A fresh
+graphical Ubuntu install still needs acceptance.
+
+- Offscreen startup, three readiness checks and all six trusted cases passed.
+  Verification checked 117 files with no firmware dispatch. The test venv
+  occupied 250,561,033 bytes.
+- All 12 summaries matched outcome, profile, mode and input hash in the
+  separate reader. Poppler also recovered all six PDF outcomes. The demo
+  inventory was unchanged by export.
+- After backup, only the trial app was uninstalled. No app import or
+  launcher remained. Dependency checks passed and all 118 demo files
+  plus 12 summaries matched by path and SHA-256. The independent report
+  reader passed again.
+- Installed XCB startup, setup dismissal, ten Alt+B / Return / Ctrl+W
+  workspace cycles with main-window focus recovery and Ctrl+Q exit passed
+  on Xvfb/Xfwm at 1600×1100. An additional exploratory X11 probe did
+  **not** confirm minimized-modal recovery. The initial check ended early.
+  A diagnostic run lost its display at startup. A subsequent check could
+  not observe ICCCM Iconic state within five seconds of requesting
+  minimization on the backend window. No cause was established. Keep
+  #19 open. These automated checks are separate from physical acceptance.
+
+### Reproduction
+
+Use the scoped Product workflow build inputs at the tested revision and
+the [Linux guide](docs/product/linux-beta-acceptance.md) for the wheelhouse.
+With a fresh distribution directory, build via
+`python -IB -m build --no-isolation --wheel --sdist --outdir "$dist" "$source"`
+and `python -BS -m tools.build_linux_setup --revision "$(git rev-parse HEAD)" --wheel "$dist"/*.whl --output "$out/FIRMAVEX-Setup.pyz"`.
+Provide this trusted locally built installer and
+`tools/check_linux_trial_reports.py` in /input and the dependencies in
+/wheels, both read-only. In a new private directory and HOME, with the
+required-tool flags below, run
+
+```bash
+python3 -IS /input/FIRMAVEX-Setup.pyz --info
+python3 -IS /input/FIRMAVEX-Setup.pyz --wheelhouse /wheels
+bin=("$HOME"/firmavex-trial-*/venv/bin)
+test "${#bin[@]}" = 1
+"$bin/firmavex-demo" preflight --summary
+"$bin/firmavex-demo" run --output "$PWD/received"
+"$bin/firmavex-demo" verify "$PWD/received"
+"$bin/python" -IB /input/check_linux_trial_reports.py export
+find received summaries -type f -print0 | sort -z | xargs -0 sha256sum > full-before.sha256
+```
+
+Use `python -IB /input/check_linux_trial_reports.py read` in a separate
+full Qt environment. After backup follow the guide's removal procedure
+for this venv. Compare the recomputed file list and hashes with
+`full-before.sha256`. Confirm both CI conclusions at the PR head, and
+record the current installer ID and digest before physical acceptance.
+No build has been approved for redistribution.
+
 ## 2027-01-01 · Batch 61 · ARM sharing and desktop checks
 
 The main **Results & reproduction** page can now save local HTML or PDF
@@ -906,10 +984,10 @@ git diff --check -- . ':!evidence'
 | --- | --- | --- |
 | 56.2 | Owner confirmed 11/11 modal recoveries, cancellation, deferred closure and successful reuse on `61b0a2c`. | Original cause unknown. Track recurrences separately from the passed stability retest. |
 | 57 | Owner reports extended Wayland and XCB stability, Verilog replay and report export checks on `61b0a2c`. | Complete the record of display settings, timing, artifact identity and same-revision ARM and RV32 walkthroughs. |
-| 58 | Ubuntu container, three offline installs and removals with unchanged data. | Current downloaded build on a fresh graphical host. |
-| 59 | QEMU, GDB and Icarus ready in Ubuntu after installing host dependencies. | Graphical repair and readiness walkthrough. |
+| 58 | Prior Ubuntu trials plus a standalone offline Debian install and removal preserving 130 files. | Current downloaded build on a fresh graphical host. |
+| 59 | All three runtime profiles ready offline, with per-profile troubleshooting via preflight --summary. | Graphical repair and readiness walkthrough. |
 | 60 | Seven nested installed desktop regressions. | First-time operator walkthrough on candidate. |
-| 61 | Operator exports, plus 8/8 local HTML and PDF checks. | Candidate viewer and cancellation evidence. |
+| 61 | ARM, RV32 and Verilog summaries matched 12/12 installed HTML and PDF files. | Candidate viewer and cancellation evidence. |
 | 62 | Ubuntu to Debian demo verification and ARM configuration round trip. | Independent-machine acceptance. |
 | 63 | Compared wheel bytes, installed size, elapsed smoke time and peak RSS. | Representative desktop responsiveness and memory. |
 | 64 | Locked wheel and notice review in the Linux runtime guide. | Transitive advisories, notices, licenses and source review. |
