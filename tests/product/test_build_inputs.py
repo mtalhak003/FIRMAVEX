@@ -255,6 +255,10 @@ def test_linux_installer_uses_this_jobs_compared_wheel_and_downloaded_setup():
         'python -IS FIRMAVEX-Setup.pyz --info | grep -F "$GITHUB_SHA"',
         'python -IS FIRMAVEX-Setup.pyz --wheelhouse "$RUNNER_TEMP/desktop-wheels"',
         'cmp "$bin"/../../*.whl "$RUNNER_TEMP"/downloaded-demo/*.whl',
+        '"$RUNNER_TEMP/firmavex-venv/bin/python" -B -m tools.linux_trial_inventory',
+        '--trial "${bin%/venv/bin}" --wheelhouse "$RUNNER_TEMP/desktop-wheels"',
+        '--revision "$GITHUB_SHA" --setup-sha256 "$setup_hash"',
+        'test -s "$inventory"',
         '"$bin/firmavex-demo" preflight --summary',
         'timeout 60s bash "$GITHUB_WORKSPACE/tools/check_modal_x11.sh" --installed "$bin/firmavex-desktop"',
         '"$bin/firmavex-demo" run --summary --output "$HOME/received"',
@@ -268,6 +272,8 @@ def test_linux_installer_uses_this_jobs_compared_wheel_and_downloaded_setup():
         'python -IS "$GITHUB_WORKSPACE/tools/linux_setup_summary.py"',
         '"$GITHUB_SHA" "$SETUP_ID" "$SETUP_ZIP" "$setup_hash" >> "$GITHUB_STEP_SUMMARY"',
         '::notice title=Verified Linux trial installer::',
+        'sha256sum "$inventory"', 'name: firmavex-linux-inventory-${{ github.sha }}',
+        'path: ${{ runner.temp }}/firmavex-linux-inventory.json', 'if-no-files-found: error',
     )
     for step in steps:
         assert step in job

@@ -140,6 +140,47 @@ is now a byte-for-byte copy from the original source archive. This
 resolves the missing notice for the checked 0.33 dependency only.
 Repeat this comparison on upgrades.
 
+## Installed wheel inventory
+
+The Linux Product job uses the application wheel and lock from the fresh
+installation to rebuild the setup archive in memory. Its SHA-256 must match
+the downloaded installer from the same job. A separate
+`firmavex-linux-inventory-<revision>` artifact contains the inventory JSON.
+Use the JSON digest from the run summary, separate from either ZIP digest.
+
+To reproduce on Linux, use the same reviewed checkout, Python major/minor
+and compression environment as the build. From a build venv with
+`packaging`, set `trial` to the new private directory and `WHEELHOUSE` to
+the directory with the three exact downloaded dependency wheels. Use the
+full merge revision and installer file digest from the trusted job.
+
+```bash
+python -B -m tools.linux_trial_inventory --trial "$trial" \
+    --wheelhouse "$WHEELHOUSE" --revision "$revision" --setup-sha256 "$setup_sha"
+```
+
+The check parses the dependency archives only after matching their outer
+hashes to the compact lock. Each non-RECORD wheel member needs a matching
+RECORD size, SHA-256 and installed file. For the relocated pyelftools
+script it also accounts for pip replacing the interpreter line. The
+report lists ELF files by content, including helpers without extensions,
+and notice candidates by filename or distribution license directory.
+It excludes rewritten RECORDs, generated launchers, bytecode, unexpected
+additional files, host programs and the interpreter. Run on a fresh,
+stable installation. A matching inventory does not grant approval.
+
+On 2027-01-02 the three compact dependency wheels matched the exact
+filename and digest in each PyPI version response. None was yanked and
+the responses listed no advisory IDs. This excludes embedded libraries.
+The local 6.11.1 Essentials wheel contained 277 ELF files, of which 86
+were under plugin directories. The 16 additional files beyond the earlier
+shared-object count were 14 programs and two object files. Shiboken had
+two ELF files. Neither wheel contained a separate notice file. The app
+includes [Qt dependency information](../../packaging/licenses/Qt-trial-notices.txt)
+and the existing GNU LGPLv3 and GPLv3 reference texts. The official Qt
+source endpoint returned HTTP 403 from this environment. Exact module
+notices, corresponding sources and their obligations remain under review.
+
 ## Open review items
 
 - Debian copyright files describe QEMU as GPL v2 overall, GDB primarily

@@ -5,6 +5,7 @@ independent Actions summary. Internal pins only detect payload inconsistency.
 """
 import argparse
 from hashlib import sha256
+import io
 from pathlib import Path
 import re
 import zipfile
@@ -31,33 +32,41 @@ SOURCES = (
 )
 
 
-def build(wheel, revision, output):
+def setup_bytes(revision, wheel, lock):
+    """Reproduce the setup archive from bounded inputs without writing or launching it."""
     if not re.fullmatch('[0-9a-f]{40}', revision):
         raise ValueError('Expected a full Git revision.')
-    wheel = checked_path(_lexical_path(str(wheel), Path.cwd()))
-    output = checked_path(_lexical_path(str(output), Path.cwd()), exists=False)
-    if wheel.name != PAYLOADS[0] or output.suffix != '.pyz':
-        raise ValueError('Expected the current application wheel and a fresh .pyz destination.')
+    if not (0 < len(wheel) <= 16 * 1024 * 1024 and 0 < len(lock) <= 64 * 1024):
+        raise ValueError('Unexpected setup payload size.')
     entries = {name: checked_path(ROOT / name).read_bytes() for name in SOURCES}
     entries['tools/__init__.py'] = b''
     pins = {}
-    for path, limit in ((wheel, 16 * 1024 * 1024), (checked_path(LOCK), 64 * 1024)):
-        with path.open('rb') as stream:
-            payload = stream.read(limit + 1)
-        if not 0 < len(payload) <= limit:
-            raise ValueError('Unexpected setup payload size.')
-        entries[path.name] = payload
-        pins[path.name] = (len(payload), sha256(payload).hexdigest())
+    for name, payload in ((PAYLOADS[0], wheel), (LOCK.name, lock)):
+        entries[name] = payload
+        pins[name] = (len(payload), sha256(payload).hexdigest())
     entries['__main__.py'] = (
         'from tools.install_linux_trial import bundled_main\n'
         f'raise SystemExit(bundled_main({revision!r}, {pins!r}))\n'
     ).encode('ascii')
-    with zipfile.ZipFile(output, 'x', allowZip64=False) as archive:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w', allowZip64=False) as archive:
         for name, data in sorted(entries.items()):
             info = zipfile.ZipInfo(name)
             info.create_system = 3
             info.external_attr = 0o100600 << 16
             archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
+    return buffer.getvalue()
+
+
+def build(wheel, revision, output):
+    wheel = checked_path(_lexical_path(str(wheel), Path.cwd()))
+    output = checked_path(_lexical_path(str(output), Path.cwd()), exists=False)
+    if wheel.name != PAYLOADS[0] or output.suffix != '.pyz':
+        raise ValueError('Expected the current application wheel and a fresh .pyz destination.')
+    with wheel.open('rb') as app, checked_path(LOCK).open('rb') as lock:
+        data = setup_bytes(revision, app.read(16 * 1024 * 1024 + 1), lock.read(64 * 1024 + 1))
+    with output.open('xb') as stream:
+        stream.write(data)
     return sha256(output.read_bytes()).hexdigest()
 
 

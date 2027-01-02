@@ -86,8 +86,11 @@ def test_wheel_contains_product_and_single_legacy_namespace(distributions):
     assert hashlib.sha256(sample).hexdigest() == 'c614e0a34dd67f2ac021d715158664448140f41da15c2bde3ac72d5f3baf691d'
 
 
-@pytest.mark.parametrize("filename", ["pyelftools-LICENSE", "Construct-MIT.txt"])
-def test_parser_notices_survive_packaging(distributions, filename):
+@pytest.mark.parametrize("filename", [
+    "pyelftools-LICENSE", "Construct-MIT.txt", "Qt-trial-notices.txt",
+    "LGPL-3.0-only.txt", "GPL-3.0-only.txt",
+])
+def test_dependency_notices_survive_packaging(distributions, filename):
     _, wheel, source = distributions
     path = "packaging/licenses/" + filename
     expected = (REPOSITORY / path).read_bytes()

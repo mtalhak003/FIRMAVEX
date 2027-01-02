@@ -13,6 +13,9 @@ license-files = [
     "LICENSE",
     "packaging/licenses/pyelftools-LICENSE",
     "packaging/licenses/Construct-MIT.txt",
+    "packaging/licenses/Qt-trial-notices.txt",
+    "packaging/licenses/LGPL-3.0-only.txt",
+    "packaging/licenses/GPL-3.0-only.txt",
 ]
 authors = [{name = "Muhammad Talha Khan"}]
 dependencies = ["pyelftools>=0.32,<1"]

@@ -7,6 +7,38 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2027-01-02 · Batch 64 · Audit the installed Linux trial
+
+Follow [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23) on
+`fix/batch56-1-modal-window`. The Product job now audits the exact
+downloaded setup before running the installed demo. It uploads a separate
+Linux inventory with relative names, wheel and ELF hashes, declared
+licenses and notice files. The [reproduction guide](docs/product/linux-runtime-review.md#installed-wheel-inventory)
+explains coverage and limits. The trial installer remains a single file.
+
+Using this audit on a fresh private install of local build
+`9d4c13420919f4075143dfca91f1f7db2a222dd1` matched 2,717 payloads
+and 279 ELF files across the application and three locked dependency
+wheels. The rebuilt setup matched SHA-256
+`7127cff3bbabc3fe8dc6869b7f854cfe494c53a5b0cadaa663cb7947c31ffc1b`.
+Neither Qt dependency wheel had a separate notice file. The next build
+includes the Qt trial information and GNU LGPLv3/GPLv3 texts in the
+application wheel and sdist. These change the expected file count. Do
+not reuse earlier digests or counts to qualify a new installer.
+
+- The build helper, new inventory tool, workflow, packaging and associated
+  tests and review changed. No pre-existing local edits were present.
+- PySide6 offscreen on prepared Linux with both required-tool flags set
+  to 1 passed 120 tests, zero failures, errors or skips. A subsequent
+  17-test build input selection also passed after the digest annotation
+  change. Whitespace review passed.
+- Run `python -B -m pytest -q --tb=short -ra -p no:cacheprovider tests/product/test_{linux_trial_inventory,build_inputs,verify_linux_demo,packaging,component_inventory,release_bundle}.py`.
+- Verify the current head's two CI runs, installer and inventory before
+  acceptance. Complete per-component notice and source review, including
+  Qt and embedded libraries. PyPI metadata alone cannot clear these
+  dependencies. Physical Ubuntu acceptance and #19 remain open. No
+  publication, merge or redistribution approval is implied.
+
 ## 2027-01-02 · Batch 64 · Verify the upstream Construct license
 
 The initial checkout was clean. Head `e4b9947f037e019c646f446e20e923caa59602b0`
