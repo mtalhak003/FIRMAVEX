@@ -28,9 +28,15 @@
     },
     {
       "name": "pyelftools",
-      "basis": "public domain / BSD portions",
+      "basis": "public domain dedication with separate Construct terms",
       "notice": "packaging/licenses/pyelftools-LICENSE",
       "review": "retain exact package notices"
+    },
+    {
+      "name": "Construct in pyelftools 0.33",
+      "basis": "MIT in the pyelftools 0.33 upstream source archive, all ten Python files matched the locked wheel",
+      "notice": "packaging/licenses/Construct-MIT.txt",
+      "review": "retain the exact Construct LICENSE and recheck on dependency changes"
     },
     {
       "name": "QEMU / GDB / Icarus",

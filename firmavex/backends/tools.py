@@ -163,6 +163,11 @@ def installation_guidance(profile, *, system=None):
     if system == "Linux":
         command = "sudo apt-get install " + packages[0]
         note = "The command applies to Ubuntu/Debian. Other Linux distributions need their equivalent packages."
+        if profile == "riscv32-virt":
+            note += (
+                " On Debian 13, install qemu-system-riscv in place of qemu-system-misc"
+                " to avoid extra emulators. Keep gdb-multiarch."
+            )
     elif system == "Darwin":
         command = "brew install " + packages[1]
         note = "Use the official Homebrew packages; actual capabilities are checked after installation."

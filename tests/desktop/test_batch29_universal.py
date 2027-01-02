@@ -240,3 +240,80 @@ def test_saved_result_navigation_keeps_readable_tabs_and_scrollable_controls(vie
     assert window.tabs.usesScrollButtons() and window.tabs.elideMode() == Qt.TextElideMode.ElideNone
     assert window.tabs.tabText(0) == 'Summary'
     assert controller.calls == []  # Navigation/layout never dispatches work.
+
+
+@pytest.mark.parametrize('size', [(1100, 760), (760, 580)])
+def test_verify_folder_reachable_without_nested_scrolling(view, qtbot, monkeypatch, size):
+    window, controller = view
+    select(window, 'verilog-icarus')
+    window.resize(*size)
+    qtbot.waitUntil(lambda: window.windowHandle().isExposed())
+    button = window.verify_folder_button
+    choices = []
+
+    def cancel_picker(owner, title):
+        choices.append(owner)
+        return ''
+
+    monkeypatch.setattr('firmavex.desktop.universal.QFileDialog.getExistingDirectory', cancel_picker)
+    for scroll in (window.workspace_scroll, window.history_scroll):
+        scroll.verticalScrollBar().setValue(0)
+    # A direct button.click() also works when both scroll areas clip the button.
+    for control in (button, window.cancel_button, window.close_button):
+        center = control.rect().center()
+        assert control.visibleRegion().contains(center)
+        assert window.childAt(control.mapTo(window, center)) is control
+    qtbot.mouseClick(button, Qt.LeftButton)
+    assert choices == [window] and not controller.calls
+
+
+@pytest.mark.parametrize("size", [(1100, 760), (760, 580)])
+def test_footer_targets_stay_put_while_status_wraps(view, qtbot, qapp, size):
+    window, controller = view
+    select(window, "verilog-icarus")
+    window.resize(*size)
+    qtbot.waitUntil(lambda: window.windowHandle().isExposed())
+    controls = (window.verify_folder_button, window.cancel_button, window.close_button)
+
+    def targets(message):
+        window.status_label.setText(message)
+        # A label change queues layout requests on the footer and main window.
+        for _ in range(3):
+            qapp.processEvents()
+        points = [button.mapTo(window, button.rect().center()) for button in controls]
+        for button, point in zip(controls, points):
+            assert window.childAt(point) is button
+        return points
+
+    before = targets("Ready.")
+    label = window.status_label
+    single_line = label.height()
+    assert targets("Saved run opened. Review completion, evidence and cleanup. " * 6) == before
+    assert label.height() > single_line
+    assert label.height() >= label.heightForWidth(label.width())
+    assert targets("Ready.") == before
+    assert not controller.calls
+
+
+def test_verify_folder_shortcut_respects_busy_state(view, qtbot, monkeypatch):
+    window, controller = view
+    select(window, 'verilog-icarus')
+    # On Wayland the widget can report active before its surface gets keyboard focus.
+    qtbot.waitUntil(lambda: window.windowHandle().isExposed() and window.windowHandle().isActive())
+    assert window.isActiveWindow()
+    folder = str(window.data_root / 'saved')
+    choices = []
+
+    def choose(owner, title):
+        choices.append(owner)
+        return folder
+
+    monkeypatch.setattr('firmavex.desktop.universal.QFileDialog.getExistingDirectory', choose)
+    window.source_edit.setFocus()
+    qtbot.waitUntil(window.source_edit.hasFocus)
+    qtbot.keyClick(window.source_edit, Qt.Key_V, Qt.AltModifier)
+    qtbot.waitUntil(lambda: controller.busy)
+    assert not window.verify_folder_button.isEnabled()
+    qtbot.keyClick(window, Qt.Key_V, Qt.AltModifier)
+    assert choices == [window]
+    assert controller.calls == [('backend_verify', {'run_dir': folder})]

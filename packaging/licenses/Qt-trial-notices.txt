@@ -1,0 +1,27 @@
+FIRMAVEX Linux trial — Qt for Python dependency information
+
+The Linux trial installer uses separately obtained PySide6 Essentials
+and Shiboken6 wheels. The application remains under its own MIT license.
+For the 6.11.1 wheels, the Qt for Python Team lists the following options
+in both distributions' METADATA files.
+
+    LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+
+The accompanying LGPL-3.0-only.txt and GPL-3.0-only.txt reproduce the
+GNU Lesser General Public License version 3 and its referenced GNU
+General Public License version 3 for reference. This does not select
+a license on your behalf or determine the license of every Qt library,
+plugin, tool or other component. Check each applicable upstream notice.
+
+The virtual environment loads these libraries dynamically. FIRMAVEX
+does not restrict replacement with compatible modified libraries or
+reverse engineering for debugging such modifications. Modified files
+will differ from the original trial's integrity inventory.
+
+Upstream projects and source information
+https://code.qt.io/cgit/pyside/pyside-setup.git/
+https://download.qt.io/official_releases/QtForPython/
+https://download.qt.io/official_releases/qt/
+
+These references do not constitute a corresponding-source offer.
+Component review and redistribution clearance remain incomplete.

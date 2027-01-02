@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 
 from firmavex.product.errors import ProductError
 from .file_state import path_state, handle_state
@@ -28,8 +29,20 @@ def file_identity(path: str | Path) -> dict:
     return {"path": str(path), "sha256": digest.hexdigest(), "size_bytes": after.st_size}
 
 
+def _which(name: str) -> str | None:
+    if sys.platform != "linux":
+        return shutil.which(name)
+    # Match backend discovery. A project directory must not implicitly
+    # supply a host executable through empty or relative PATH entries.
+    search = os.pathsep.join(
+        entry for entry in os.environ.get("PATH", "").split(os.pathsep)
+        if entry and Path(entry).is_absolute()
+    )
+    return shutil.which(name, path=search) if search else None
+
+
 def _resolve(name: str, supplied: str | None) -> str:
-    selected = supplied or shutil.which(name)
+    selected = supplied or _which(name)
     if selected is None:
         raise ProductError("missing_dependency", f"Required tool not found: {name}")
     path = Path(selected).expanduser().resolve()
@@ -73,8 +86,8 @@ def discover(config=None, *, require_compiler: bool = False, _managed: bool = Tr
     managed = active_tools(_verified=verified) if _managed and needs_managed else {}
     qemu = _resolve("qemu-system-arm", getattr(config, "qemu", None) or managed.get("qemu"))
     supplied_gdb = getattr(config, "gdb", None) or managed.get("gdb")
-    gdb = _resolve("arm-none-eabi-gdb", supplied_gdb or shutil.which("arm-none-eabi-gdb")
-                   or shutil.which("gdb-multiarch") or shutil.which("gdb"))
+    gdb = _resolve("arm-none-eabi-gdb", supplied_gdb or _which("arm-none-eabi-gdb")
+                   or _which("gdb-multiarch") or _which("gdb"))
     supplied_compiler = getattr(config, "compiler", None) or (managed.get("compiler") if require_compiler else None)
     compiler = (_resolve("arm-none-eabi-gcc", supplied_compiler)
                 if require_compiler or supplied_compiler is not None else None)

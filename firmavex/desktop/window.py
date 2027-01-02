@@ -15,7 +15,7 @@ from uuid import uuid4
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, Qt, Signal, QUrl
 from PySide6.QtGui import QAction, QCloseEvent, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
+    QAbstractItemView, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog,
     QFormLayout, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
     QLineEdit, QListWidget, QMainWindow, QMessageBox, QPlainTextEdit,
     QProgressBar, QPushButton, QScrollArea, QSpinBox, QSplitter,
@@ -28,6 +28,7 @@ from firmavex.product.services import _report
 from firmavex.product.firmware import inspect_elf
 from .controller import DesktopController
 from .diagnostics import arm_reproduction_summary, operation_error_text
+from .share_report import can_share_arm, export_arm_summary
 from .workflow import confirmed_export
 from firmavex.product.diagnosis import diagnosis
 from .projects import DesktopProject, application_data_directory, _safe_root
@@ -181,17 +182,20 @@ class MainWindow(QMainWindow):
         if self._universal_window is None:
             self._universal_window = UniversalWindow(data_root=self.data_root, parent=self)
             self._universal_window.setWindowModality(Qt.WindowModality.WindowModal)
+            self._universal_window.active_workspace_closing.connect(self._restore_backend_owner)
             self._universal_window.arm_configuration_requested.connect(self._return_to_arm)
             self._universal_window.runtime_setup_requested.connect(self._backend_setup)
             self._universal_window.controller.idle.connect(self._backend_idle)
-        if self._universal_window._closing:
-            # The busy guard above requires the prior worker/cleanup to finish.
-            # A retained view closed after cancellation may now be opened again.
-            self._universal_window._closing = False
-            self._universal_window._refresh()
+        self._universal_window.resume_after_close()
+        self._universal_window.restore_if_minimized()
         self._universal_window.show()
         self._universal_window.raise_()
         self._universal_window.activateWindow()
+
+    def _restore_backend_owner(self):
+        # Xfwm can minimize the owner alone while its modal child still has focus.
+        if not self._closing and self.isVisible() and self.isMinimized():
+            self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
 
     def _return_to_arm(self):
         if self._universal_window is not None and not self._universal_window.busy:
@@ -488,6 +492,15 @@ class MainWindow(QMainWindow):
         top.addWidget(self.open_run_button)
         top.addWidget(self.inspect_button)
         top.addStretch()
+        self.summary_buttons = {}
+        for extension in ('html', 'pdf'):
+            button = self._button(extension.upper() + '…',
+                                  lambda checked=False, ext=extension: self.save_summary(ext))
+            button.setAccessibleName('Save ' + extension.upper() + ' summary of selected ARM result')
+            button.setToolTip('Save a local summary without paths, logs or input values. '
+                              'Includes the firmware hash. Review before sharing.')
+            self.summary_buttons[extension] = button
+            top.addWidget(button)
         layout.addLayout(top)
         self.run_path_label = QLabel("No run selected")
         self.run_path_label.setWordWrap(True)
@@ -570,6 +583,9 @@ class MainWindow(QMainWindow):
         self.inspect_button.setEnabled(idle and self.active_run is not None)
         has_result = self.result_record is not None
         self.export_button.setEnabled(idle and self.active_run is not None and has_result)
+        shareable = idle and self.active_run is not None and can_share_arm(self.result_record, self.inspection)
+        for button in self.summary_buttons.values():
+            button.setEnabled(shareable)
         trigger = self.result_record.get("triggering_input") if has_result else None
         mode = self.result_record.get("measurement_mode") if has_result else None
         self.reproduce_button.setEnabled(idle and self.active_run is not None and trigger is not None and mode == "real_firmware")
@@ -654,16 +670,19 @@ class MainWindow(QMainWindow):
               self.mutations_spin.value())
 
     def _confirm_discard_editor(self, action):
-        if self._editor_values() != self._editor_snapshot:
-            choice = QMessageBox.question(
-                self, 'Discard unsaved editor changes?',
-                action + ' and discard the current unsaved editor changes? '
-                'Saved projects and test results are retained.',
-                QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
-            )
-            if choice != QMessageBox.Yes:
-                return False
-        return True
+        edits = self._editor_values()
+        if edits == self._editor_snapshot:
+            return True
+        project = self.project
+        choice = QMessageBox.question(
+            self, 'Discard unsaved editor changes?',
+            action + ' and discard the current unsaved editor changes? '
+            'Saved projects and test results are retained.',
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+        )
+        # A nested event loop can change the editor while the question is open.
+        return (choice == QMessageBox.Yes and not self._closing and not self.busy
+                and self.project is project and self._editor_values() == edits)
 
     def _clear_result_selection(self, export_message):
         """Forget only the displayed selection after a successful context change."""
@@ -738,7 +757,7 @@ class MainWindow(QMainWindow):
             return False
 
     def _local_operation(self, operation, callback):
-        if self.busy:
+        if self.busy or self._closing:
             return False
         task = _ProjectTask(operation)
         self._local_task = task
@@ -849,13 +868,24 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self._error(exc.to_dict() if isinstance(exc, ProductError) else {"category": "project_error", "message": str(exc)})
 
+    def _choose_path(self, title, *, file_filter=None):
+        """Treat a choice arriving after shutdown or job start as cancelled."""
+        if self.busy or self._closing:
+            return ""
+        if file_filter is None:
+            path = QFileDialog.getExistingDirectory(self, title)
+        else:
+            path, _ = QFileDialog.getOpenFileName(self, title, "", file_filter)
+        return "" if self.busy or self._closing else path
+
     def import_firmware_revision(self):
         if self.busy or self.project is None:
             return
-        source, _ = QFileDialog.getOpenFileName(self, 'Select new Cortex-M3 ELF build; previous project stays unchanged', '', 'ELF firmware (*.elf);;All files (*)')
+        source = self._choose_path('Select new Cortex-M3 ELF build; previous project stays unchanged',
+                                   file_filter='ELF firmware (*.elf);;All files (*)')
         if not source:
             return
-        parent = QFileDialog.getExistingDirectory(self, 'Choose parent for a fresh revision project')
+        parent = self._choose_path('Choose parent for a fresh revision project')
         if not parent:
             return
         try:
@@ -878,19 +908,17 @@ class MainWindow(QMainWindow):
         return project, project.load_config()
 
     def _pick_open_project(self):
-        if self.busy:
-            return
-        directory = QFileDialog.getExistingDirectory(self, "Open FIRMAVEX project")
+        directory = self._choose_path("Open FIRMAVEX project")
         if directory:
             self.open_project(directory)
 
     def _pick_firmware(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Select compatible Cortex-M3 ELF", "", "ELF firmware (*.elf);;All files (*)")
+        path = self._choose_path("Select compatible Cortex-M3 ELF", file_filter="ELF firmware (*.elf);;All files (*)")
         if path:
             self.firmware_edit.setText(path)
 
     def _pick_project_parent(self):
-        directory = QFileDialog.getExistingDirectory(self, "Choose parent for a new project")
+        directory = self._choose_path("Choose parent for a new project")
         if directory:
             self.project_dir_edit.setText(str(Path(directory) / _fresh_name("project")))
 
@@ -952,7 +980,7 @@ class MainWindow(QMainWindow):
     def install_runtime_pack(self):
         from PySide6.QtWidgets import QInputDialog
         from firmavex.product.runtime_pack import install
-        path, _ = QFileDialog.getOpenFileName(self, "Select trusted runtime pack", "", "Runtime ZIP (*.zip)")
+        path = self._choose_path("Select trusted runtime pack", file_filter="Runtime ZIP (*.zip)")
         if not path:
             return
         digest, accepted = QInputDialog.getText(self, "Verify publisher checksum", "Paste the SHA-256 obtained separately from the trusted publisher. Installation executes tool capability probes. No official runtime pack is distributed yet.")
@@ -960,13 +988,18 @@ class MainWindow(QMainWindow):
             self._local_operation(lambda: install(Path(path), digest.strip()), self._runtime_report)
 
     def show_setup(self):
+        if self._closing:
+            return
+        existing = getattr(self, '_setup_wizard', None)
+        if existing is not None and existing.isVisible():
+            if existing.isMinimized():
+                existing.setWindowState(existing.windowState() & ~Qt.WindowMinimized)
+            existing.raise_()
+            existing.activateWindow()
+            return
         if self.busy:
             return
         from .setup_wizard import SetupWizard
-        existing = getattr(self, '_setup_wizard', None)
-        if existing is not None and existing.isVisible():
-            existing.raise_()
-            return
         self._setup_wizard = SetupWizard(self)
         self._setup_wizard.setAttribute(Qt.WA_DeleteOnClose)
         self._setup_wizard.finished.connect(lambda: setattr(self, "_setup_wizard", None))
@@ -1227,7 +1260,7 @@ class MainWindow(QMainWindow):
         return self._start("inspect", {"run_dir": str(selected)}, output=selected)
 
     def _pick_run(self):
-        directory = QFileDialog.getExistingDirectory(self, "Open saved product run")
+        directory = self._choose_path("Open saved product run")
         if directory:
             self.open_run(directory)
 
@@ -1250,17 +1283,36 @@ class MainWindow(QMainWindow):
                 self._begin_execution(output, count, 'Reproduction')
         self._local_operation(lambda: self._new_result_directory("reproduction"), ready)
 
+    def save_summary(self, extension):
+        run, record = self.active_run, self.result_record
+        if (extension not in self.summary_buttons or self.busy or self._closing
+                or run is None or not can_share_arm(record, self.inspection)):
+            return
+        parent = self._choose_path('Choose a folder outside the run for a new ' + extension.upper() + ' summary')
+        if (not parent or self.busy or self._closing or self.active_run != run
+                or self.result_record is not record or not can_share_arm(record, self.inspection)):
+            return
+        destination = Path(parent) / (_fresh_name('firmavex-summary') + '.' + extension)
+        try:
+            saved = export_arm_summary(record, run, destination)
+        except (ValueError, OSError, RuntimeError):
+            self.status_label.setText('Summary export failed. Choose a writable folder outside the run. '
+                                      'Do not share a partial file.')
+            return
+        self.status_label.setText('Summary saved. Review before sharing: ' + str(saved))
+
     def export_result(self):
         if self.busy or self.active_run is None:
             return
-        parent = QFileDialog.getExistingDirectory(self, "Choose parent folder for a new report export")
-        if parent:
+        source = self.active_run
+        parent = self._choose_path("Choose parent folder for a new report export")
+        if parent and self.active_run == source:
             self._last_export = None
             self.export_status.setText('Checking a new export destination. No completed export is confirmed.')
             self._refresh_enabled()
             try:
                 output = _safe_root(Path(parent) / _fresh_name("firmavex-report"))
-                self._start("export", {"run_dir": str(self.active_run), "output_dir": str(output)}, output=output)
+                self._start("export", {"run_dir": str(source), "output_dir": str(output)}, output=output)
             except (ProductError, ValueError, OSError) as exc:
                 self.export_status.setText('Export did not complete: ' + str(exc) + '\nChoose a fresh writable parent folder; existing results remain unchanged.')
                 self._error(exc.to_dict() if isinstance(exc, ProductError) else {'category': 'export_error', 'message': str(exc)})
@@ -1275,29 +1327,35 @@ class MainWindow(QMainWindow):
                 self.status_label.setText('The system file manager could not open the export. Use the displayed destination path.')
         return self._local_operation(lambda: checked_path(selected, directory=True), opened)
 
-    def recover_current_run(self):
-        if self.busy or self.active_run is None:
-            return
+    def _confirm_run_action(self, title, message):
+        source = self.active_run
+        if self._closing or self.busy or source is None:
+            return None
         choice = QMessageBox.question(
-            self, "Explicit interrupted-state recovery",
-            "This marks interrupted accounting without executing firmware. Unknown work remains unknown. "
-            "Completed records are retained. Continue?", QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+            self, title, message, QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
         )
-        if choice == QMessageBox.Yes:
-            self._start("recover", {"run_dir": str(self.active_run)})
+        # The modal event loop can dispatch shutdown or a selection change.
+        if choice != QMessageBox.Yes or self._closing or self.busy or self.active_run != source:
+            return None
+        return source
+
+    def recover_current_run(self):
+        source = self._confirm_run_action(
+            "Explicit interrupted-state recovery",
+            "This marks interrupted accounting without executing firmware. Unknown work remains unknown. "
+            "Completed records are retained. Continue?",
+        )
+        if source is not None:
+            self._start("recover", {"run_dir": str(source)})
 
     def restart_current_run(self):
-        if self.busy or self.active_run is None:
-            return
-        choice = QMessageBox.question(
-            self, "Restart in a separate new run",
+        source = self._confirm_run_action(
+            "Restart in a separate new run",
             "This restarts in a new run folder. Single-input observations repeat their requested vector; "
             "other runs restart the configured strategy from the beginning. "
             "Previously attempted firmware work can repeat. The old run is retained. Continue?",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
         )
-        if choice == QMessageBox.Yes:
-            source = self.active_run
+        if source is not None:
             budget = ((self.result_record or {}).get("accounting") or {}).get("execution_budget", self.budget_spin.value())
             def ready(output):
                 if self._start("restart", {"run_dir": str(source), "output_dir": str(output)}, output=output):
@@ -1305,22 +1363,27 @@ class MainWindow(QMainWindow):
             self._local_operation(lambda: self._new_result_directory("restart"), ready)
 
     def closeEvent(self, event: QCloseEvent):
+        # Set this even on an idle close. A native picker or a queued setup
+        # callback may return control after the main window has disappeared.
+        self._closing = True
         if self._universal_window is not None:
             self._universal_window.close()
             if self._universal_window.busy:
-                self._closing = True
                 self.status_label.setText("Closing after backend cancellation, persistence, and worker cleanup…")
                 event.ignore()
                 return
         if self.busy:
-            self._closing = True
             self.controller.shutdown()
             self.status_label.setText("Closing after cancellation, persistence, and worker cleanup…")
             self._refresh_enabled()
             event.ignore()
             return
         if not self.controller.shutdown():
-            self._closing = True
             event.ignore()
             return
+        # Hiding the owner alone does not exit a dialog's nested event loop.
+        # Let setup finish any cancellation before dismissing its window.
+        for dialog in self.findChildren(QDialog, options=Qt.FindDirectChildrenOnly):
+            if dialog.isModal() and dialog.isVisible():
+                dialog.reject()
         event.accept()

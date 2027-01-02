@@ -174,3 +174,109 @@ def test_replication_readiness_ci_does_not_launch_a_second_experiment_or_collect
     assert 'continue-on-error' not in section and 'benchmark run' not in section
     assert 'source-check' not in section and 'provenance --tools' not in section
     assert 'evidence/' not in section and 'path: ${{ github.workspace }}' not in section
+
+
+def test_linux_desktop_lock_matches_only_the_reviewed_runtime_wheels():
+    def requirements(name):
+        source = (ROOT / 'packaging' / name).read_text(encoding='utf-8')
+        return [line for line in source.replace('\\\n', '').splitlines()
+                if line and not line.startswith('#')]
+
+    names = {'pyelftools', 'PySide6', 'PySide6_Addons', 'PySide6_Essentials', 'shiboken6'}
+    desktop = requirements('linux-desktop-requirements.lock')
+    assert {line.split('==')[0] for line in desktop} == names
+    assert len(desktop) == len(names)
+    assert set(desktop) <= set(requirements('build-requirements.lock'))
+    compact = requirements('linux-essentials.lock')
+    assert len(compact) == 3
+    assert {line.split('==')[0] for line in compact} == {'pyelftools', 'PySide6_Essentials', 'shiboken6'}
+    assert set(compact) <= set(desktop)
+
+
+def test_x11_input_check_runs_between_demo_upload_and_download():
+    job = _product_job('linux-real-firmware')
+    download = job.index('artifact-ids: ${{ steps.demo_upload.outputs.artifact-id }}')
+    check = job.index('bash tools/check_modal_x11.sh')
+    assert job.index('id: demo_upload') < check < download
+    step = job[:check].rsplit('      - name:', 1)[1]
+    assert 'timeout-minutes: 3' in step
+    assert 'export PATH="$RUNNER_TEMP/firmavex-venv/bin:$PATH"' in step
+    assert 'if:' not in step
+
+
+def test_linux_demo_round_trip_uses_this_upload_and_fresh_locked_install():
+    job = _product_job('linux-real-firmware')
+    assert 'tests/product/test_verify_linux_demo.py' in _product_job('product-unit')
+    assert 'id: demo_upload' in job
+    assert job.index('[[ "$ARTIFACT_ID" =~ ^[0-9]+$') < job.index(
+        'artifact-ids: ${{ steps.demo_upload.outputs.artifact-id }}')
+    assert 'ARCHIVE_SHA256: ${{ steps.demo_upload.outputs.artifact-digest }}' in job
+    checks = job.split('      - name: Check downloaded payloads and run the installed Linux demo', 1)[1]
+    steps = [
+        'diff --no-dereference --brief --recursive "$RUNNER_TEMP/firmavex-offline-demo" "$payload"',
+        'sha256sum --check --strict SHA256SUMS', 'python -m venv "$trial/venv"',
+        '--only-binary=:all: --require-hashes -r packaging/linux-desktop-requirements.lock',
+        'cd "$trial"', '--no-index --no-deps --no-compile "$payload"/*.whl',
+        'firmavex-desktop" --smoke-test', 'firmavex-demo" preflight',
+        'firmavex-demo" run --output "$trial/demo"', 'firmavex-demo" verify "$trial/demo"',
+        'find demo -type f -print0 | sort -z | xargs -0 sha256sum > retained.sha256',
+        'test -s retained.sha256', '"$py" -m pip --isolated uninstall -y firmavex-desktop',
+        'importlib.util.find_spec("firmavex") is None', 'find "$trial/venv/bin"',
+        '"$py" -m pip --isolated check', 'sha256sum --check --strict --quiet retained.sha256',
+    ]
+    for step in steps:
+        assert step in checks
+        checks = checks.split(step, 1)[1]
+
+
+def test_compact_trial_uses_checked_payload_and_transferred_demo_offline():
+    job = _product_job('linux-real-firmware')
+    checks = job.split('sha256sum --check --strict --quiet retained.sha256', 1)[1].split('      - name:', 1)[0]
+    for step in ('python -m zipfile -c "$archive" "$payload"/*.whl', 'python -BS -m tools.install_linux_trial',
+                 '--wheelhouse "$RUNNER_TEMP/desktop-wheels"', 'find_spec("PySide6.QtPdf") is None',
+                 '"$bin/firmavex-demo" preflight', 'cp -a "$trial/demo" received',
+                 '"$bin/firmavex-demo" verify "$HOME/received"', '"$bin/python" -IB "$reports" export',
+                 'uninstall -y firmavex-desktop', '"$py" -IB "$reports" read',
+                 'diff --no-dereference --brief --recursive "$trial/demo" received'):
+        assert step in checks
+        checks = checks.split(step, 1)[1]
+
+
+def test_linux_installer_uses_this_jobs_compared_wheel_and_downloaded_setup():
+    job = _product_job('linux-real-firmware')
+    steps = (
+        'diff --no-dereference --brief --recursive "$RUNNER_TEMP/firmavex-offline-demo" "$payload"',
+        'python -BS -m tools.build_linux_setup --revision "$GITHUB_SHA"',
+        '--wheel "$RUNNER_TEMP"/downloaded-demo/*.whl', 'id: setup_upload',
+        'artifact-ids: ${{ steps.setup_upload.outputs.artifact-id }}',
+        'SETUP_ZIP: ${{ steps.setup_upload.outputs.artifact-digest }}',
+        'diff --no-dereference --brief --recursive "$RUNNER_TEMP/setup-output" "$RUNNER_TEMP/setup-download"',
+        'cd "$RUNNER_TEMP/setup-download"', 'sha256sum FIRMAVEX-Setup.pyz',
+        'python -IS FIRMAVEX-Setup.pyz --info | grep -F "$GITHUB_SHA"',
+        'python -IS FIRMAVEX-Setup.pyz --wheelhouse "$RUNNER_TEMP/desktop-wheels"',
+        'cmp "$bin"/../../*.whl "$RUNNER_TEMP"/downloaded-demo/*.whl',
+        'audit_linux_trial() (',
+        '"$RUNNER_TEMP/firmavex-venv/bin/python" -B -m tools.linux_trial_inventory',
+        '--trial "${bin%/venv/bin}" --wheelhouse "$RUNNER_TEMP/desktop-wheels"',
+        '--revision "$GITHUB_SHA" --setup-sha256 "$setup_hash"',
+        'audit_linux_trial > "$inventory"', 'test -s "$inventory"',
+        '"$bin/firmavex-demo" preflight --summary',
+        'timeout 60s bash "$GITHUB_WORKSPACE/tools/check_modal_x11.sh" --installed "$bin/firmavex-desktop"',
+        '"$bin/firmavex-demo" run --summary --output "$HOME/received"',
+        '"$bin/firmavex-demo" verify --summary "$HOME/received"',
+        '"$bin/python" -IB "$reports" export',
+        'audit_linux_trial | cmp - "$inventory"',
+        'find received summaries -type f -print0', 'test -s before-removal.sha256',
+        'uninstall -y firmavex-desktop', 'find_spec("firmavex") is None',
+        '"$bin/python" -I -m pip --isolated check',
+        'find received summaries -type f -print0', 'cmp - before-removal.sha256',
+        '"$RUNNER_TEMP/firmavex-venv/bin/python" -IB "$reports" read',
+        'python -IS "$GITHUB_WORKSPACE/tools/linux_setup_summary.py"',
+        '"$GITHUB_SHA" "$SETUP_ID" "$SETUP_ZIP" "$setup_hash" >> "$GITHUB_STEP_SUMMARY"',
+        '::notice title=Verified Linux trial installer::',
+        'sha256sum "$inventory"', 'name: firmavex-linux-inventory-${{ github.sha }}',
+        'path: ${{ runner.temp }}/firmavex-linux-inventory.json', 'if-no-files-found: error',
+    )
+    for step in steps:
+        assert step in job
+        job = job.split(step, 1)[1]

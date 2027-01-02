@@ -2,11 +2,87 @@
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QTableWidgetItem
+from PySide6.QtWidgets import QFileDialog, QTableWidgetItem
 
 from tests.desktop.test_universal import view
 from tests.product.test_regression import setup_set
 from firmavex.product import regression, workspace
+
+
+@pytest.mark.parametrize('method,action,pending', [
+    ('open', 'open', 'open'),
+    ('open_results', 'inspect', 'inspect'),
+    ('select_previous', 'inspect', 'previous'),
+    ('export_report', 'export', 'export'),
+])
+def test_regression_picker_discards_choice_after_close_and_reuse(
+        view, tmp_path, monkeypatch, method, action, pending):
+    window, controller = view
+    panel = window.regression_panel
+    window.tabs.setCurrentWidget(panel)
+    panel.current_run = {'directory': str(tmp_path / 'current')}
+    review = panel.aggregate_review = {'status': 'verified'}
+    owners = []
+
+    def close_during_pick(owner, title):
+        owners.append(owner)
+        picker = QFileDialog(owner, title, str(tmp_path))
+        picker.setOption(QFileDialog.Option.DontUseNativeDialog)
+        picker.setFileMode(QFileDialog.FileMode.Directory)
+        picker.open()
+        try:
+            assert picker.isVisible() and window.close()
+            assert not picker.isVisible()
+        finally:
+            if picker.isVisible():
+                picker.reject()
+        window.show()
+        # Simulate a native picker delivering a late result after dismissal.
+        return str(tmp_path / 'stale')
+
+    monkeypatch.setattr(QFileDialog, 'getExistingDirectory', close_during_pick)
+    choose = getattr(panel, method)
+    choose()
+    assert owners == [window]  # Only the workspace can dismiss its direct modal pickers.
+    assert not controller.calls and panel.pending is None
+    assert panel.aggregate_review is review
+
+    fresh = str(tmp_path / 'fresh')
+    monkeypatch.setattr(QFileDialog, 'getExistingDirectory', lambda *args: fresh)
+    choose()
+    (command, payload), = controller.calls
+    assert command == 'backend_regression' and payload['action'] == action
+    assert panel.pending == pending
+    if action == 'export':
+        assert Path(payload['output_dir']).parent == Path(fresh)
+        assert payload['directory'] == panel.current_run['directory']
+    else:
+        assert payload['directory'] == fresh
+
+
+@pytest.mark.parametrize('replaced', ['current_run', 'previous_run'])
+def test_regression_export_aborts_if_selection_changes_in_picker(view, tmp_path, monkeypatch, replaced):
+    window, controller = view
+    panel = window.regression_panel
+    panel.current_run = {'directory': 'current'}
+    panel.previous_run = {'directory': 'previous'}
+
+    def replace_selection(*args):
+        setattr(panel, replaced, {'directory': 'different'})
+        return str(tmp_path)
+
+    monkeypatch.setattr(QFileDialog, 'getExistingDirectory', replace_selection)
+    panel.export_report()
+    assert not controller.calls and panel.pending is None
+
+
+def test_refused_previous_run_inspection_leaves_no_pending_selection(view, tmp_path, monkeypatch):
+    window, controller = view
+    panel = window.regression_panel
+    monkeypatch.setattr(QFileDialog, 'getExistingDirectory', lambda *args: str(tmp_path))
+    monkeypatch.setattr(controller, 'start', lambda *args: False)
+    panel.select_previous()
+    assert panel.pending is None and panel.previous_run is None
 
 
 def test_open_test_set_never_executes_or_grants_consent(view, tmp_path):
@@ -99,7 +175,6 @@ def test_list_named_sets_and_clear_previous_without_execution(view, tmp_path):
 def test_dashboard_verification_comparison_and_export_workflow(view, tmp_path, monkeypatch):
     from tests.product.test_regression_review import session
     from firmavex.product import regression_review
-    from firmavex.desktop import regression as regression_ui
     window, controller = view
     saved, run = session(tmp_path, monkeypatch)
     panel = window.regression_panel
@@ -127,7 +202,7 @@ def test_dashboard_verification_comparison_and_export_workflow(view, tmp_path, m
     assert panel.comparison.rowCount() == 0
     controller.finish(regression.operation(controller.calls[-1][1]))
     assert panel.comparison.item(0, 3).text() == 'same'
-    monkeypatch.setattr(regression_ui.QFileDialog, 'getExistingDirectory', lambda *a: str(tmp_path))
+    monkeypatch.setattr(QFileDialog, 'getExistingDirectory', lambda *a: str(tmp_path))
     panel.export_report()
     assert panel.results.item(0, 4).text() == 'unverified'
     payload = controller.calls[-1][1]

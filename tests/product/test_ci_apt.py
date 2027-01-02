@@ -14,6 +14,8 @@ PACKAGES = (
     'gcc', 'gcc-arm-none-eabi', 'gcc-riscv64-unknown-elf', 'qemu-system-arm',
     'qemu-system-misc', 'gdb-multiarch', 'iverilog', 'libegl1', 'libgl1',
     'libopengl0', 'libxkbcommon-x11-0', 'libxcb-cursor0', 'bubblewrap',
+    'libxcb-icccm4', 'libxcb-keysyms1', 'xvfb', 'xauth', 'dbus-daemon',
+    'x11-utils', 'xfwm4', 'xdotool',
 )
 OPTIONS = ['-o', 'Acquire::Retries=0', '-o', 'Acquire::http::Timeout=30',
            '-o', 'Acquire::https::Timeout=30']

@@ -23,8 +23,15 @@ simulation results do not establish physical hardware or FPGA qualification.
 
 ## Branch and work preservation
 
-- Develop on `product/desktop-batch11`. Confirm the branch and Git status before
-  working. Do not modify `main` or change branches without explicit user approval.
+- For Beta 0.1 resume on `fix/batch56-1-modal-window` (PR #23) or a verified
+  authorized successor. Keep `main` protected. In the prepared cloud environment
+  run `source /workspace/firmavex-env/activate`, then `cd /workspace/FIRMAVEX`.
+  Verify the repository and current remote tip, check active branches, worktrees,
+  PRs, issues and CI for overlap, then read [ROADMAP.md](ROADMAP.md) and
+  [STATUS.md](STATUS.md). Record any service you could not inspect.
+- Use scoped status and diff commands, e.g. `git status -sb -- . ':!evidence'`.
+  Stage only named reviewed files. Check the branch again before a normal push.
+  Use truthful authorship. Never force push, merge to main or publish a release.
 - Preserve all existing uncommitted changes and untracked files. Do not overwrite,
   discard, clean, reset, or delete work to simplify a task.
 - Never access, inspect, modify, stage, or upload `evidence/windows-sandbox/`.
@@ -52,7 +59,7 @@ simulation results do not establish physical hardware or FPGA qualification.
   FIRMAVEX_REQUIRE_RUNTIME=1 .venv/bin/python -m pytest -q tests/product/test_runtime.py
   QT_QPA_PLATFORM=offscreen FIRMAVEX_REQUIRE_RUNTIME=1 .venv/bin/python -m pytest -q tests/product tests/desktop
   .venv/bin/python -m pytest -q tests/backends
-  git diff --check
+  git diff --check -- . ':!evidence'
   ```
 
 - Desktop tests require PySide6 and pytest-qt. Headless runs use
@@ -67,6 +74,14 @@ simulation results do not establish physical hardware or FPGA qualification.
   research campaigns as a substitute for regression tests.
 
 ## Reporting and qualification
+
+- Follow the approved batch order, continuing independent work when a physical
+  gate is blocked. Before each session ends update STATUS.md with verified
+  revisions, results, missing evidence and the next actionable step. Make the
+  instructions reproducible from GitHub without local scratch files. Never commit
+  private diagnostics, raw evidence, credentials or generated trial packages.
+- Only stage and push tested development changes and update their PR under
+  explicit user authorization. Batch 66 always requires separate final approval.
 
 - Report the branch, exact commands and environment flags, exact passed, failed,
   errored, and skipped counts, and skipped-test reasons when available. State

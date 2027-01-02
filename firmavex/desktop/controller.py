@@ -192,6 +192,9 @@ class DesktopController(QObject):
         self._thread = task
         self._cancel_event = cancellation
         self._busy = True
+        diagnostics = active_qt_diagnostics()
+        if diagnostics is not None and command == "backend_verify":
+            diagnostics.verification_event("started")
         self.busy_changed.emit(True)
         task.start()
         return True
@@ -201,7 +204,12 @@ class DesktopController(QObject):
         self._require_owner_thread()
         if not self._busy or self._cancel_event is None:
             return False
+        first_request = not self._cancel_event.is_set()
         self._cancel_event.set()
+        diagnostics = active_qt_diagnostics()
+        if (first_request and diagnostics is not None and self._thread is not None
+                and self._thread.command == "backend_verify"):
+            diagnostics.verification_event("cancel_requested")
         return True
 
     @Slot(result=bool)
@@ -244,6 +252,9 @@ class DesktopController(QObject):
                 _error_record(ProductError("desktop_worker_failure", "Background job ended without a final record.")),
             )
         kind, value = terminal
+        diagnostics = active_qt_diagnostics()
+        if diagnostics is not None and task.command == "backend_verify":
+            diagnostics.verification_event(kind, value.get("status") if kind == "result" else None)
         if kind == "result":
             self.result.emit(value)
         else:

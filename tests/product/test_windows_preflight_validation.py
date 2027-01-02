@@ -784,6 +784,8 @@ def test_git_uses_only_the_explicit_validated_absolute_executable(tmp_path, monk
 @pytest.mark.parametrize('executable', [None, 'git', 'relative/git.exe'],
                          ids=['not-supplied', 'bare-path-search', 'relative'])
 def test_git_never_falls_back_to_path_for_missing_or_relative_selection(tmp_path, monkeypatch, executable):
+    # Exercise relative selection independently of checkout path exclusions.
+    monkeypatch.chdir(tmp_path)
     def forbidden(*args, **kwargs): raise AssertionError('Unvalidated Git was dispatched')
     monkeypatch.setattr(subprocess, 'run', forbidden)
     with pytest.raises(validation.ValidationError):

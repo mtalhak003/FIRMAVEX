@@ -1,9 +1,11 @@
 """UI tests use explicitly synthetic records, never firmware measurements."""
+import os
 from pathlib import Path
 import threading
 import time
 import pytest
 from PySide6.QtCore import QObject, Signal, QTimer, Qt
+from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog
 from firmavex.desktop import window as ui
 from firmavex.product.config import ProductConfig
 from firmavex.product.errors import ProductError
@@ -249,6 +251,255 @@ def test_cancellation_and_close_wait_for_cleanup_without_blocking(view,qtbot):
     assert 'Closing after cancellation' in w.status_label.text()
     c.finish(error={'category':'cancelled','message':'cancelled synthetic test','details':{}})
     qtbot.waitUntil(lambda:not w.isVisible())
+
+
+def test_main_close_releases_saved_run_picker(view, tmp_path, monkeypatch):
+    window, controller = view
+    observed = {}
+
+    def pick(owner, title):
+        picker = QFileDialog(owner, title, str(tmp_path))
+        picker.setOption(QFileDialog.Option.DontUseNativeDialog)
+        picker.setFileMode(QFileDialog.FileMode.Directory)
+
+        def close_owner():
+            try:
+                observed['active'] = QApplication.activeModalWidget() is picker
+                observed['closed'] = window.close()
+                observed['dismissed'] = not picker.isVisible()
+            finally:
+                if picker.isVisible():
+                    picker.reject()  # Keep a failing test out of the nested loop.
+
+        QTimer.singleShot(0, close_owner)
+        assert picker.exec() == QFileDialog.DialogCode.Rejected
+        return str(tmp_path / 'late-selection')
+
+    monkeypatch.setattr(QFileDialog, 'getExistingDirectory', pick)
+    window._pick_run()
+    assert observed == {'active': True, 'closed': True, 'dismissed': True}
+    assert not controller.calls and window.active_run is None
+    assert not window.isVisible() and QApplication.activeModalWidget() is None
+
+
+@pytest.mark.parametrize('maximized', [False, True])
+def test_reopen_minimized_setup_restores_same_wizard(view, qtbot, maximized):
+    window, controller = view
+    window.show_setup()
+    wizard = window._setup_wizard
+    initial_size = wizard.size()
+    state = Qt.WindowMaximized if maximized else Qt.WindowNoState
+    wizard.setWindowState(state | Qt.WindowMinimized)
+    assert wizard.isMinimized() and QApplication.activeModalWidget() is wizard
+    window.show_setup()
+    assert window._setup_wizard is wizard and not wizard.isMinimized()
+    qtbot.waitUntil(lambda: wizard.windowHandle().isExposed())
+    assert wizard.isMaximized() == maximized and QApplication.activeModalWidget() is wizard
+    if maximized and os.environ.get('FIRMAVEX_TEST_XVFB_DISPLAY'):
+        # Under the dedicated 1600x1100 Xfwm display, check that the manager
+        # actually resized the dialog. The Qt state bit alone can be stale.
+        qtbot.waitUntil(lambda: wizard.width() > initial_size.width()
+                        and wizard.height() > initial_size.height())
+        assert wizard.isMaximized() and QApplication.activeModalWidget() is wizard
+    wizard.reject()
+    assert QApplication.activeModalWidget() is None and not controller.calls
+
+
+def test_cancel_setup_from_backend_releases_owner_and_allows_reuse(view, qtbot):
+    window, controller = view
+    assert window.open_backend('verilog-icarus')
+    backend = window._universal_window
+    backend.setup_button.click()
+    wizard = window._setup_wizard
+    assert not backend.isVisible() and QApplication.activeModalWidget() is wizard
+
+    wizard.check()
+    wizard.reject()
+    assert controller.cancelled and wizard.pending_reject
+    assert QApplication.activeModalWidget() is wizard
+    assert not window.open_backend('verilog-icarus')
+    controller.finish(error={'category': 'cancelled', 'message': 'cancelled', 'details': {}})
+    qtbot.waitUntil(lambda: QApplication.activeModalWidget() is None)
+    assert window._setup_wizard is None and not (window.data_root / 'first-launch.json').exists()
+
+    nav = window.navigation
+    qtbot.mouseClick(nav.viewport(), Qt.LeftButton, pos=nav.visualItemRect(nav.item(1)).center())
+    assert window.pages.currentIndex() == 1
+    assert window.open_backend('verilog-icarus')
+    assert window._universal_window is backend and QApplication.activeModalWidget() is backend
+    assert backend.close() and QApplication.activeModalWidget() is None
+    assert [command for command, _ in controller.calls] == ['doctor']
+
+
+def test_setup_cancel_then_main_close_finishes_wizard_once(view):
+    window, controller = view
+    window.show_setup()
+    wizard = window._setup_wizard
+    results = []
+    wizard.finished.connect(results.append)
+    wizard.check()
+    wizard.reject()
+    assert controller.cancelled and not window.close()
+    assert not results and QApplication.activeModalWidget() is wizard
+    controller.finish(error={'category': 'cancelled', 'message': 'cancelled', 'details': {}})
+    assert results == [wizard.DialogCode.Rejected]
+    assert not window.isVisible() and QApplication.activeModalWidget() is None
+    assert window._setup_wizard is None and not (window.data_root / 'first-launch.json').exists()
+
+
+def test_reopen_busy_setup_restores_wizard_without_starting_another_check(view, qtbot):
+    window, controller = view
+    window.show_setup()
+    wizard = window._setup_wizard
+    wizard.check()
+    wizard.showMinimized()
+    assert wizard.isMinimized() and controller.busy
+    window.show_setup()
+    assert window._setup_wizard is wizard and not wizard.isMinimized()
+    qtbot.waitUntil(lambda: wizard.windowHandle().isExposed())
+    assert QApplication.activeModalWidget() is wizard and not wizard.runtime.check.isEnabled()
+    assert [command for command, _ in controller.calls] == ['doctor']
+    wizard.reject()
+    controller.finish(error={'category': 'cancelled', 'message': 'cancelled', 'details': {}})
+    assert QApplication.activeModalWidget() is None
+
+
+@pytest.mark.parametrize('checking', [False, True])
+def test_main_close_rejects_setup_after_cleanup(view, checking):
+    window, controller = view
+    window.show_setup()
+    wizard = window._setup_wizard
+    assert QApplication.activeModalWidget() is wizard
+    if checking:
+        wizard.check()
+        assert controller.busy and not window.close()
+        assert controller.cancelled and window.isVisible() and wizard.isVisible()
+        controller.finish(error={'category': 'cancelled', 'message': 'cancelled', 'details': {}})
+    else:
+        assert window.close()
+    assert not window.isVisible() and QApplication.activeModalWidget() is None
+    assert window._setup_wizard is None
+    window.show_setup()  # A first-launch callback may already be queued.
+    assert window._setup_wizard is None
+    assert not (window.data_root / 'first-launch.json').exists()
+    assert [command for command, _ in controller.calls] == (['doctor'] if checking else [])
+
+
+@pytest.mark.parametrize('close_at', ['file', 'checksum'])
+def test_closed_main_ignores_late_runtime_pack_answers(view, tmp_path, monkeypatch, close_at):
+    window, controller = view
+    prompts = []
+    installs = []
+
+    def choose(*args):
+        if close_at == 'file':
+            assert window.close()
+        return str(tmp_path / 'runtime.zip'), ''
+
+    def confirm(*args):
+        prompts.append('checksum')
+        assert window.close()
+        return '0' * 64, True
+
+    monkeypatch.setattr(QFileDialog, 'getOpenFileName', choose)
+    monkeypatch.setattr(QInputDialog, 'getText', confirm)
+    monkeypatch.setattr('firmavex.product.runtime_pack.install', lambda *args: installs.append(args))
+    window.install_runtime_pack()
+    assert prompts == ([] if close_at == 'file' else ['checksum'])
+    assert not window.busy and not installs and not controller.calls
+
+
+@pytest.mark.parametrize('change', ['close', 'edit', 'switch_project', 'start_job', 'decline', 'confirm'])
+def test_new_project_rechecks_editor_after_discard_prompt(view, tmp_path, monkeypatch, change):
+    window, controller = view
+    original = adopt(window, tmp_path)
+    window.firmware_edit.setText('unsaved.elf')
+    before = window._editor_snapshot
+
+    def answer(owner, title, text, buttons, default):
+        assert owner is window and default == ui.QMessageBox.No
+        if change == 'close':
+            assert window.close()
+        elif change == 'edit':
+            window.firmware_edit.setText('newer.elf')
+        elif change == 'switch_project':
+            window.project = SyntheticProject(tmp_path / 'other', original.config)
+        elif change == 'start_job':
+            window.check_tools()
+            assert controller.busy
+        return ui.QMessageBox.No if change == 'decline' else ui.QMessageBox.Yes
+
+    monkeypatch.setattr(ui.QMessageBox, 'question', answer)
+    assert window.new_project() is (change == 'confirm')
+    if change == 'confirm':
+        assert not window.firmware_edit.text()
+        assert window._editor_snapshot == window._editor_values()
+    else:
+        assert window.firmware_edit.text() == ('newer.elf' if change == 'edit' else 'unsaved.elf')
+        assert window._editor_snapshot == before
+
+
+@pytest.mark.parametrize('action', ['recover', 'restart'])
+@pytest.mark.parametrize('change', ['already_closed', 'close', 'switch_run', 'decline', 'confirm'])
+def test_run_confirmation_stays_with_live_owner_and_selected_run(
+        view, tmp_path, monkeypatch, qtbot, action, change):
+    window, controller = view
+    source = tmp_path / 'original'
+    window.active_run = source
+    prompts = []
+    outputs = []
+
+    def answer(owner, title, text, buttons, default):
+        assert owner is window and default == ui.QMessageBox.No
+        prompts.append(title)
+        if change == 'close':
+            assert window.close()
+        elif change == 'switch_run':
+            window.active_run = tmp_path / 'other'
+        return ui.QMessageBox.No if change == 'decline' else ui.QMessageBox.Yes
+
+    def allocate(kind):
+        outputs.append(kind)
+        return tmp_path / 'new'
+
+    monkeypatch.setattr(ui.QMessageBox, 'question', answer)
+    monkeypatch.setattr(window, '_new_result_directory', allocate)
+    if change == 'already_closed':
+        assert window.close()
+    if action == 'recover':
+        window.recover_current_run()
+    else:
+        window.restart_current_run()
+    qtbot.waitUntil(lambda: window._local_task is None)
+    assert len(prompts) == (0 if change == 'already_closed' else 1)
+    assert outputs == (['restart'] if change == 'confirm' and action == 'restart' else [])
+    assert [(command, args['run_dir']) for command, args in controller.calls] == (
+        [(action, str(source))] if change == 'confirm' else [])
+
+
+@pytest.mark.parametrize('change', ['close', 'switch_run', 'start_job'])
+def test_export_ignores_outdated_folder_choice(view, tmp_path, monkeypatch, change):
+    window, controller = view
+    window.active_run = tmp_path / 'original'
+    window._last_export = tmp_path / 'earlier-report'
+    before = window.export_status.text()
+
+    def choose(*args):
+        if change == 'close':
+            assert window.close()
+        elif change == 'switch_run':
+            window.active_run = tmp_path / 'other'
+        else:
+            window.check_tools()
+            assert controller.busy
+        return str(tmp_path)
+
+    monkeypatch.setattr(QFileDialog, 'getExistingDirectory', choose)
+    window.export_result()
+    assert window.export_status.text() == before
+    assert window._last_export == tmp_path / 'earlier-report'
+    assert [command for command, _ in controller.calls] == (['doctor'] if change == 'start_job' else [])
+
 
 def test_failed_reproduction_cannot_point_to_previous_discovery(view,tmp_path):
     w,c=view; w.active_run=tmp_path/'old'; w.result_record={'measurement_mode':'synthetic_test','triggering_input':[2,1]}

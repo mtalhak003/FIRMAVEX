@@ -19,13 +19,20 @@ def main(argv: list[str] | None = None) -> int:
     try:
         from PySide6.QtCore import QCoreApplication, QTimer
         from PySide6.QtWidgets import QApplication
-        from .qt_diagnostics import install_qt_diagnostics_from_environment
-        from .window import MainWindow
     except ModuleNotFoundError as exc:
         if exc.name and exc.name.startswith("PySide6"):
             print("FIRMAVEX Desktop needs PySide6. Install with: python -m pip install 'firmavex-desktop[desktop]'", file=sys.stderr)
             return 2
         raise
+    except ImportError as exc:
+        if not sys.platform.startswith("linux") or "cannot open shared object file" not in str(exc):
+            raise
+        print(f"Qt could not load a Linux system library: {exc}\n"
+              "Install the Ubuntu host packages in README.md (Install and launch), "
+              "then retry firmavex-desktop --smoke-test.", file=sys.stderr)
+        return 2
+    from .qt_diagnostics import install_qt_diagnostics_from_environment
+    from .window import MainWindow
     QCoreApplication.setOrganizationName("FIRMAVEX")
     QCoreApplication.setApplicationName("FIRMAVEX Desktop")
     application = QApplication.instance() or QApplication([sys.argv[0]])

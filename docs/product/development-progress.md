@@ -2558,3 +2558,59 @@ remains NOT RUN: a recreated Cloud container is not independently reviewed host
 evidence. Main, PR #15, frozen research/original evidence, runtime pins, admission,
 signing and namespace policy remain unchanged. The MEDIUM concurrent-parent-
 replacement limitation remains unresolved; no CI dispatch or release occurs.
+
+## 2026-12-24 — Batch 56.1: modal-window investigation (Issue #19)
+
+The [WSLg retest record](desktop.md#batch-561-investigation-of-issue-19)
+dates this entry. Building on Batch 56, opt-in diagnostics now capture close
+decisions and Qt surface state. Offscreen tests exercise deferred closure,
+modal reuse, navigation and supervised exports with simulated directory choices.
+WindowModal, execution exclusion and cleanup remain unchanged.
+
+Both WSLg export manifests verified. The operator reported responsive navigation
+after export on Wayland and XCB. Rotation limits reconstruction of the original
+incident. Its cause, verification cancellation and extended single-instance
+Wayland behavior remain open. Linux beta acceptance remains **NO-GO**.
+
+## 2026-12-25 — Linux trial work after Batch 56.1
+
+The checkout and remote branch `fix/batch56-1-modal-window` matched
+`a4f2fec37b874e30d02b5fe9e5dbd56363853bcb` before these working-tree changes.
+These observations from the [Linux trial](linux-beta-acceptance.md) support
+the [approved roadmap](../../ROADMAP.md). See [current status](../../STATUS.md)
+for the release decision and pending acceptance steps.
+
+- Tested Cancel, backend close and main close during supervised verification. A test-owned child delayed its second digest. The first hash matched, the second check was cancelled and the third remained unchecked. The worker exited and its pipes closed before reuse.
+- Fixed a refused verification replacing a completed session. Both immediate refusal and synchronous protocol error now preserve the previous folder, progress and rows.
+- Fixed the verification table losing its entire viewport at 760×580. Review controls scroll while Cancel and Close workspace stay in the footer. Ctrl+W closes an idle workspace.
+- Added opt-in session IDs and distinct verification start, cancellation request and terminal records. Filtered propagated child-widget events after they rotated away most of a short XCB retest.
+- Added a read-only demo ZIP checker in the reviewed checkout. It requires a separate outer digest and checks the exact member set, CRCs and checksum file.
+- Added a five-package runtime lock checked against the existing build lock. A fresh CPython 3.12 environment installed these wheels offline after separate acquisition.
+- Added a CI upload identity check, download by ID, payload comparison and installed smoke, preflight, run and verification steps. Local shell rehearsal passed. Remote Actions execution is pending.
+- A fresh install of the local demo wheel matched all 143 application files. All six trusted CLI outcomes matched the Batch 55 case table.
+- The installed application reopened the HDL pass, verified the VCD and exported both reports. All 15 listed hashes matched. Twelve XCB cycles exercised the button, shortcut and Qt close, then main navigation.
+- Verification accepted 117 files in a read-only copy with process creation disabled. Changed waveform and ARM result, partial marker and unexpected file copies were rejected. Empty-PATH preflight blocked execution.
+- Public release remains **NO-GO**. Preserve the exact CI artifact and its independent digest, complete physical desktop testing and resolve the remaining release approvals.
+
+The local ZIP was built from the working tree before this log entry. Its SHA-256
+was `6efd798cfe73a5fd00fbf9eef662844e076b3df8d82f681e98c0a551bc7b5f52`.
+The local wheel was `d2d3432e8f89a10621afbe5402563606cd75097c80dc66689923a566c4a23e85`.
+These hashes identify a local rehearsal only. The ZIP checker used a locally
+computed digest. The installed Qt trial used Xvfb, scripted input and directory
+choices, with no WSLg or operator acceptance. The original inaccessible modal
+remains unexplained. Neither verification nor export dispatched firmware.
+
+A first broad run exposed one unintended dependency on a Windows candidate
+helper in the source manifest and four synthetic path tests that used the
+forbidden checkout as their base. The checker stays in the reviewed checkout.
+The tests now use private temporary paths. Production preflight restrictions
+and Windows qualification pins are unchanged.
+
+Final required-tool checks on Linux used `FIRMAVEX_REQUIRE_RUNTIME=1` and
+`FIRMAVEX_REQUIRE_BACKENDS=1`. The offscreen product, backend and desktop suites
+passed **3,991** tests with **21 skipped** for native Windows, explicit
+Windows candidates and a macOS path alias. The separate research regressions
+passed **1,392**. The two selections total **5,383 passed, 21 skipped,
+zero failures or errors**. An overlapping XCB selection passed **148**.
+The final CI-input check passed **14** tests after the identity check moved
+ahead of download. No remote run or native Windows validation was performed.

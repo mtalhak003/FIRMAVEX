@@ -559,23 +559,98 @@ def run(output, *, cancel_event=None, event_callback=None, timing_callback=None)
         raise
 
 
+def _print_readiness(result):
+    print('Runtime check only. No firmware or testbench was run.')
+    if result['host'] != 'linux':
+        print('The offline demo requires Linux.')
+        return
+    packages = []
+    checks = (
+        ('ARM Cortex-M3', 'qemu-system-arm', 'gdb-multiarch'),
+        ('RISC-V RV32', 'qemu-system-misc', 'gdb-multiarch'),
+        ('Verilog', 'iverilog'),
+    )
+    for profile, (label, *tools) in zip(PROFILES, checks, strict=True):
+        ready = result['profiles'].get(profile, {}).get('ready') is True
+        print(label, '— ready' if ready else '— check tools and compatibility')
+        if not ready:
+            packages.extend(tools)
+    if packages:
+        print('On Ubuntu 24.04, install any missing packages from trusted repositories:')
+        print('sudo apt install', *dict.fromkeys(packages))
+        print('Then retry the check. If blocked, run preflight without --summary for details.')
+    else:
+        print('Open FIRMAVEX Desktop and choose Guide to your first test (optional).')
+
+
+def _print_progress(event):
+    if event.get('phase') == 'case_complete':
+        print(f"{event['completed_cases']}/{len(CASES)} checked {event['case']}", flush=True)
+
+
+def _print_summary(command, result):
+    if command == 'preflight':
+        _print_readiness(result)
+    elif result['status'] != {'run': 'completed', 'verify': 'verified'}[command]:
+        raise ValueError('Unexpected demo outcome')
+    elif command == 'run':
+        # run() only returns after all observations and the saved inventory agree.
+        print(f"All {result['completed_cases']} examples matched their expected outcomes.")
+        print('The ARM failure, RV32 trigger and invalid Verilog output are intentional.')
+        print('Open the reports folder inside your output directory to review each case.')
+        print('These emulator and simulation results do not establish hardware safety.')
+    else:
+        print(f"Checked {result['files_checked']} saved files across {result['completed_cases']} examples.")
+        print('The saved records agree. No firmware or testbench was run.')
+        print('This check cannot authenticate the original execution.')
+
+
+def _print_failure(command, exc):
+    category = getattr(exc, 'category', None)
+    if command == 'verify':
+        print('Could not verify the saved demo. Keep the files and check that you selected the complete output folder.')
+    elif command == 'run' and category == 'output_exists':
+        print('That output folder already exists. Choose a new folder to run again or use verify to check the saved demo.')
+    elif command == 'run' and category == 'missing_dependency':
+        print('Runtime checks failed. Run firmavex-demo preflight --summary for setup guidance.')
+    else:
+        print('The check did not finish. Keep any partial output and check the Linux trial requirements.')
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    commands.add_parser('preflight', help='Probe trusted installed host tools; never install or execute guest inputs.')
+    check = commands.add_parser('preflight', help='Probe trusted installed host tools; never install or execute guest inputs.')
+    check.add_argument('--summary', action='store_true', help='Show readiness and Ubuntu setup steps instead of JSON.')
     execute = commands.add_parser('run', help='Run six fixed trusted observations in a fresh external directory.')
     execute.add_argument('--output', required=True)
     inspect = commands.add_parser('verify', help='Read-only saved archive consistency; no runtime probes or guest execution.')
     inspect.add_argument('output')
+    execute.add_argument('--summary', action='store_true', help='Show progress and explain expected outcomes instead of JSON.')
+    inspect.add_argument('--summary', action='store_true', help='Explain the saved-file check instead of printing JSON.')
     args = parser.parse_args(argv)
     try:
-        result = preflight() if args.command == 'preflight' else (run(args.output) if args.command == 'run' else verify(args.output))
-        print(json.dumps(result, sort_keys=True, allow_nan=False))
+        if args.command == 'preflight':
+            result = preflight()
+        elif args.command == 'run':
+            result = run(args.output, event_callback=_print_progress if args.summary else None)
+        else:
+            result = verify(args.output)
+        if args.summary:
+            _print_summary(args.command, result)
+        else:
+            print(json.dumps(result, sort_keys=True, allow_nan=False))
         return 0 if result.get('status') in {'ready', 'completed', 'verified'} else 1
     except KeyboardInterrupt:
+        if args.summary:
+            print('Cancelled. Keep any partial output. Nothing will restart automatically.')
+            return 130
         print(json.dumps({'status': 'cancelled', 'message': 'Preserve partial output; no automatic retry.'}))
         return 130
     except (ProductError, OSError, ValueError) as exc:
+        if args.summary:
+            _print_failure(args.command, exc)
+            return 1
         print(json.dumps({'status': 'failed', 'category': getattr(exc, 'category', type(exc).__name__),
                           'message': 'Demo/preflight verification failed. Preserve output and inspect the documented requirements.'}))
         return 1

@@ -6,7 +6,7 @@ from uuid import uuid4
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
     QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView, QCheckBox,
-    QPlainTextEdit, QFileDialog, QPushButton, QGridLayout, QScrollArea, QComboBox)
+    QPlainTextEdit, QPushButton, QGridLayout, QScrollArea, QComboBox)
 
 from .workflow import display_text, input_vector
 
@@ -220,7 +220,7 @@ class RegressionPanel(QWidget):
         except ValueError as error:
             self.local_error(error)
 
-    def start(self, action, **payload):
+    def start(self, action, *, pending=None, **payload):
         if action in {'verify', 'export'}:
             self.aggregate_review = None
             self.artifacts.setRowCount(0)
@@ -234,7 +234,7 @@ class RegressionPanel(QWidget):
             self.results.setRowCount(0)
             self.current_run = None
             self.report.setPlainText('Waiting for the selected test-set run. No completed outcome is available yet.')
-        self.pending = action
+        self.pending = pending or action
         if not self.host._start('backend_regression', {'action': action, **payload}, output=Path(payload['output_dir']) if 'output_dir' in payload else None):
             self.pending = None
 
@@ -259,7 +259,7 @@ class RegressionPanel(QWidget):
         self.refresh()
 
     def open(self):
-        directory = QFileDialog.getExistingDirectory(self, 'Open a saved test-set revision without execution')
+        directory = self.host._choose_directory('Open a saved test-set revision without execution')
         if directory:
             self.start('open', directory=directory)
 
@@ -273,15 +273,14 @@ class RegressionPanel(QWidget):
             self.trust.setChecked(False)
 
     def open_results(self):
-        directory = QFileDialog.getExistingDirectory(self, 'Open regression results without execution')
+        directory = self.host._choose_directory('Open regression results without execution')
         if directory:
             self.start('inspect', directory=directory)
 
     def select_previous(self):
-        directory = QFileDialog.getExistingDirectory(self, 'Select a previous regression run; does not execute or resume it')
+        directory = self.host._choose_directory('Select a previous regression run; does not execute or resume it')
         if directory:
-            self.start('inspect', directory=directory)
-            self.pending = 'previous'
+            self.start('inspect', pending='previous', directory=directory)
 
     def compare(self):
         if self.previous_run and self.current_run:
@@ -326,14 +325,15 @@ class RegressionPanel(QWidget):
             self.start('verify', **payload)
 
     def export_report(self):
-        if not self.current_run:
+        current, previous = self.current_run, self.previous_run
+        if not current:
             return
-        parent = QFileDialog.getExistingDirectory(self, 'Choose a report parent outside original evidence storage')
-        if parent:
-            payload = {'directory': self.current_run['directory'],
+        parent = self.host._choose_directory('Choose a report parent outside original evidence storage')
+        if parent and self.current_run is current and self.previous_run is previous:
+            payload = {'directory': current['directory'],
                        'output_dir': str(Path(parent) / ('regression-report-' + uuid4().hex))}
-            if self.previous_run:
-                payload['previous_run'] = self.previous_run['directory']
+            if previous:
+                payload['previous_run'] = previous['directory']
             self.start('export', **payload)
 
     def receive(self, record):

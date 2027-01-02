@@ -87,17 +87,33 @@ def test_real_desktop_exact_input_inspection_reproduction_export_and_cancel(qtbo
         assert {path.relative_to(negative_root): path.read_bytes()
                 for path in negative_root.rglob('*') if path.is_file()} == before
 
+        assert window.summary_buttons['html'].isEnabled()
+        window.summary_buttons['html'].click()
+        summary, = tmp_path.glob('firmavex-summary-*.html')
+        text = summary.read_text(encoding='utf-8')
+        assert 'configured_failure_not_observed' in text and 'Single observation' in text
+        assert str(negative_root) not in text and window._last_export == destination
+
         # Opening a saved positive result is read-only and enables bounded replay.
         window.open_run(saved[0][0])
         qtbot.waitUntil(lambda: not window.busy, timeout=15000)
         assert window.result_record == saved[0][1] and window.reproduce_button.isEnabled()
         assert window._last_export is None
+        assert window.summary_buttons['pdf'].isEnabled()
+        window.summary_buttons['pdf'].click()
+        pdf, = tmp_path.glob('firmavex-summary-*.pdf')
+        assert pdf.read_bytes().startswith(b'%PDF-')
         window.replay_spin.setValue(1)
         window.reproduce()
         qtbot.waitUntil(lambda: not window.busy, timeout=45000)
         assert window.result_record['outcome'] == 'reproduced_in_emulator'
         assert window.result_record['reproduction']['matching_observations'] == 1
         assert window.result_record['accounting']['attempted_executions'] == 1
+
+        assert window.summary_buttons['html'].isEnabled()
+        window.summary_buttons['html'].click()
+        replay, = set(tmp_path.glob('firmavex-summary-*.html')) - {summary}
+        assert 'reproduced_in_emulator' in replay.read_text(encoding='utf-8')
 
         # A deliberately unreachable declared completion allows cancellation
         # after admission, preserving the one charged infrastructure failure.

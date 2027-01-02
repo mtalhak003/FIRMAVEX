@@ -41,7 +41,8 @@ passing test is evidence only for its stated revision and scope.
 | Reproduce a fixed trusted ARM/RV32/HDL timing sample | [Batch 53 protocol, evidence and results](product/batch53-benchmarking.md): three six-case rounds, raw receipts and monotonic command/lifecycle timings, strict version attribution and partial-run rejection; no hardware, runtime or sandbox qualification. |
 | Review the Windows benchmark CI repair | [Batch 53.1 failure chain and portability checks](product/batch53-1-windows-regression.md): fresh link metadata, read-only native paths and preserved LF evidence; original native failures and new exact-revision CI remain distinct. |
 | Prepare a frozen-source independent replication | [Batch 54 readiness guide](product/batch54-replication-readiness.md), [evidence ledger](product/batch54-evidence-ledger.json), and [preliminary research draft](product/batch54-methods-results-draft.md): no second host established; strict source/provenance/comparison gates and a readiness-only package. |
-| Install and assess the current trusted Linux product | [Batch 55 installation and acceptance guide](product/batch55-linux-beta-acceptance.md): existing external dependencies, separate package/CLI/offscreen/interactive gates and a conservative NO-GO until required acceptance evidence is complete. |
+| Check a Linux demo ZIP and try a fresh offline installation | [Beta 0.1 acceptance guide](product/linux-beta-acceptance.md) with package identity, desktop retest and release decision. |
+| Review the historical Batch 55 Linux trial | [Batch 55 installation and acceptance guide](product/batch55-linux-beta-acceptance.md): existing external dependencies, separate package/CLI/offscreen/interactive gates and a conservative NO-GO until required acceptance evidence is complete. |
 
 The latest original Batch 27 ZIP pass is **user-reported**, not independently
 verified in this environment: 19 receipts, 97 JUnit passed, 10 skipped and zero

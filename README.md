@@ -33,24 +33,50 @@ contracts from ARM search; see the [capability guide](docs/product/unified-deskt
 
 ## Install and launch
 
-From a reviewed product checkout on Ubuntu 24.04+/WSL2 with Python 3.11 or newer.
-Use a new virtual-environment directory; choose another name if the path below
-already exists:
+For a supervised Linux trial, [install without a Git checkout](docs/product/linux-beta-acceptance.md#install-without-a-checkout).
+Use the single-file installer from the reviewed Product run and check both
+digests before starting it. It creates a new private environment, installs
+the compact Qt dependencies and tests desktop startup. The original demo
+ZIP and [checkout-based trial](docs/product/linux-beta-acceptance.md#identify-the-package)
+remain available. Both support offline installation with local wheels.
+
+### Ubuntu host packages
+
+On Ubuntu 24.04 x86-64 or WSLg, install these once for either trial or
+source setup. Minimal installations also need fonts and Qt display libraries.
 
 ```bash
 sudo apt update
 sudo apt install python3-venv qemu-system-arm qemu-system-misc gdb-multiarch iverilog \
-  libegl1 libgl1 libopengl0 libxkbcommon-x11-0 libxcb-cursor0
+  libegl1 libgl1 libopengl0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+  libxcb-keysyms1 libxcb-shape0 libwayland-cursor0 libdbus-1-3 libfontconfig1 \
+  libfreetype6 fonts-dejavu-core
+```
+
+For a downloaded ZIP, return to the [Linux trial guide](docs/product/linux-beta-acceptance.md).
+For a **source install** from a reviewed checkout, use Python 3.11 or 3.12
+and a new environment directory. Choose a different name if this one exists.
+
+```bash
 python3 -m venv "$HOME/.venvs/firmavex-desktop"
 source "$HOME/.venvs/firmavex-desktop/bin/activate"
 python -m pip install '.[desktop]'
 firmavex-desktop
 ```
 
+On Debian 13 you can install `qemu-system-riscv` in place of
+`qemu-system-misc` for RV32. Keep `gdb-multiarch`. The
+[Linux runtime review](docs/product/linux-runtime-review.md) lists the
+required tools and open redistribution checks.
+
 Use a Linux graphical desktop or WSLg. Installation downloads require a network;
 local testing is offline after the required tools and Python packages are installed.
 The bundled ARM/RV32 firmware images require no ARM/RISC-V compiler. Verilog
 simulation requires Icarus, which compiles the supported testbench.
+
+[Run your first test](docs/product/first-test.md) walks through the three
+examples and their expected results. Choose **Guide to your first test
+(optional)** in setup for a short preview. Replay it from **Welcome**.
 
 In first-launch setup, choose ARM, RV32 or Verilog. ARM checks its runtime before
 preparing the built-in project. RV32/Verilog review opens their workspace without

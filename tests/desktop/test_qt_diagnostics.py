@@ -36,6 +36,50 @@ def test_diagnostics_are_disabled_without_an_explicit_log_path(qtbot, monkeypatc
     assert qt_diagnostics.active_qt_diagnostics() is None
 
 
+@pytest.mark.parametrize("platform", ["wayland", "xcb", "offscreen", "/private/plugin"])
+def test_diagnostics_use_only_known_active_platforms(qapp, tmp_path, monkeypatch, platform):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "private-request:display=secret")
+    monkeypatch.setattr(qapp, "platformName", lambda: platform)
+    path = tmp_path / "platform.jsonl"
+    diagnostics = qt_diagnostics.install_qt_diagnostics(qapp, path)
+    try:
+        diagnostics._heartbeat()
+    finally:
+        diagnostics.close()
+    records = _records(path)
+    expected = "other" if platform == "/private/plugin" else platform
+    for kind in ("diagnostics_started", "event_loop_heartbeat"):
+        assert any(row["record_type"] == kind and row["qt_platform"] == expected for row in records)
+    assert "private" not in path.read_text(encoding="utf-8")
+
+
+def test_modal_heartbeat_survives_rotation_and_tracks_restore(recorder, qtbot, tmp_path):
+    diagnostics, path = recorder
+    window = MainWindow(data_root=tmp_path / "app")
+    qtbot.addWidget(window)
+    window.show()
+    window.show_setup()
+    wizard = window._setup_wizard
+    try:
+        wizard.showMinimized()
+        qtbot.waitUntil(wizard.isMinimized)
+        diagnostics._handler.doRollover()
+        diagnostics._heartbeat()
+        minimized = _records(path)[-1]
+        window.show_setup()
+        qtbot.waitUntil(lambda: not wizard.isMinimized())
+        diagnostics._heartbeat()
+        restored = _records(path)[-1]
+        assert minimized["modal_widget"]["minimized"] is True
+        assert restored["modal_widget"]["minimized"] is False
+        assert minimized["session_id"] == restored["session_id"]
+        platform = QApplication.platformName()
+        expected = platform if platform in qt_diagnostics._KNOWN_PLATFORMS else "other"
+        assert minimized["qt_platform"] == restored["qt_platform"] == expected
+    finally:
+        wizard.reject()
+
+
 def test_qt_events_capture_lifecycle_and_mouse_without_user_content(
     qtbot, recorder
 ):
@@ -78,6 +122,7 @@ def test_backend_window_transition_records_modal_visibility_and_activation(
     assert backend is not None
     qtbot.waitUntil(backend.isVisible)
     assert backend.windowModality() == Qt.WindowModality.WindowModal
+    diagnostics._heartbeat()
     backend.close()
     qtbot.waitUntil(lambda: not backend.isVisible())
     QApplication.processEvents()
@@ -85,6 +130,10 @@ def test_backend_window_transition_records_modal_visibility_and_activation(
 
     diagnostics.close()
     records = _records(log_path)
+    assert any(r.get("modal_surface") and r["modal_widget"]["class"] == "UniversalWindow"
+               for r in records)
+    assert any(r["record_type"] == "backend_close" and r["accepted"] and not r["busy"]
+               for r in records)
     backend_events = [
         entry for entry in records
         if entry["record_type"] == "qt_event"
@@ -95,6 +144,7 @@ def test_backend_window_transition_records_modal_visibility_and_activation(
         and entry.get("receiver", {}).get("modality") == "WindowModal"
         for entry in backend_events
     )
+    assert any(entry["event"] == "close" and entry["surface"] is not None for entry in backend_events)
     assert any(entry.get("event") == "hide" for entry in backend_events)
     assert all("modal_widget" in entry and "active_window_class" in entry
                for entry in backend_events)
@@ -175,3 +225,24 @@ def test_diagnostic_log_rotates_with_one_bounded_backup(
     assert log_path.stat().st_size <= 2_048
     assert backup_path.exists()
     assert backup_path.stat().st_size <= 2_048
+
+
+def test_verification_diagnostics_do_not_echo_worker_text(recorder):
+    diagnostics, log_path = recorder
+    diagnostics.verification_event("result", "/private/unexpected-status")
+    assert _records(log_path)[-1]["outcome"] is None
+    assert "/private" not in log_path.read_text(encoding="utf-8")
+
+
+def test_modal_blocking_events_preserve_window_decisions_without_child_fanout(qtbot, recorder):
+    diagnostics, log_path = recorder
+    root = QWidget()
+    qtbot.addWidget(root)
+    child = QPushButton(root)
+    for kind in (QEvent.Type.WindowBlocked, QEvent.Type.WindowUnblocked):
+        QCoreApplication.sendEvent(root, QEvent(kind))
+        QCoreApplication.sendEvent(child, QEvent(kind))
+    diagnostics.close()
+    events = [(r["event"], r["receiver_class"]) for r in _records(log_path)
+              if r.get("event") in {"window_blocked", "window_unblocked"}]
+    assert events == [("window_blocked", "QWidget"), ("window_unblocked", "QWidget")]

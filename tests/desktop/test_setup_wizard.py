@@ -127,3 +127,11 @@ def test_guidance_is_offline_and_does_not_claim_arbitrary_support(setup):
 def test_platform_setup_guidance_is_honest(system, arch, expected):
     from firmavex.product.setup_guidance import instructions
     assert expected in instructions({'os': system, 'arch': arch})
+
+
+def test_ubuntu_runtime_instructions_separate_arm_and_workspace_checks():
+    from firmavex.product.setup_guidance import instructions
+    text = instructions({'os': 'linux', 'arch': 'x86_64'})
+    assert 'sudo apt install qemu-system-arm qemu-system-misc gdb-multiarch iverilog\n' in text
+    assert 'Check existing runtime' in text and 'Check runtime readiness' in text
+    assert 'does not execute a target' in text
