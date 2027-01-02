@@ -7,6 +7,30 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2027-01-02 · Batch 64 · Verify the upstream Construct license
+
+The initial checkout was clean. Head `e4b9947f037e019c646f446e20e923caa59602b0`
+passed all ten checks in [Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/53188276027)
+and [backend CI](https://github.com/mtalhak003/FIRMAVEX/actions/runs/53188276024).
+Use PR #23 for subsequent heads. The earlier installer is a separate build.
+
+The signed Debian unstable Sources index authenticated the original
+upstream pyelftools 0.33 tarball retained by Debian. All ten Construct
+modules were byte-identical to the locked PyPI wheel. The application
+now carries the upstream MIT notice verbatim. The [review](docs/product/linux-runtime-review.md)
+records source, wheel, notice and manifest digests. The release approval
+flag remains false. This resolves only the Construct notice for 0.33.
+
+The notice, LF handling, third-party notice index, dependency review,
+Linux review and packaging regression changed. An initial pytest
+selection named a nonexistent release approval module and collected no
+tests. The corrected command exercised the release assessment through
+`test_component_inventory.py`.
+`python -B -m pytest -q --tb=short -ra -p no:cacheprovider tests/product/test_packaging.py tests/product/test_component_inventory.py`
+passed 23 with no skips or failures. Whitespace checks passed.
+Next, account for native files and notices in the actual compact Linux
+installation. Keep physical GUI acceptance and distribution review open.
+
 ## 2027-01-01 · Batch 58 · Verify a Linux download without copying hashes
 
 **Last tested application.** PR #23 head

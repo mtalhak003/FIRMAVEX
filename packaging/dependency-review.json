@@ -34,9 +34,9 @@
     },
     {
       "name": "Construct in pyelftools 0.33",
-      "basis": "MIT per Debian python3-pyelftools 0.33-1, all ten Python files matched the locked wheel",
+      "basis": "MIT in the pyelftools 0.33 upstream source archive, all ten Python files matched the locked wheel",
       "notice": "packaging/licenses/Construct-MIT.txt",
-      "review": "verify upstream notice before redistribution and recheck other versions"
+      "review": "retain the exact Construct LICENSE and recheck on dependency changes"
     },
     {
       "name": "QEMU / GDB / Icarus",

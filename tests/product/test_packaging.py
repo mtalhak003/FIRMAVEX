@@ -92,6 +92,9 @@ def test_parser_notices_survive_packaging(distributions, filename):
     path = "packaging/licenses/" + filename
     expected = (REPOSITORY / path).read_bytes()
     assert expected.strip()
+    if filename == "Construct-MIT.txt":
+        # elftools/construct/LICENSE in the pyelftools 0.33 upstream source.
+        assert hashlib.sha256(expected).hexdigest() == "f8d0c347a0dcc6ebe1671640dfae8d2411b6ded892e06a6764f8208b218b2af4"
     with zipfile.ZipFile(wheel) as archive:
         member, = [n for n in archive.namelist() if n.endswith(".dist-info/licenses/" + path)]
         assert archive.read(member) == expected

@@ -13,3 +13,6 @@ firmavex/backends/examples/*.json text eol=lf
 docs/product/benchmarks/batch53-linux-developer-host/*.json text eol=lf
 docs/product/benchmarks/batch53-linux-developer-host/*.jsonl text eol=lf
 docs/product/benchmarks/batch53-linux-developer-host/SHA256SUMS text eol=lf
+
+# Preserve the upstream Construct notice as shipped in the source archive.
+packaging/licenses/Construct-MIT.txt text eol=lf

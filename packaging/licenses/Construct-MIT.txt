@@ -1,8 +1,4 @@
-Construct in pyelftools 0.33 (elftools/construct/*)
-Attribution and terms from Debian python3-pyelftools 0.33-1.
-
-Copyright: 2009 Tomer Filiba, 2010-2011 Corbin Simpson
-License: MIT
+Copyright (C) 2009 Tomer Filiba, 2010-2011 Corbin Simpson
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -99,7 +99,7 @@ The ten Construct Python files in the pyelftools wheel matched the PyPI
 That archive also lacks the referenced separate Construct license. Direct
 access to the upstream tag returned HTTP 403 here.
 
-### Construct attribution check on 2027-01-01
+### Construct attribution checked on 2027-01-01 and 2027-01-02
 
 A separate APT cache with signed Debian unstable metadata supplied
 `python3-pyelftools_0.33-1_all.deb` without installing it. Debian attributes
@@ -121,8 +121,24 @@ To repeat, verify both package hashes, unpack the Debian archive with
 Both contained the same ten paths and identical bytes. From each package
 root, run `find elftools/construct -type f -name '*.py' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum`.
 Compare the notice with the Construct stanza and MIT terms in
-`usr/share/doc/python3-pyelftools/copyright`. The packaged attribution is
-secondary evidence. Upstream confirmation remains open.
+`usr/share/doc/python3-pyelftools/copyright`. The Debian attribution was an initial cross-check.
+
+On 2027-01-02 the Debian archive's signed source index provided an
+independent route to the original upstream source. In an empty directory
+with the signed Debian unstable source index enabled, run
+`apt-get source --only-source --download-only python-pyelftools=0.33-1`.
+Check the following digests before comparing the source with the wheel.
+
+| Input | SHA-256 |
+| --- | --- |
+| `python-pyelftools_0.33.orig.tar.gz` | `5507d69b42ac7211e5db57b42f427376b2cf3e3ab9a72b9239f4fc243566869d` |
+| `pyelftools-0.33/elftools/construct/LICENSE` | `f8d0c347a0dcc6ebe1671640dfae8d2411b6ded892e06a6764f8208b218b2af4` |
+
+All ten Construct Python modules matched the wheel by name and bytes,
+including the same sorted manifest digest above. The included notice
+is now a byte-for-byte copy from the original source archive. This
+resolves the missing notice for the checked 0.33 dependency only.
+Repeat this comparison on upgrades.
 
 ## Open review items
 
@@ -137,8 +153,7 @@ secondary evidence. Upstream confirmation remains open.
   obligations. Pyelftools 0.33's license matches the
   [included copy](../../packaging/licenses/pyelftools-LICENSE) but refers to
   Construct. The wheel contains Construct code without a separate LICENSE
-  entry for it. Confirm the Debian attribution against the applicable upstream
-  notice before shipping.
+  entry for it. Retain the separately verified upstream notice above.
 - Complete the exact artifact's dependency inventory, advisory review,
   interpreter and frozen bootloader review if included, and signing decision.
   No vulnerability scan or full transitive audit was performed here. Keep
