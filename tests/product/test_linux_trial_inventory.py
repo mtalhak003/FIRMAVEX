@@ -72,6 +72,7 @@ def test_exact_trial_has_repeatable_private_path_free_review(trial):
     assert result == audit.inventory(*args)
     assert result['release_approved'] is False and str(site.parents[4]) not in json.dumps(result)
     assert result['elf_files_checked'] == 1 and result['installed_members_checked'] == 12
+    assert result['package_directories_checked'] == 11
     assert result['without_notice_files'] == ['pyside6-essentials']
     assert len(result['packages']) == 4
     assert result['packages'][0]['notice_files'][0]['path'].endswith('/Third-party.txt')
@@ -119,3 +120,72 @@ def test_unsafe_inputs_rejected_before_directory_access(tmp_path, monkeypatch):
     monkeypatch.setattr(audit, 'checked_path', lambda *a, **kw: pytest.fail('unexpected access'))
     with pytest.raises(ValueError):
         audit.inventory(tmp_path / '..' / 'trial', tmp_path, 'f' * 40, 'a' * 64)
+
+
+@pytest.mark.parametrize('relative', [
+    'pyside6_essentials/extra.so',
+    'pyside6_essentials/unlisted-helper',
+    'pyelftools/new.py',
+    'shiboken6/__pycache__/module.so',
+    'shiboken6/__pycache__/unknown.cpython-312.pyc',
+    'shiboken6-1.0.dist-info/extra',
+    'shiboken6-1.0.dist-info/licenses/INSTALLER',
+])
+def test_unlisted_package_entries_are_rejected(trial, relative):
+    args, site = trial
+    path = site / relative
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes(b'inert test data')
+    with pytest.raises(ValueError, match='Unexpected installed entry'):
+        audit.inventory(*args)
+
+
+def test_unknown_directory_is_never_traversed(trial, monkeypatch):
+    args, site = trial
+    extra = site / 'pyside6_essentials' / 'plugins'
+    extra.mkdir()
+    original = audit.os.scandir
+
+    def guarded(directory):
+        assert directory not in (site, extra)
+        return original(directory)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(audit.os, 'scandir', guarded)
+        with pytest.raises(ValueError, match='Unexpected installed entry'):
+            audit.inventory(*args)
+
+
+def test_only_expected_generated_files_are_ignored(trial):
+    args, site = trial
+    before = audit.inventory(*args)
+    cache = site / 'pyelftools' / '__pycache__'
+    cache.mkdir()
+    (cache / f'module.{sys.implementation.cache_tag}.pyc').write_bytes(b'generated cache')
+    info = site / 'shiboken6-1.0.dist-info'
+    for filename in ('RECORD', 'INSTALLER', 'REQUESTED', 'direct_url.json'):
+        (info / filename).write_bytes(b'generated metadata')
+    assert audit.inventory(*args) == before
+
+
+@pytest.mark.parametrize('relative', ['__pycache__', 'module.py'])
+def test_generated_cache_paths_cannot_be_links(trial, relative):
+    args, site = trial
+    package = site / 'pyelftools'
+    cache = package / '__pycache__'
+    if relative == '__pycache__':
+        cache.symlink_to(site / 'shiboken6', target_is_directory=True)
+    else:
+        cache.mkdir()
+        (cache / f'module.{sys.implementation.cache_tag}.pyc').symlink_to(package / relative)
+    with pytest.raises(ValueError):
+        audit.inventory(*args)
+
+
+def test_generated_metadata_cannot_be_a_hard_link(trial):
+    args, site = trial
+    external = site.parent / 'outside'
+    external.write_bytes(b'generated metadata')
+    (site / 'shiboken6-1.0.dist-info' / 'INSTALLER').hardlink_to(external)
+    with pytest.raises(ValueError, match='regular file'):
+        audit.inventory(*args)

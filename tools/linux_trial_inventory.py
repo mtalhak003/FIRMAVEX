@@ -10,6 +10,7 @@ from email.parser import BytesParser
 from hashlib import sha256
 import io
 import json
+import os
 from pathlib import Path
 import re
 import stat
@@ -136,6 +137,40 @@ def _verify_wheel(filename, data, site, owners):
     }
 
 
+def _check_package_trees(site, owners):
+    """Check only wheel-owned directories, never descend into unknown entries."""
+    directories, caches, generated = set(), set(), set()
+    for path in owners:
+        if not path.is_relative_to(site) or path.parent == site:
+            continue  # No enumeration of bin or site-packages itself.
+        parent = path.parent
+        while parent != site and parent not in directories:
+            directories.add(parent)
+            parent = parent.parent
+        if path.suffix == '.py':
+            cache = path.parent / '__pycache__'
+            caches.add(cache)
+            generated.add(cache / f'{path.stem}.{sys.implementation.cache_tag}.pyc')
+        if path.name == 'METADATA' and path.parent.parent == site and path.parent.name.endswith('.dist-info'):
+            generated.update(path.parent / name for name in ('RECORD', 'INSTALLER', 'REQUESTED', 'direct_url.json'))
+
+    pending = list(directories)
+    while pending:
+        folder = checked_path(pending.pop(), directory=True)
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                path = folder / entry.name
+                if path in owners or path in directories:
+                    continue  # Payload bytes already checked, directories checked when opened.
+                if path in caches:
+                    pending.append(path)
+                elif path in generated:
+                    checked_path(path)  # Require a regular, single-link file.
+                else:
+                    raise ValueError('Unexpected installed entry in a wheel-owned directory')
+    return len(directories)
+
+
 def inventory(trial, wheelhouse, revision, setup_sha256):
     trial = checked_path(_lexical_path(str(trial), Path.cwd()), directory=True)
     wheelhouse = checked_path(_lexical_path(str(wheelhouse), Path.cwd()), directory=True)
@@ -156,12 +191,14 @@ def inventory(trial, wheelhouse, revision, setup_sha256):
         'revision': revision, 'setup_sha256': setup_sha256,
         'lock_sha256': sha256(lock).hexdigest(), 'packages': packages,
         'installed_members_checked': len(owners),
+        'package_directories_checked': _check_package_trees(site, owners),
         'elf_files_checked': sum(len(p['elf_files']) for p in packages),
         'elf_bytes': sum(item['size_bytes'] for p in packages for item in p['elf_files']),
         'without_notice_files': [p['name'] for p in packages if not p['notice_files']],
         'release_approved': False,
-        'scope': 'Wheel payloads only. Excludes rewritten RECORDs, generated files, extra files, '
-                 'interpreter, operating system and external tools. Notice filenames do not verify license coverage.',
+        'scope': 'Wheel payloads and entries in wheel-owned directories. Excludes generated metadata and '
+                 'bytecode contents, sibling trees, launchers, interpreter, OS and external tools. '
+                 'Notice filenames do not verify license coverage.',
     }
 
 

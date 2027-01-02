@@ -7,6 +7,42 @@ trusted-workload Linux desktop beta. [Roadmap](ROADMAP.md) ·
 [GUI issue #19](https://github.com/mtalhak003/FIRMAVEX/issues/19) ·
 [Roadmap issue #21](https://github.com/mtalhak003/FIRMAVEX/issues/21).
 
+## 2027-01-02 · Batch 64 · Check Linux package directories before and after use
+
+On `fix/batch56-1-modal-window` the clean starting head
+`6e4dfbd4a9be038b7379c35ebf987182d5759933` passed ten checks in
+[Product](https://github.com/mtalhak003/FIRMAVEX/actions/runs/53253409401)
+and [backend CI](https://github.com/mtalhak003/FIRMAVEX/actions/runs/53253409407).
+Use PR #23 for the new head's CI, tested merge revision and artifacts.
+
+A harmless extra file in a disposable copy's PySide6 Qt plugin folder
+left the old inventory unchanged. The updated inventory rejected that
+copy without executing it. The Product workflow now compares audits
+before launch and after report export. Changes cover
+`tools/linux_trial_inventory.py`, `.github/workflows/product.yml`,
+`tests/product/test_{linux_trial_inventory,build_inputs}.py`, this status
+and the [scope and reproduction guide](docs/product/linux-runtime-review.md#installed-wheel-inventory).
+
+- On prepared Linux, nine new regression cases failed against the old
+  check as expected. Final focused run passed 83 with zero failures,
+  errors or skips. Whitespace check passed. Use
+  `FIRMAVEX_REQUIRE_RUNTIME=1 FIRMAVEX_REQUIRE_BACKENDS=1 QT_QPA_PLATFORM=offscreen PYTEST_QT_API=pyside6 python -B -m pytest -q --tb=short -ra -p no:cacheprovider tests/product/test_{linux_trial_inventory,build_inputs,verify_linux_demo}.py`.
+- Fresh private install from the starting head's local setup SHA-256
+  `33634fd9e2a5894e895110504ac9c299bf7c761c84cd6630a458d8c526cf32b7`
+  with cached wheels. The updated check matched 2,720 files including
+  279 ELF files and checked 213 package directories. Both inventory
+  digests were `773566ab30a3b3684ba6051e8ed6634e04ae8d87cecb4c21e856dd7057e3c00a`.
+  This is local evidence for that build only.
+- Follow the Product job's installed preflight, X11 check, demo run,
+  saved verification and report export/read commands. All three tools
+  were ready, 10/10 Xvfb focus cycles returned, 6/6 cases matched,
+  117 saved files verified and all six HTML/PDF pairs matched. Local
+  readback ran with the build interpreter before removal. CI covers
+  uninstall and post-removal readback.
+- Next review the Qt and embedded libraries' notices and corresponding
+  sources. Native Ubuntu acceptance and issue #19 remain open. No
+  conclusion about the original freeze's cause or release approval.
+
 ## 2027-01-02 · Batch 64 · Audit the installed Linux trial
 
 Follow [PR #23](https://github.com/mtalhak003/FIRMAVEX/pull/23) on

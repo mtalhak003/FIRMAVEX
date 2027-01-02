@@ -165,9 +165,23 @@ RECORD size, SHA-256 and installed file. For the relocated pyelftools
 script it also accounts for pip replacing the interpreter line. The
 report lists ELF files by content, including helpers without extensions,
 and notice candidates by filename or distribution license directory.
-It excludes rewritten RECORDs, generated launchers, bytecode, unexpected
-additional files, host programs and the interpreter. Run on a fresh,
-stable installation. A matching inventory does not grant approval.
+
+The job runs this check before launching the installed demo and again
+after exporting the reports. Both inventories must match byte for byte.
+To repeat the comparison, redirect the two command outputs to separate
+files and run `cmp before.json after.json`. Use a fresh private trial
+with no concurrent writers.
+
+In directories containing wheel payloads and their parents below
+`site-packages`, an extra plugin, helper, module or directory fails the
+audit. The only optional entries are a package's top-level
+`.dist-info/{RECORD,INSTALLER,REQUESTED,direct_url.json}` and
+`__pycache__` entries for installed Python sources with the current
+interpreter tag and default optimization. The audit checks the types of
+these generated entries and rejects links. It does not authenticate
+their contents. Unrelated trees in `site-packages`, generated launchers,
+the interpreter and host tools remain outside this check. A matching
+inventory does not grant approval.
 
 On 2027-01-02 the three compact dependency wheels matched the exact
 filename and digest in each PyPI version response. None was yanked and
